@@ -8,6 +8,8 @@ export const skyGLSL=`
 uniform vec3 sun;
 uniform vec3 lightTint;
 uniform float evening;
+uniform float alps;
+uniform float frost;
 uniform float air;
 uniform float now;
 float sat(float x){return clamp(x,0.,1.);}
@@ -33,6 +35,7 @@ vec3 skyBase(vec3 d){
   vec3 k=mix(mid,top,smoothstep(.055,.72,h));
   k=mix(k,hori,exp(-h*10.2));
   vec3 glow=lightTint*(.25*pow(mu,6.)+.59*pow(mu,32.)+2.1*pow(mu,320.)+12.*pow(mu,3500.));
+  k*=mix(vec3(1.),vec3(.58,.76,1.)-vec3(.165,.145,.083)*frost,alps*smoothstep(.005,.42,d.y));
   return k+glow+lightTint*24.*smoothstep(.99986,.99995,mu);
 }
 vec3 skyColor(vec3 d) {
@@ -62,9 +65,9 @@ void main(){
   vec3 ray=sight(vUv);float k=length(ray);
   vec3 d=ray/k;
   float rawZ=texture2D(zbuf,vUv).x;
-  float limit=min(2700.,rangeOf(rawZ)*k);
-  float height=mix(357.,199.,air);
-  float depth=mix(417.,221.,air);
+  float limit=min(mix(2700.,7300.,alps),rangeOf(rawZ)*k);
+  float height=mix(mix(357.,199.,air),1270.,alps);
+  float depth=mix(mix(417.,221.,air),860.,alps);
   float ylo=height-depth*.31,yhi=height+depth*.49;
   float dy=abs(d.y)<.0001?.0001:d.y;
   float a=(ylo-eye.y)/dy,b=(yhi-eye.y)/dy;
@@ -72,7 +75,7 @@ void main(){
   if(lo>=hi){gl_FragColor=vec4(0.);return;}
   float phase=pow(max(dot(sun,d),0.),9.);
   float edge=pow(max(dot(sun,d),0.),60.);
-  float fog=smoothstep(.12,.0,abs(d.y));
+  
   float stepSize=max((hi-lo)/(fidelity*1.65),depth/(fidelity*2.7));
   float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
   float t=lo+jitter*stepSize;
@@ -171,9 +174,24 @@ void main(){
 const uniform=v=>({value:v})
 export function lighting(){
   return {sun:uniform(new T.Vector3(.44,.46,-.83).normalize()),lightTint:uniform(new T.Color(1,.84,.65)),
-    evening:uniform(.22),air:uniform(0),now:uniform(0),zTravel:uniform(0)}
+    alps:uniform(0),frost:uniform(0),evening:uniform(.22),air:uniform(0),now:uniform(0),zTravel:uniform(0)}
 }
-export function environment(l,key,fill,world,cam,r,time,base){
+export function environment(l,key,fill,world,cam,r,time,base,snow=0){
+  l.alps.value=+!!r.alpine;l.frost.value=snow
+  if(r.alpine){
+    l.evening.value=0;l.air.value=0;l.now.value=time;l.zTravel.value=0
+    const dir=l.sun.value.set(-1,.97,-.5).normalize()
+    l.lightTint.value.setRGB(1.118,1.02,.895)
+    const anchor=key.target.position.set(r.x+r.dx*17,r.y+r.dy*15,r.z-r.dn*17)
+    key.position.copy(anchor).addScaledVector(dir,128)
+    key.color.copy(l.lightTint.value);key.intensity=3.42
+    fill.color.setRGB(.427-.21*snow,.66-.25*snow,1.11)
+    fill.groundColor.setRGB(.377+.05*snow,.327+.2*snow,.342+.39*snow)
+    fill.intensity=1.43
+    world.fog.color.setRGB(.682,.84,1.08)
+    world.fog.density=.000247
+    return
+  }
   let air=smooth(91,182,r.y)
   const eve=clamp(.14+.15*sin(r.s*.002-1)+.78*air)
   l.evening.value=eve;l.air.value=air;l.now.value=time;l.zTravel.value=-(base%92160)

@@ -1,5 +1,5 @@
-// Read-only Bluetooth LE. We subscribe to measurements; no FTMS control
-// point, trainer resistance command, pairing secret or backend is involved.
+// Read power first. A separate session handles optional FTMS control.
+import {probe} from './ftms.js'
 export const CPS=0x1818, POWER=0x2a63, FTMS=0x1826, BIKE=0x2ad2
 const ids=[[CPS,POWER,'CPS'],[FTMS,BIKE,'FTMS']]
 export const deviceOptions={
@@ -35,6 +35,12 @@ export function indoorBike(packet){
     watts=power(v.getInt16(p,true))
     p+=2
   }
+  if(flags&128)p+=2
+  if(flags&256)p+=5
+  if(flags&512)p++
+  if(flags&1024)p++
+  if(flags&2048)p+=2
+  if(flags&4096)p+=2
   if(p>v.byteLength)return null
   return {watts,cadence}
 }
@@ -51,6 +57,7 @@ export function cyclingPower(packet,prev,now){
   if(flags&32){
     if(p+4>v.byteLength)return null
     const count=v.getUint16(p,true),stamp=v.getUint16(p+2,true)
+    p+=4
     crank={count,stamp,at:now,cadence:null}
     if(prev){
       const n=(count-prev.count)&65535,dt=(stamp-prev.stamp)&65535
@@ -62,12 +69,19 @@ export function cyclingPower(packet,prev,now){
       }
     }
   }
+  if(flags&64)p+=4
+  if(flags&128)p+=4
+  if(flags&256)p+=3
+  if(flags&512)p+=2
+  if(flags&1024)p+=2
+  if(flags&2048)p+=2
+  if(p>v.byteLength)return null
   return {watts,cadence,crank}
 }
 export class Trainer {
   constructor(change,bt=globalThis.navigator?.bluetooth,clock=()=>performance.now()){
     this.change=change;this.bt=bt;this.clock=clock
-    this.version=0;this.state='idle';this.device=null
+    this.control=null;this.version=0;this.state='idle';this.device=null
     this.handlers=[];this.reset()
   }
   reset(){
@@ -100,6 +114,7 @@ export class Trainer {
   }
   clear(physical=true){
     this.version++
+    this.control?.close();this.control=null
     for(const [c,fn] of this.handlers)c.removeEventListener('characteristicvaluechanged',fn)
     this.handlers=[]
     if(this.device){
@@ -108,12 +123,16 @@ export class Trainer {
     }
     this.reset()
   }
-  disconnect(){
+  async disconnect(){
+    const version=this.version
+    if(this.control?.busy){this.control.enabled=false;await this.control.stop()}
+    if(this.version!==version)return
     this.clear();this.device=null;this.set('idle')
   }
   async connect(retry=false) {
     if(!this.bt){this.set('error','unsupported');return false}
     if(this.state==='scanning'||this.state==='connecting')return false
+    if(this.control?.busy)return false
     this.clear()
     const token=this.version
     let device=retry?this.device:null
@@ -141,10 +160,13 @@ export class Trainer {
           return false
         }
         // Serialize GATT operations. Some KICKRs expose both profiles.
+        let ftmsService
         for(const [serviceId,charId,type] of ids){
           if(token!==this.version)return false
           try{
             const service=await server.getPrimaryService(serviceId)
+            if(token!==this.version)return false
+            if(serviceId===FTMS)ftmsService=service
             const c=await service.getCharacteristic(charId)
             if(token!==this.version)return false
             const fn=e=>{if(token===this.version)this.feed(type,e.target.value)}
@@ -162,6 +184,15 @@ export class Trainer {
         }
         if(token!==this.version)return false
         if(!this.handlers.length)throw new Error('profile')
+        if(ftmsService){
+          const control=await probe(ftmsService,{
+            valid:()=>token===this.version&&this.read().valid&&!!device.gatt?.connected,
+            clock:this.clock,
+            change:()=>{if(token===this.version)this.change?.(this)}
+          })
+          if(token!==this.version){control?.close();return false}
+          this.control=control
+        }
         this.when=this.clock()
         this.set(this.received?'ready':'waiting')
         return true

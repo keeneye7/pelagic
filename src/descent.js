@@ -1,0 +1,79 @@
+import {mod,clamp,smooth,mix,sin,cos,max,min,floor,abs} from './route.js'
+
+// Derived from swisstopo's swissTLM3D centreline. Coordinates are stored
+// in metres relative to LV95 (2580000,1080000). The render basis is E,up,-N.
+export class Descent {
+  constructor(data,snow=false){
+    this.data=data
+    this.alpine=true
+    this.length=data.length/4-1
+    this.mode='bernard';this.snow=snow;this.seed=0
+    if(this.length<15000||this.length>17000||!Number.isInteger(this.length))throw Error('Invalid descent track')
+    this.bends=new Float32Array(this.length+1)
+    this.limits=new Float32Array(this.length+1)
+    this.roadside=new Float32Array(this.length+1)
+    for(let i=0;i<=this.length;i++){
+      const a=max(i-4,0), b=min(i+4,this.length)
+      const u=this.bearing(a),v=this.bearing(b)
+      const turn=Math.atan2(sin(v-u),cos(v-u))/(b-a)
+      this.bends[i]=turn
+      this.limits[i]=clamp(Math.sqrt(4.95/max(.0001,abs(turn))),6.75,29)
+      this.roadside[i]=this.data[i*4+3]
+    }
+    // The co-pilot brakes *before* a blind hairpin, accounting for the
+    // finite deceleration available over each metre of approach.
+    for(let i=this.length-1;i>=0;i--){
+      this.limits[i]=min(this.limits[i],Math.sqrt(this.limits[i+1]**2+5.9))
+    }
+  }
+  axis(s,k){
+    s=clamp(s,0,this.length)
+    const i=min(floor(s),this.length-1),n=i*4+k
+    return mix(this.data[n],this.data[n+4],s-i)
+  }
+  bearing(s){
+    return Math.atan2(this.axis(s+2,0)-this.axis(s-2,0),this.axis(s+2,1)-this.axis(s-2,1))
+  }
+  station(s){return mod(s,this.length)}
+  x(s){return this.axis(this.station(s),0)}
+  y(s){return this.axis(this.station(s),2)-2000}
+  section(s){return s<2850?0:s<6620?1:s<11740?2:3}
+  sample(s,full=true,lock=false){
+    const u=lock?clamp(s,0,this.length):this.station(s)
+    const i=min(this.length-1,floor(u)),t=u-i
+    const bearing=this.bearing(u)
+    const dx=sin(bearing),dn=cos(bearing)
+    const dy=(this.axis(u+4,2)-this.axis(u-4,2))/(min(u+4,this.length)-max(u-4,0))
+    const curvature=mix(this.bends[i],this.bends[i+1],t)
+    const grade=clamp(100*dy/Math.sqrt(max(.4,1-dy*dy)),-14,6)
+    const gallery=this.roadside[i]
+    const width=3.15+1.05*smooth(6200,6598,u)-.58*smooth(11650,11890,u)
+    return {alpine:true,s,p:u,x:this.axis(u,0),z:-this.axis(u,1),y:this.axis(u,2)-2000,
+      dx,dy,dn,yaw:-bearing,pitch:Math.asin(clamp(dy,-.3,.3)),curvature,
+      bank:clamp(-curvature*1.1,-.046,.046),metric:1,grade,width,
+      gallery,limit:mix(this.limits[i],this.limits[i+1],t),ch:this.section(u),
+      surf:0,air:0,trail:0,seaReach:0,water:0}
+  }
+  gate(i){
+    const s=i*66+52,r=this.sample(s)
+    return {...r,lane:.86+clamp(r.curvature*7,-.68,.65),i}
+  }
+}
+export function realAcceleration(ride,power,input){
+  const {r,speed:v,route,draft}=ride
+  if(power>0)ride.launched=true
+  if(!ride.launched)return 0
+  const mass=83,gravity=9.80665
+  const density=1.225*Math.exp(-(2000+r.y)/9000)
+  const tuck=smooth(8,19,v)
+  const drag=.5*density*mix(.387,.275,tuck)*(draft?.69:1)*v*v
+  const rolling=mass*gravity*(route.snow?.009:.0045)*cos(r.pitch)
+  const drive=.965*power/max(3.1,v)
+  const forces=(drive-drag-rolling)/mass-gravity*sin(r.pitch)
+  const vmax=r.limit*(route.snow?.90:1)
+  ride.braking=input.brake||v>vmax+.24
+  return input.brake?-5.2:clamp(min(forces,(vmax-v)*3),-4.4,3.8)
+}
+export function point(r,off=0,y=0,zBase=0){
+  return [r.x+off*(r.dn??1),r.y+y+r.bank*off,r.alpine?r.z+r.dx*off:zBase-r.s]
+}

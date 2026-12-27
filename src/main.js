@@ -10,7 +10,7 @@ const byId=id=>document.getElementById(id)
 const canvas=byId('ride'),ui=byId('ui')
 const style=document.createElement('div')
 ui.after(style)
-const opts={language:'ko',quality:4,pov:0,sound:true,
+const opts={language:'ko',quality:4,pov:0,alpinePov:1,sound:true,
   reference:165,assist:true,companion:true,collect:true,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}
 try{
   const v=JSON.parse(localStorage.getItem('pelagic.settings.v1')||'{}')
@@ -22,7 +22,7 @@ opts.pov=clamp(Math.round(opts.pov),0,2)
 const query=new URLSearchParams(location.search)
 if(['ko','en'].includes(query.get('lang')))opts.language=query.get('lang')
 let t=opts.language==='ko'?ko:en
-const modes=['voyage','coast','surf','sky','trail'],preview=[218,381,743,1290,1675]
+const modes=['voyage','coast','surf','sky','trail','bernard','winter'],preview=[218,381,743,1290,1675,518,518]
 let mode=Math.max(0,modes.indexOf(query.get('route')))
 const g=new Engine(),aud=new RideSound()
 let ride,hardware=false,stats,screen='loading',panel='',panelFrom='',uiTime=0,lastUi=-.2
@@ -36,7 +36,13 @@ const short=x=>x.toFixed(2)
 const safeName=s=>String(s).replace(/[&<>"']/g,a=>'&#'+a.charCodeAt(0)+';')
 const trainer=new Trainer(x=>{
   if(!ready)return
-  if(hardware&&screen==='ride'&&x.state==='lost')pause('disconnected')
+  if(hardware&&screen==='ride'){
+    if(x.state==='lost'){pause('disconnected');return}
+    if(x.control?.state==='failed'){
+      hint(x.control.reason==='release'?t.unconfirmed:t.simFail,9)
+      if(x.control.reason==='release'){pause('unconfirmed');return}
+    }
+  }
   if(panel==='device'||panel==='pause')show(panel)
   else if(isStart()&&!panel)homeControls()
 })
@@ -45,7 +51,7 @@ function settings(){
 }
 function options(){
   g.reduced=opts.reduced;g.companion=opts.companion;g.effects.collect=opts.collect
-  g.pov=opts.pov;ride.assist=opts.assist;ride.reference=opts.reference
+  g.pov=ride.alpine?opts.alpinePov:opts.pov;ride.assist=opts.assist;ride.reference=opts.reference
   ride.collect=opts.collect;ride.companion=opts.companion
   aud.active=opts.sound
   if(!opts.sound)aud.stop()
@@ -54,9 +60,15 @@ function options(){
   if(g.level!==next){g.level=next;g.resize()}
 }
 function soundBtn(){return btn('sound',opts.sound?t.soundOff:t.soundOn,opts.sound?'sound':'mute')}
+function routeForMode(){
+  if(mode<5)return null
+  const route=g.alps.route
+  route.snow=mode===6
+  return route
+}
 function menuRide(){
   const start=preview[mode]
-  ride=new Ride({mode:modes[mode],reference:opts.reference,start})
+  ride=new Ride({mode:modes[mode],reference:opts.reference,start,route:routeForMode()})
   ride.crank=1.21;ride.guide.s=start+17
   options()
   g.render(ride,0,true)
@@ -70,10 +82,19 @@ function home(){
 }
 function controls(){
   ui.innerHTML=hudHTML(t,hardware,
-    btn('camera',t.view+' (C)','view')+(mode===0?btn('skip',t.next+' (N)','nextLeg'):'')+
-    btn('sound',opts.sound?t.soundOff:t.soundOn,opts.sound?'sound':'mute')+btn('pause',t.pause+' (Esc)','pause'))
+    btn('camera',t.view+' (C)','view')+(ride.alpine?btn('season',t.weather+' (V)',ride.route.snow?'sun':'snow'):'')+
+    (mode===0||ride.alpine?btn('skip',t.next+' (N)','nextLeg'):'')+
+    btn('sound',opts.sound?t.soundOff:t.soundOn,opts.sound?'sound':'mute')+btn('pause',t.pause+' (Esc)','pause'),ride.alpine)
+  if(ride.alpine){
+    let line=''
+    for(let i=0;i<=156;i++){
+      const h=ride.route.axis(i/156*ride.route.length,2)
+      line+=i+','+((2500-h)*.031+2).toFixed(1)+' '
+    }
+    byId('profile').innerHTML='<svg viewBox="-2 -2 160 41" width="151" height="36"><polygon fill="#ffffff26" points="0,37 '+line+'156,37"/><polyline fill="none" stroke="#d9f3ff" stroke-width="1.6" points="'+line+'"/><circle id="station" cx="1" cy="2" r="3.2" fill="#fd7943" stroke="white" stroke-width="1.5"/></svg>'
+  }
   byId('hud').classList.toggle('hidden',hidden)
-  byId('hud').classList.toggle('minimal',!opts.collect)
+  byId('hud').classList.toggle('minimal',!opts.collect||ride.alpine)
   byId('hints').style.opacity=0
   readings()
 }
@@ -87,11 +108,12 @@ function begin(){
   if(trainer.state==='connecting'||trainer.state==='scanning'){show('device');return}
   resetInput()
   hidePanel();screen='ride';poster=false;hidden=false;uiTime=0;demo=156;sourceError=''
-  ride=new Ride({mode:modes[mode],reference:opts.reference,start:preview[mode],assist:opts.assist})
+  ride=new Ride({mode:modes[mode],reference:opts.reference,start:mode>=5?0:preview[mode],assist:opts.assist,route:routeForMode()})
   ride.crank=1.21
   options();aud.unlock()
   controls()
-  hint(hardware?t.tips:t.reminder+'  ·  C '+t.hint+'  ·  Esc '+t.pause,7)
+  if(hardware)trainer.control?.start()
+  hint(ride.alpine?t.advice:hardware?t.tips:t.reminder+'  ·  C '+t.hint+'  ·  Esc '+t.pause,7)
   previous=performance.now()
 }
 function hint(text,sec=3.8){
@@ -106,12 +128,15 @@ function notify(text,dur=1.5){
 }
 function pause(reason=''){
   if(screen!=='ride')return
-  aud.stop();screen='paused';sourceError=reason;resetInput();show('pause')
+  aud.stop();screen='paused';sourceError=reason;resetInput()
+  if(hardware)trainer.control?.stop()
+  show('pause')
 }
 function resume(){
   if(hardware&&!trainer.read().valid){show('device');return}
   sourceError='';hidePanel();resetInput();aud.unlock()
   screen='ride';previous=performance.now();hidden=false;controls()
+  if(hardware)trainer.control?.start()
 }
 function save(){
   const a=document.createElement('a')
@@ -120,6 +145,7 @@ function save(){
   a.click();const url=a.href;setTimeout(()=>URL.revokeObjectURL(url),1500)
 }
 function finish(){
+  if(trainer.control){trainer.control.enabled=false;trainer.control.stop()}
   stats=ride.stats;screen='summary';ui.replaceChildren()
   aud.stop();show('summary')
 }
@@ -131,11 +157,28 @@ function readings(){
   byId('rpm').textContent=hardware?(data.cadence===null?'—':Math.round(data.cadence)):Math.round(ride.rpm)
   byId('km').textContent=short(ride.distance/1000)
   byId('watch').textContent=clock(ride.time)
-  byId('leg').textContent=t.modes[ride.r.ch+1]
+  byId('leg').textContent=ride.alpine?t.legs[ride.r.ch]:t.modes[ride.r.ch+1]
+  if(ride.alpine){
+    const r=ride.r
+    byId('grade').textContent=(r.grade>0?'+':'')+r.grade.toFixed(1)+'%'
+    byId('alt').textContent=Math.round(r.y+2000).toLocaleString()
+    byId('station').setAttribute('cx',156*r.p/ride.route.length)
+    byId('station').setAttribute('cy',(500-r.y)*.031+2)
+    byId('status').textContent=pressed.has('brake')?t.brake:ride.braking?t.ease:ride.draft?t.slip:''
+  }
   byId('effort').style.transform=`scaleX(${clamp(w/(opts.reference*1.6))})`
   byId('effort').style.background=w<opts.reference?'var(--mint)':w>1.34*opts.reference?'#fd6633':'#ffdd87'
   byId('source').textContent=hardware?data.valid?(trainer.device?.name||'BLE')+' · '+data.source:t.lost:t.demo+' · '+t.ql[g.level]
   byId('source').parentNode.classList.toggle('fault',hardware&&!data.valid)
+  const relay=hardware?trainer.control:null,off=byId('release')
+  off.hidden=!relay||relay.state==='off'
+  if(!off.hidden){
+    off.dataset.state=relay.state
+    off.textContent=relay.state==='starting'?t.ftStart:relay.state==='stopping'?t.returning:
+      relay.state==='failed'?(relay.reason==='release'?t.unconfirmed:t.simFail):
+      'SIM '+relay.sent.grade.toFixed(2)+'%  ·  '+t.offNow+' (R)'
+    off.disabled=!relay.engaged
+  }
   byId('combo').textContent=ride.combo?'×'+Math.min(ride.combo,5):''
   byId('score').textContent=ride.points.toLocaleString()
   if(uiTime>infoUntil)byId('hints').style.opacity='0'
@@ -160,6 +203,23 @@ function tracker(){
     ${val.cadence===null?'—':Math.round(val.cadence)} <small>RPM</small></div>
     <small class="${val.valid?'':'caution'}">${msg} ${val.valid?val.source:''}</small>`
 }
+function controlCard(){
+  if(!trainer.connected)return ''
+  const relay=trainer.control
+  if(!relay)return '<p><small>'+t.readOnly+' · '+t.noSim+'</small></p>'
+  const busy=relay.busy||relay.reason==='release'
+  const error=relay.state==='failed'?(relay.reason==='release'?t.unconfirmed:t.simFail):''
+  return '<div class="ftms">'+
+    topRow(t.slope+' · FTMS',busy?t.returning:'',`<input type="checkbox" data-sim="active" ${relay.enabled?'checked':''} ${busy?'disabled':''}>`)+
+    (error?'<p class="caution">'+error+'</p>':'')+
+    (relay.enabled?topRow(t.strength,'',`<select data-sim="strength" ${busy?'disabled':''}>`+
+      [10,20,30,50,75,100].map(x=>`<option value="${x}" ${Math.round(relay.strength*100)===x?'selected':''}>${x}%</option>`).join('')+'</select>')+
+      '<div class="safety">'+t.safety+'<span>'+t.limits+'</span></div>':'')+'</div>'
+}
+function releaseControl(){
+  if(!hardware||!trainer.control?.engaged)return
+  trainer.control.enabled=false;trainer.control.stop();hint(t.released,3.2)
+}
 function hidePanel(){
   style.replaceChildren();panel='';panelFrom='';ui.inert=false
 }
@@ -178,23 +238,23 @@ function show(next){
   if(panel==='options'){
     heading=t.settings
     html=select(t.quality,'quality',t.ql)+
-      select(t.camera,'pov',t.views)+
+      select(t.camera,ride.alpine?'alpinePov':'pov',t.views)+
       topRow(t.ref+' (W)',t.refHint,`<input type="number" min="30" max="550" step="5" value="${opts.reference}" data-option="reference">`)+
-      toggle('assist',t.assist)+toggle('companion',t.friend)+toggle('collect',t.rings)+
+      toggle('assist',t.assist)+toggle('companion',t.friend)+(ride.alpine?'':toggle('collect',t.rings))+
       toggle('reduced',t.screen)+toggle('sound',t.sound)+
       topRow(t.lang,'',`<select data-option="language"><option value="ko" ${t===ko?'selected':''}>한국어</option><option value="en" ${t===en?'selected':''}>English</option></select>`)+
       large('close',t.back,'right','primary')+large('help',t.help,'help','back')
   }else if(panel==='routes'){
     heading=t.select
-    html=t.modes.map((name,i)=>`<button class="route-pick ${i===mode?'selected':''}" data-action="route${i}"><span class="season">${icon(['journey','coast','surf','sky','trail'][i])}</span><span>${name}<small>${t.info[i]}</small></span>${icon('next')}</button>`).join('')
+    html=t.modes.map((name,i)=>`<button class="route-pick ${i===mode?'selected':''}" data-action="route${i}"><span class="season">${icon(['journey','coast','surf','sky','trail','alps','snow'][i])}</span><span>${name}<small>${t.info[i]}</small></span>${icon('next')}</button>`).join('')
   }else if(panel==='help'){
     heading=t.help
-    html='<p>'+t.tips+'</p><p>'+t.auto+'</p>'+
-      t.keys.map((v,i)=>topRow(v,'',`<kbd>${['↑ / ↓','← / →','Space','C','N','H','Esc'][i]}</kbd>`)).join('')+large('close',t.back,'right','primary')
+    html='<p>'+(ride.alpine?t.descent:t.tips)+'</p><p>'+(ride.alpine?t.descendHelp:t.auto)+'</p>'+
+      t.keys.map((v,i)=>topRow(i===2&&ride.alpine?t.brake:v,'',`<kbd>${['↑ / ↓','← / →','Space','C','N','H','Esc'][i]}</kbd>`)).join('')+large('close',t.back,'right','primary')
   }else if(panel==='device'){
     heading=t.pair
     const busy=trainer.state==='scanning'||trainer.state==='connecting'
-    html=`<div class="note" id="tracker">${tracker()}</div><p>${t.pairing}</p>`
+    html=`<div class="note" id="tracker">${tracker()}</div><p>${t.pairing}</p>`+controlCard()
     if(busy)html+=`<small>${t[trainer.state]}</small>`
     else if(trainer.bt){
       if(trainer.connected)html+=large(isStart()?'go':'resume',isStart()?t.go:t.play,'play','primary')
@@ -206,6 +266,8 @@ function show(next){
   }else if(panel==='pause'){
     heading=t.paused
     const blocked=hardware&&!trainer.read().valid
+    if(hardware&&trainer.control?.reason==='release')html+='<p class="note">'+t.unconfirmed+'</p>'
+    if(hardware&&trainer.control?.state==='stopping')html+='<small>'+t.returning+'</small>'
     if(blocked)html+=`<p class="note">${t[sourceError]||t.stale}</p>`
     html+=`<div class="record"><div><small>${t.distance}</small><b>${short(ride.distance/1000)}</b>km</div><div><small>${t.elapsed}</small><b>${clock(ride.time)}</b></div></div>`
     html+=blocked?large('device',t.again,'connect','primary'):large('resume',t.play,'play','primary')
@@ -215,8 +277,9 @@ function show(next){
   }else if(panel==='summary'){
     heading=t.stats
     const values=[[t.distance,short(stats.distance/1000),'km'],[t.elapsed,clock(stats.time),''],[t.avg,stats.avgPower,'W'],[t.peak,stats.maxPower,'W'],
-      [t.count,stats.gates,''],[t.best,stats.best,''],[t.boosts,stats.bursts,''],[t.effort,stats.kj.toFixed(1),'kJ']]
-    html=`<p>${t.modes[mode]} · ${hardware?'BLE':t.simulation} · ${stats.points.toLocaleString()} PTS</p>
+      ...(ride.alpine?[[t.fastest,stats.topSpeed.toFixed(1),'km/h'],[t.drop,Math.round(stats.drop),'m'],[t.alt,Math.round(ride.r.y+2000),'m']]:
+        [[t.count,stats.gates,''],[t.best,stats.best,''],[t.boosts,stats.bursts,'']]),[t.effort,stats.kj.toFixed(1),'kJ']]
+    html=`<p>${t.modes[mode]} · ${hardware?'BLE':t.simulation} · ${ride.alpine?'© swisstopo':stats.points.toLocaleString()+' PTS'}</p>
       <div class="record">${values.map(([label,n,u])=>`<div><small>${label}</small><b>${n}</b>${u}</div>`).join('')}</div>`+
       large('save',t.save,'download')+large('home',t.home,'right','primary')
   }
@@ -227,16 +290,30 @@ function show(next){
   body.querySelector('button')?.focus({preventScroll:true})
 }
 
-function setMode(i){
+async function setMode(i){
+  if(screen!=='home')return
   mode=(i+modes.length)%modes.length
-  hidePanel();menuRide();homeControls()
+  hidePanel()
+  if(mode>=5&&!g.alps){
+    screen='loading';ui.innerHTML='<div class="loading">'+t.geo+'</div>'
+    try{await g.mountains()}catch(e){failure(e);return}
+    screen='home'
+  }
+  menuRide();homeControls()
+}
+function season(){
+  if(!ride.alpine||screen!=='ride')return
+  mode=mode===5?6:5
+  ride.route.snow=mode===6
+  controls();notify(t.modes[mode])
 }
 function adjust(n){if(!hardware)demo=clamp(demo+n,0,900)}
 function changeView(){
-  opts.pov=(opts.pov+1)%3;g.pov=opts.pov;settings();hint(t.views[opts.pov],1.2)
+  const key=ride.alpine?'alpinePov':'pov'
+  opts[key]=(g.pov+1)%3;g.pov=opts[key];settings();hint(t.views[g.pov],1.2)
 }
 function skip(){
-  if(mode!==0)return
+  if(mode!==0&&!ride.alpine)return
   ride.skip((ride.r.ch+1)%4)
 }
 function fullscreen(){
@@ -253,6 +330,7 @@ function action(id){
     case 'device':case 'routes':case 'help':case 'options':show(id);break
     case 'pair':case 'reconnect':trainer.connect(id==='reconnect');break
     case 'disconnect':trainer.disconnect();break
+    case 'release':releaseControl();break
     case 'pause':pause();break
     case 'resume':resume();break
     case 'finish':finish();break
@@ -262,6 +340,7 @@ function action(id){
     case 'camera':changeView();break
     case 'skip':skip();break
     case 'jump':ride.jump();break
+    case 'season':season();break
     case 'fullscreen':fullscreen();break
     case 'sound':
       opts.sound=!opts.sound;options();settings()
@@ -282,6 +361,11 @@ document.addEventListener('click',e=>{
 })
 style.addEventListener('change',e=>{
   const el=e.target,key=el.dataset.option
+  if(el.dataset.sim&&trainer.control&&!trainer.control.busy){
+    if(el.dataset.sim==='active')trainer.control.enabled=el.checked
+    if(el.dataset.sim==='strength')trainer.control.strength=clamp(Number(el.value)*.01,.1,1)
+    show('device');return
+  }
   if(!key)return
   if(key==='language'){
     opts.language=el.value;t=opts.language==='ko'?ko:en
@@ -338,7 +422,9 @@ addEventListener('keydown',e=>{
   if(e.repeat)return
   if(code==='ArrowLeft'||code==='KeyA')pressed.add('left')
   if(code==='ArrowRight'||code==='KeyD')pressed.add('right')
-  if(code==='Space')ride.jump()
+  if(code==='Space'){if(ride.alpine)pressed.add('brake');else ride.jump()}
+  if(code==='KeyV')season()
+  if(code==='KeyR')releaseControl()
   if(code==='KeyC')changeView()
   if(code==='KeyN')skip()
   if(code==='KeyM')action('sound')
@@ -346,6 +432,7 @@ addEventListener('keydown',e=>{
   if(code==='KeyH'){hidden=!hidden;byId('hud').classList.toggle('hidden',hidden)}
 })
 addEventListener('keyup',e=>{
+  if(e.code==='Space')pressed.delete('brake')
   if(e.code==='ArrowLeft'||e.code==='KeyA')pressed.delete('left')
   if(e.code==='ArrowRight'||e.code==='KeyD')pressed.delete('right')
 })
@@ -353,19 +440,23 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){resetInput();pause()}
   else previous=performance.now()
 })
-addEventListener('blur',resetInput)
-addEventListener('pagehide',()=>{aud.stop();trainer.disconnect()})
+addEventListener('blur',()=>{
+  resetInput()
+  if(hardware&&trainer.control?.busy)pause()
+})
+addEventListener('pagehide',()=>{pause();aud.stop();trainer.disconnect()})
 addEventListener('resize',()=>{
   if(ready){g.resize();g.render(ride,0,isStart())}
 })
 function playing(dt){
   if(hardware&&!trainer.connected){pause('disconnected');return}
   const input=hardware?trainer.read():{watts:demo,cadence:null}
-  if(input.lost){pause('stale');return}
+  if(input.lost||hardware&&!input.valid&&trainer.control?.engaged){pause('stale');return}
+  if(hardware)trainer.control?.update(ride)
   uiTime+=dt
-  ride.step(dt,{...input,steer:Number(pressed.has('right'))-Number(pressed.has('left'))})
+  ride.step(dt,{...input,brake:pressed.has('brake'),steer:Number(pressed.has('right'))-Number(pressed.has('left'))})
   for(const [event,n] of ride.events){
-    if(event==='chapter')notify(t.modes[n+1],2.1)
+    if(event==='chapter')notify(ride.alpine?t.legs[n]:t.modes[n+1],2.1)
     if(event==='surge')notify(t.surge+'  /  SURGE',1.25)
     if(event==='gate'&&opts.collect&&n%5===0)notify('×'+n+'  CHAIN',1.22)
     aud.accent(event)
@@ -402,8 +493,9 @@ function frame(now){
   requestAnimationFrame(frame)
 }
 function failure(err){
-  ready=false;screen='error';aud.stop();hidePanel()
+  ready=false;screen='error';aud.stop();trainer.disconnect();hidePanel()
   console.error(err)
+  if(import.meta.env.DEV)window.pelagicError=err.stack||String(err)
   ui.innerHTML=`<div class="loading"><b>PELAGIC</b><p>${t.failed}</p>${large('reload',t.reload)}</div>`
 }
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();failure('WebGL context lost')})
@@ -415,6 +507,7 @@ async function start(){
     shaderError=gl.getShaderInfoLog(f)||gl.getShaderInfoLog(v)||gl.getProgramInfoLog(program)
     console.error(shaderError)
   }
+  if(mode>=5){ui.innerHTML='<div class="loading">'+t.geo+'</div>';await g.mountains()}
   ready=true;home()
   if(shaderError)throw Error(shaderError)
   if(import.meta.env.DEV){

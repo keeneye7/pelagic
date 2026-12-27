@@ -1,4 +1,8 @@
 const d={
+  snow:'M12 1v22M2 6l20 12M2 18 22 6M9 3l3 3 3-3M9 21l3-3 3 3M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1',
+  sun:'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
+  brake:'M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0M4 5Q-2 12 4 19M20 5q6 7 0 14M12 8v5m0 2v1',
+  alps:'M2 19 9 4l4 8 3-6 6 13ZM7 10l3 2 2-1',
   connect:'M6 6l12 12-6 4V2l6 4L6 18',
   full:'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5',
   sound:'M11 4L5.5 9H2v6h3.5l5.5 5V4ZM15 8q4 4 0 8m3-11q7 7 0 14',
@@ -37,9 +41,24 @@ export const ko={
   profile:'이 기기에서 사이클링 파워 또는 FTMS 알림을 찾지 못했습니다.',
   connection:'연결하지 못했습니다. 다른 앱에서 트레이너 연결을 끊고 다시 시도해 주세요.',
   timeout:'연결 시간이 초과됐어요. 기기를 깨운 뒤 다시 시도해 주세요.',
-  pairing:'KICKR를 깨우고 기기 목록에서 선택하세요. 파워와 케이던스만 읽으며 트레이너 저항은 변경하지 않습니다.',
-  modes:['끝없는 여정','햇살 해안','청록빛 파도','구름 항로','하늘 정원'],
-  info:['네 개의 풍경이 한 길로 이어집니다.','바닷가 마을을 지나는 해안 도로','파도에 올라타는 수상 자전거','구름 사이를 가르는 글라이더','하늘 위 들꽃이 핀 산길'],
+  pairing:'KICKR를 깨우고 목록에서 선택하세요. 기본값은 측정 전용입니다. 노면 저항은 FTMS 시뮬레이션을 지원하는 기기에서 켤 수 있습니다.',
+  slope:'노면 저항',strength:'경사 반영',readOnly:'측정 전용',noSim:'이 연결에서는 저항 제어를 사용할 수 없어요.',
+  safety:'처음에는 낮은 강도로 시작하세요. CLIMB 등 경사 장치가 움직일 수 있습니다. 주행 중 R을 누르면 저항 제어를 끕니다.',
+  limits:'전송 경사 −1.5% ~ +3.0% · 일시정지 시 평지와 FTMS 초기화를 요청합니다. 기기 운동 타이머가 초기화될 수 있습니다.',
+  released:'저항 제어를 껐습니다.',returning:'기기 제어를 종료하는 중',ftStart:'기기 제어 요청 중',simFail:'저항 제어 응답이 없어 측정 모드로 전환했습니다. 장비 상태를 확인하세요.',
+  unconfirmed:'저항 초기화를 확인하지 못했습니다. 트레이너에서 직접 상태를 확인하고 다시 연결하세요.',
+  offNow:'저항 끄기',
+  modes:['끝없는 여정','햇살 해안','청록빛 파도','구름 항로','하늘 정원','그랑 생베르나르','한겨울의 알프스'],
+  info:['네 개의 풍경이 한 길로 이어집니다.','바닷가 마을을 지나는 해안 도로','파도에 올라타는 수상 자전거','구름 사이를 가르는 글라이더','하늘 위 들꽃이 핀 산길','스위스 고갯길 15.9km · 고도차 1,026m','같은 다운힐 코스를 설경으로 즐겨요'],
+  pass:'그랑 생베르나르 · 스위스의 고갯마루에서 계곡까지',
+  ski:'알프스 설원 · 눈 쌓인 고갯길을 따라 15.9km',
+  weather:'여름과 겨울 전환',brake:'브레이크',ease:'자동 감속',slip:'드래프팅',
+  legs:['고갯마루','헤어핀 계곡','눈사태 방호 갤러리','전나무 숲'],
+  drop:'내려온 높이',fastest:'최고 속도',alt:'해발 고도',gradient:'경사',
+  descent:'페달로 출발하면 내리막에서 관성으로 달리고 커브 앞에서 자동 감속합니다.',
+  advice:'Space 브레이크  ·  V 계절 전환  ·  N 구간 이동  ·  H 계기판',
+  geo:'스위스 지형을 불러오는 중',
+  descendHelp:'산악 코스에서 Space를 누르고 있으면 감속합니다. V로 여름과 겨울을 바꿀 수 있어요.',
   keys:['체험 파워 조절','좌우 조향','도약','시점 전환','다음 풍경','계기판 숨기기','일시정지'],
   tips:'페달을 밟으면 앞으로 나아갑니다. 빛의 고리를 통과해 에너지를 채우면 자동으로 도약하고 가속합니다.',
   reminder:'체험 모드에서는 ↑ ↓ 키로 파워를 조절하세요.',auto:'자동 조향이 고리를 따라갑니다. 언제든 좌우로 움직일 수 있어요.',
@@ -63,9 +82,24 @@ export const en={
   cancel:'Device selection cancelled.',permission:'Check your OS and Chrome Bluetooth permissions.',
   profile:'No Cycling Power or FTMS notifications on this device.',connection:'Connection failed. Disconnect other training apps and try again.',
   timeout:'Connection timed out. Wake the trainer and try again.',
-  pairing:'Wake your KICKR and select it in the device list. Pelagic reads power and cadence only. It never changes resistance.',
-  modes:['Endless voyage','Sunlit coast','Glass breaker','Sea of clouds','Hanging gardens'],
-  info:['Four landscapes, one continuous journey.','Follow the sun through coastal villages.','Ride the curling wall of a wave.','Glide between scattered clouds.','Ride the alpine crest above the sea.'],
+  pairing:'Wake your KICKR and choose it from the list. The default is read-only. Trainers with FTMS bike simulation can also follow the terrain.',
+  slope:'Terrain resistance',strength:'Grade scale',readOnly:'Read only',noSim:'Simulation control is unavailable on this connection.',
+  safety:'Start low. Accessories such as CLIMB may move. Press R during a ride to turn resistance control off.',
+  limits:'Sent grades stay between −1.5% and +3.0%. Pausing requests flat terrain and an FTMS reset, which may clear the trainer timer.',
+  released:'Terrain control off',returning:'Releasing control',ftStart:'Requesting control',simFail:'Control unavailable. Switched to readings only. Check the trainer.',
+  unconfirmed:'Trainer reset was not confirmed. Check your equipment and reconnect.',
+  offNow:'Disable resistance',
+  modes:['Endless voyage','Sunlit coast','Glass breaker','Sea of clouds','Hanging gardens','Grand St Bernard','Alpine winter'],
+  info:['Four landscapes, one continuous journey.','Follow the sun through coastal villages.','Ride the curling wall of a wave.','Glide between scattered clouds.','Ride the alpine crest above the sea.','Swiss descent · 15.9 km · 1,026 m drop','The same winding pass under fresh snow.'],
+  pass:'Grand St Bernard · from the Swiss pass to the valley',
+  ski:'15.9 kilometres of alpine winter',
+  weather:'Switch season',brake:'Brake',ease:'Auto brake',slip:'Drafting',
+  legs:['Summit','Switchbacks','Avalanche gallery','Fir valley'],
+  drop:'Descent',fastest:'Top speed',alt:'Altitude',gradient:'Grade',
+  descent:'Pedal to start. Coast downhill with automatic braking before turns.',
+  advice:'Space Brake  ·  V Season  ·  N Section  ·  H Gauges',
+  geo:'Loading the Swiss Alps',
+  descendHelp:'On the Alpine descent, hold Space to brake. V changes the season mid-ride.',
   keys:['Adjust demo power','Steer','Jump','Change camera','Next landscape','Hide gauges','Pause'],
   tips:'Pedal to go. Ride through the gates to charge a burst of speed and launch into the air.',
   reminder:'Adjust demo power with ↑ ↓.',auto:'Auto steer follows the gates. You can steer manually at any time.',
@@ -82,7 +116,7 @@ export const menuHTML=(t,mode,connected,top)=>`
     <div class="lead">
       <div class="kicker">${logo}<span>INFINITE CYCLING</span></div>
       <h1>PELAGIC</h1>
-      <p>${t.intro}</p>
+      <p>${mode===5?t.pass:mode===6?t.ski:t.intro}</p>
       <div class="actions">
         ${btn('go',connected?t.go:t.test,'play','primary',connected?t.go:t.test)}
         ${btn('device',connected?t.source:t.pair,'connect','ghost',(connected?'KICKR / BLE':t.pair))}
@@ -91,15 +125,16 @@ export const menuHTML=(t,mode,connected,top)=>`
     <div class="routes">
       ${btn('prev',t.select,'prev','tiny')}
       <button class="course" data-action="routes" aria-label="${t.select}">
-        <span class="season">${icon(['journey','coast','surf','sky','trail'][mode])}</span>
-        <span><small>ROUTE &nbsp; 0${mode+1} / 05</small><b>${t.modes[mode]}</b></span>
+        <span class="season">${icon(['journey','coast','surf','sky','trail','alps','snow'][mode])}</span>
+        <span><small>ROUTE &nbsp; 0${mode+1} / 0${t.modes.length}</small><b>${t.modes[mode]}</b></span>
       </button>
       ${btn('next',t.select,'next','tiny')}
     </div>
-    <div class="dots">${Array.from({length:5},(_,i)=>`<i class="${i===mode?'current':''}"></i>`).join('')}</div>
+    <div class="dots">${Array.from({length:t.modes.length},(_,i)=>`<i class="${i===mode?'current':''}"></i>`).join('')}</div>
+    ${mode>=5?'<div class="credit">Derived from © swisstopo</div>':''}
     <button data-action="help" class="how">${icon('help')}${t.help}</button>
   </section>`
-export const hudHTML=(t,hardware,top)=>`
+export const hudHTML=(t,hardware,top,alpine=false)=>`
   <section id="hud">
     <div class="gauges">
       <div class="power"><strong id="watts">0</strong><b>W</b></div>
@@ -113,8 +148,10 @@ export const hudHTML=(t,hardware,top)=>`
     <nav>${top}</nav>
     <div class="bottom-left">
       <div class="combo"><b id="combo"></b><span id="score">0</span> PTS</div>
+      <button data-action="release" id="release" hidden></button>
       <div class="signal"><i></i><span id="source"></span></div>
     </div>
+    ${alpine?`<div class="gradient"><span id="grade"></span><b id="alt"></b> m<div id="profile"></div><i id="status"></i></div>`:''}
     <div class="boost"><i id="charge"></i></div>
     <div id="moment"></div>
     <div class="phone">
@@ -123,9 +160,8 @@ export const hudHTML=(t,hardware,top)=>`
     <div id="hints"></div>
     <div class="pad">
       ${hardware?'':btn('down',t.keys[0],'minus','tiny hold')+btn('up',t.keys[0],'plus','tiny hold')}
-      ${btn('jump',t.keys[2],'jump','round')}
+      ${alpine?btn('brake',t.brake,'brake','round hold'):btn('jump',t.keys[2],'jump','round')}
     </div>
   </section>`
 export const modal=(heading,t,body)=>`<div class="veil"><section class="panel" role="dialog" aria-modal="true" aria-label="${heading}">
   <div class="title"><h2>${heading}</h2>${btn('close',t.close,'close','tiny')}</div>${body}</section></div>`
-

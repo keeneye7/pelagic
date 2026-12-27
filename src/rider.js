@@ -297,7 +297,7 @@ export class Cyclist {
     const w=r.surf,a=r.air,root=this.root
     const bob=w*(sin(time*3.2+r.s*.063)*.08+.035*sin(6*time))+.13*a*sin(time*1.8)
     this.height=r.y+r.bank*lane+flying+bob+.26*a
-    root.position.set(r.x+lane,this.height,base-r.s)
+    root.position.set(r.x+lane*(r.dn??1),this.height,r.alpine?r.z+lane*r.dx:base-r.s)
     root.rotation.set(r.pitch+flyV*.022+(.045*w+.033*a)*sin(time*3),r.yaw,r.bank+lean+.11*w*sin(time*2.5),'YXZ')
     this.wheels.forEach((wheelMesh,i)=>{
       wheelMesh.rotation.x=-wheel
@@ -309,7 +309,7 @@ export class Cyclist {
       m.scale.set(a,a,a);m.visible=a>.001
       m.rotation.z=(i*2-1)*(.065*sin(time*2.5)+lean*.11)
     })
-    const tuck=smooth(0,3,boost)+.28*a
+    const tuck=smooth(0,3,boost)+.28*a+(r.alpine?.31+.62*smooth(6,19,state.speed):0)
     const hip=V(.016*sin(crank),1.024+.009*cos(2*crank)+.047*tuck,.205-.05*tuck)
     this.torso.position.copy(hip)
     const tilt=-.86-.163*tuck+.018*cos(crank*2)
