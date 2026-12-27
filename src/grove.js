@@ -285,7 +285,7 @@ export function vegetation(chunk,path,route,leaf,put,surface){
   const silhouettes=new Foliage(),grade=[0,0]
   const foliage=new Foliage(),forest=new Foliage(),rand=rng(floor(path[0].s*3849+route.seed*919+79081))
   function bush(r,side,j,name,h,w,d,brightness,detail=true){
-    const wall=r.town>.39?.951:.035
+    const wall=r.town>.39?1.384:.035
     const span=.505*w+.122*h
     const bend=Math.min(.53,.6*span*Math.abs(r.curvature)*(1+r.dx*r.dx)**1.5)
     const off=(r.width+max(d,span*Math.hypot(1,Math.abs(r.dx)+bend)+wall))*side
@@ -303,6 +303,8 @@ export function vegetation(chunk,path,route,leaf,put,surface){
   }
   function tree(r,side,j,away,kind,scale,brightness=1){
     const angle=TAU*rand()
+    // Reserve the sidewalk and parking bays at the village edge.
+    if(r.town>.39)away=max(away,2.36)
     if(surface(r,(r.width+away)*side)<.577)return
     const palm=kind===2,tilt=palm?(rand()-.51)*.24:(rand()-.5)*.113
     const h=palm?scale*(.93+rand()*.35):scale,width=palm?scale:scale*(.8+rand()*.47)

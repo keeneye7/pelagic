@@ -66,7 +66,24 @@ vec3 skyColor(vec3 d){
   vec3 direct=lightTint*(disc+.088*pow(mu,28.)+.63*pow(mu,652.))*(1.-.981*marine)*(1.-storm);
   vec3 high=cloudCeiling(d,.07);
   vec3 c=high+direct;
-  if(air>.001)c=mix(c,skyBase(d),.493*air);
+  if(air>.001){
+    // Above the lower deck a long, sunlit slant path gives way to a
+    // shorter blue column. Separate the slow dome from fine cirrus in
+    // the measured radiance, so the dusk field keeps its real structure.
+    vec3 base=cloudCeiling(d,4.75);
+    float detail=dot((high+.043)/(base+.043),vec3(.23,.65,.12));
+    float up=smoothstep(.009,.482,d.y);
+    float back=pow(mu,7.);
+    vec3 clear=mix(vec3(.124,.266,.539),vec3(.006,.061,.203),smoothstep(.062,.675,d.y));
+    float haze=exp(-max(d.y,0.)*8.31);
+    vec3 path=mix(clear,vec3(.886,.72,.488)+vec3(1.,.49,.172)*back,haze);
+    float veil=smoothstep(.898,1.413,detail)*smoothstep(.061,.192,d.y);
+    vec3 silk=vec3(.32,.388,.473)+vec3(1.63,.869,.391)*(.25+back)*(.57+.29*up);
+    vec3 clearSky=mix(path,silk,pow(veil,1.38)*.86);
+    clearSky+=vec3(.773,.459,.26)*(.185*back+1.733*pow(mu,128.));
+    clearSky=mix(clearSky,high*(1.+.46*(detail-1.)),.093+.283*haze);
+    c=mix(c,clearSky+direct,air*(1.-.84*marine));
+  }
   if(storm>.001){
     vec2 slopes=d.xz/(.25+max(.0,d.y));
     float cloud=.64*fbm(slopes*.95+now*.0028)+.36*fbm(slopes*3.73-now*.005);
@@ -175,11 +192,11 @@ vec4 march(vec3 d, float limit, bool sunset){
   float root=1./length(vdir);
   float j=.5+.084*(jitter(gl_FragCoord.xy)-.5);
   float t=lo+(j+.13)*root*.0021;
-  vec3 twilight=min(skyBase(d),sunset?vec3(.967,.567,.317):vec3(.621,.863,1.15));
+  vec3 twilight=min(skyBase(d),sunset?vec3(.74,.672,.547):vec3(.621,.863,1.15));
   vec3 L=vec3(0.);float T=1.;
   float lift=1.-smoothstep(95.,257.,eye.y);
-  vec3 shadow=sunset?vec3(.019,.031,.061):vec3(.133,.199,.324);
-  vec3 ambient=sunset?vec3(.072,.089,.152):vec3(.39,.48,.56);
+  vec3 shadow=sunset?vec3(.012,.026,.057):vec3(.133,.199,.324);
+  vec3 ambient=sunset?vec3(.083,.137,.244):vec3(.39,.48,.56);
   for(int i=0;i<94;i++){
     if(t>hi||T<.012)break;
     vec3 p=entry+vdir*t;
@@ -191,9 +208,15 @@ vec4 march(vec3 d, float limit, bool sunset){
     if(sunset){
       float s=p.z-now*(.46/1280.);
       float clear=smoothstep(.146,1.06,.42+.42*cos(4.537856*s+2.03)+.26*sin(7.330383*s-2.84));
-      q.x+=.027*sin(p.z*2.094395)+.014*sin(p.z*14.137167+p.y*4.);
+      // 24, 162 and 41 full turns across the 72-tile floating origin.
+      // The crosswind shears high towers more than the low deck.
+      float front=sin(p.z*3.57792497+.7);
+      q.x+=.027*sin(p.z*2.094395)+.014*sin(p.z*14.137167+p.y*4.)+
+           (p.y-.144)*.095*front;
+      q.z+=.023*sin(p.x*10.52+p.y*5.8)*sin(p.z*1.5707963);
       stretch+=1.67*clear;
-      q.y=(p.y-.122)*stretch+.122;
+      q.y=(p.y-.122)*stretch+.122+
+          .033*sin(p.x*14.33+2.1*front)*smoothstep(.082,.448,p.y);
       channel=(.096+.013*cos(37.69911*p.z)-abs(q.x-.5))*lift;
       channel-=.168*(1.-lift)+.141*smoothstep(.128,.411,p.y);
       if(q.y>=.992){
@@ -235,8 +258,8 @@ vec4 march(vec3 d, float limit, bool sunset){
     if(!sunset)density*=smoothstep(.452,.566,q.y+n.g*.047);
     // Keep the view navigable when the route passes through a cloud.
     if(sunset){
-      float window=smoothstep(8.,46.,t);
-      float pass=smoothstep(.034,.109,abs(p.x-.5))+.74*smoothstep(148.,325.,t);
+      float window=smoothstep(5.,36.,t);
+      float pass=smoothstep(.031,.084,abs(p.x-.5))+.74*smoothstep(148.,325.,t);
       density*=window*sat(pass+.083);
     }
     float stepSize=rayScale*max(.00212,.0019+t/root*.00246)*quality;
@@ -249,17 +272,17 @@ vec4 march(vec3 d, float limit, bool sunset){
       float softness=smoothstep(.075,.96,sky);
       vec3 colour=shadow*(.75+.31*micro)+ambient*softness;
       if(sunset){
-        float rim=pow(max(.0,scatter),1.58);
+        float rim=pow(max(.0,scatter),2.06);
         float altitude=.69+.412*smoothstep(.095,.448,q.y)+.28*lift;
         float mist=pow(single,.6)*(.052+.138*broad);
         float volume=sky*.148*(.24+.78*broad);
-        vec3 ivory=vec3(1.49,.867,.32);
-        vec3 silver=vec3(1.538,1.132,.607);
-        float glow=.148+.48*broad+2.22*aureole;
+        vec3 ivory=vec3(1.12,.872,.541);
+        vec3 silver=vec3(2.16,1.372,.592);
+        float glow=.135+.403*broad+2.1*aureole;
         // Map the scalar in-scattering estimate into the existing warm
         // exposure. Keep the thin, bright direct rim on its own path.
         float indirect=solarBounce(probe,q,angles);
-        float transport=indirect*(.093+.043*broad)+.102*(mist+volume);
+        float transport=indirect*(.069+.036*broad)+.071*(mist+volume);
         // Dynamic detail below the resolution of the offline light field.
         // A sunward offset exposes the bright side of each turbulent fold.
         float slope=0.;
@@ -272,7 +295,8 @@ vec4 march(vec3 d, float limit, bool sunset){
         float wrap=smoothstep(.031,.68,single+.387*indirect);
         float facing=max(0.,.72*slope+.33*(tuft.r-.38)+.12*veil);
         float glint=wrap*facing*(.191+.252*broad+.46*aureole);
-        colour+=ivory*(transport+scatter*.153);
+        colour+=ivory*(transport+scatter*.119);
+        colour+=vec3(.068,.106,.16)*softness*sqrt(single);
         colour+=silver*glint;
         darkening*=enrich;
         colour+=silver*rim*glow;
@@ -412,7 +436,7 @@ void main(){
       vec2 q=uv+toward*(float(i)+hash12(gl_FragCoord.xy))*.092;
       rays+=step(.99991,texture2D(zbuf,q).x)*(1.-texture2D(cloudsTex,q).a);
     }
-    float veil=(.013+.063*evening)*rays*.1*pow(max(1.-radial,0.),3.)*smoothstep(0.,17.,depth);
+    float veil=(.013+.063*evening+.069*air)*rays*.1*pow(max(1.-radial,0.),3.)*smoothstep(0.,17.,depth);
     float streak=.075*exp(-abs(toward.y)*428.)*exp(-radial*3.);
     vec2 ghost=(p+(.5-sunScreen)*(-.92))*asp;
     float rim=exp(-abs(length(ghost)-.289)*103.);

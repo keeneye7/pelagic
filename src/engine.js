@@ -147,9 +147,17 @@ export class Engine{
     }else{
       const side=menu?(cam.aspect<.85?-.76:-1.42):orbit?1.64*cos(this.clock*.429):-.19+turn*.84-.538*waveRoll
       const swing=orbit?water*(menu?4.93:4.06+1.53*sin(this.clock*.56)):0
-      const lateral=side-swing
-      const range=orbit?mix(menu?3.92:4.28,menu?2.35:3.14,water):
-        4.46+1.29*flight+speed*dynamic*.38
+      // The wing is almost five times as wide as the rider. Let the
+      // camera fall away as the spars open, then drift to the aft quarter.
+      // Increase standoff in portrait without putting the lens in the sea.
+      const soar=menu?0:smooth(.11,.994,flight)*(1.-reveal)
+      const arc=this.clock*.217*dynamic
+      const sweep=orbit?soar*(4.55*sin(arc+.81)+1.41*sin(arc*1.648)):0
+      const portrait=clamp((1.49-cam.aspect)*.96,0,1.12)
+      const lateral=side-swing+sweep
+      const range=orbit?mix(menu?3.92:4.28,menu?2.35:3.14,water)
+        +soar*(5.01+1.46*sin(arc*.816-.48)+7.98*portrait):
+        4.46+1.29*flight+speed*dynamic*.38+soar*(.49+6.48*portrait)
       const fall=w.pitch*(.895-.47*flight-.52*water)
       const pitch=clamp(fall,-.66,.52)
       const yaw=-r.yaw+turn*(orbit?.134:.29)
@@ -161,7 +169,7 @@ export class Engine{
         back=mix(back,dolly.distance*cos(direction),reveal)
         dx=mix(dx,-dolly.distance*sin(direction),reveal)
       }
-      const above=orbit?1.32+.059*sin(this.clock*.42)+.19*water:
+      const above=orbit?1.32+.059*sin(this.clock*.42)+.19*water+soar*(1.44+1.42*sin(arc*.78-.65)):
         2.01+speed*.43-.68*water+.14*flight
       const desired=h+mix(above-range*sin(pitch),dolly?.height??0,reveal)-.17*ride.flying
       const prev=route.sample(s-back,false)
@@ -172,8 +180,8 @@ export class Engine{
       }
       cam.position.set(u+dx,max(desired,floorY),px+back)
       const nudge=menu?-.99:orbit?.28*sin(.3*this.clock):.28*turn
-      const aim=menu?1.096:orbit?1.056-.128*reveal:1.08+.46*flight+.17*speed
-      const focus=orbit?.237*reveal:1.4+flight*.52
+      const aim=menu?1.096:orbit?1.056-.128*reveal+soar*(1.32+.85*sin(arc*.68+1.1)):1.08+.46*flight+.17*speed
+      const focus=orbit?.237*reveal+1.88*soar:1.4+flight*.52
       const axis=-r.yaw+turn*.64
       cam.lookAt(u+nudge*cos(yaw)+focus*sin(axis),h+aim+focus*sin(pitch),px+nudge*sin(yaw)-focus*cos(axis))
       const roll=(ride.lean*.368+w.bank*.336-.105*waveRoll-.174*turn)*dynamic
