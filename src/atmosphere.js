@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {upperSky} from './skylight.js'
+import {Meter,response} from './photometry.js'
 import {TyreContact,tyreShader} from './tyres.js'
 import {CameraFlow,projection} from './shutter.js'
 import {contactPass,contactResolve} from './occlusion.js'
@@ -35,6 +37,7 @@ float fbm(vec2 p) {
   n+=.5*noise(p);p=mat2(1.79,1.07,-1.07,1.79)*p;
   n+=.25*noise(p); n+=.125*noise(2.07*p);return n*.5333;
 }
+${upperSky}
 vec3 skyBase(vec3 d){
   float h=clamp(d.y,0.,1.),mu=clamp(dot(d,sun),0.,1.);
   float hot=pow(mu,8.);
@@ -54,18 +57,24 @@ vec3 skyBase(vec3 d){
     overcast+=vec3(.113,.102,.108)*hot;
     sky=mix(sky,mix(overcast,overcast*vec3(.37,.42,.74)+hot*vec3(.317,.172,.145),air),.918*marine);
   }
-  return sky+sunGlow*mix(1.,.694,evening)*(1.-.951*marine);
+  vec3 reflected=cloudCeiling(d,3.25);
+  return mix(sky,reflected,.723-.35*air)+sunGlow*(.673-.48*evening)*(1.-.96*marine);
 }
 vec3 skyColor(vec3 d){
-  vec3 c=skyBase(d);
+  float mu=sat(dot(d,sun));
+  float disc=42.*smoothstep(.999978,.999994,mu);
+  vec3 direct=lightTint*(disc+.088*pow(mu,28.)+.63*pow(mu,652.))*(1.-.981*marine)*(1.-storm);
+  vec3 high=cloudCeiling(d,.07);
+  vec3 c=high+direct;
+  if(air>.001)c=mix(c,skyBase(d),.493*air);
   if(storm>.001){
     vec2 slopes=d.xz/(.25+max(.0,d.y));
     float cloud=.64*fbm(slopes*.95+now*.0028)+.36*fbm(slopes*3.73-now*.005);
     vec3 cold=mix(vec3(.245,.275,.341),vec3(.102,.132,.188),smoothstep(-.15,.64,d.y));
     cold*=.73+.57*cloud;
     cold+=vec3(.079,.085,.088)*pow(max(0.,dot(d,sun)),6.);
-    if(storm>.999)return cold;
-    c=mix(c,cold,storm);
+    if(storm>.999)return mix(c,cold,.29);
+    c=mix(c,cold,.29*storm);
   }
   vec2 uv=.72*d.xz/(max(.001,d.y)+.121);
   uv=mat2(.9,.435,-.435,.9)*uv;
@@ -75,7 +84,7 @@ vec3 skyColor(vec3 d){
   float n=smoothstep(.552,.814,cover*.51+streaks*.58);
   float fringe=smoothstep(.23,.94,n)*(1.-.67*smoothstep(.28,.72,n));
   vec3 wisps=mix(c*.69+vec3(.42,.456,.52),c*.24+vec3(.061,.064,.099)+lightTint*(.088+fringe*.72),evening);
-  c=mix(c,wisps,n*smoothstep(.014,.072,d.y)*(.136+.43*low));
+  c=mix(c,wisps,n*smoothstep(.014,.072,d.y)*(.042+.081*low));
   if(evening>.18&&d.y>.008){
     // A separate high layer catches the low sun after the cloud base
     // falls into shadow. Angular projection avoids a painted sky dome.
@@ -86,7 +95,7 @@ vec3 skyColor(vec3 d){
     float rim=smoothstep(.462,.638,sheets);
     float glow=.13+pow(sat(dot(d,sun)),3.2);
     vec3 slender=vec3(.058,.064,.108)+vec3(1.02,.693,.412)*glow*(.078+rim*.42);
-    c=mix(c,slender,smoothstep(.53,.713,sheets)*haze*evening);
+    c=mix(c,slender,.073*smoothstep(.53,.713,sheets)*haze*evening);
   }
   if(marine>.002){
     float deck=smoothstep(.28,.72,cover*.82+streaks*.24);
@@ -202,7 +211,7 @@ vec4 march(vec3 d, float limit, bool sunset){
       m.a=mix(m.a,.74,.31*lift+.38*throat);
     }else{
       float tail=.027*sin(12.56637*q.z-1.3)*sin(12.56637*q.x+.47);
-      sdf=max(sdf+.012,.486+tail+.021*m.a-q.y);
+      sdf=max(sdf+.028+.017*alps,.486+tail+.021*m.a-q.y);
     }
     float rayScale=root/(1.+abs(d.y)*(stretch-1.));
     if(sdf>.019){
@@ -351,20 +360,15 @@ uniform float velo;
 uniform float optics;
 uniform float motion;
 
-vec3 film(vec3 c){
-  c=max(c,vec3(0.));
-  vec3 o=(c*(2.43*c+.111))/(c*(2.09*c+.747)+.17);
-  float l=dot(o,vec3(.2126,.7152,.0722));
-  o=mix(vec3(l),o,mix(1.103,1.037,air));
-  return pow(clamp(o,0.,1.),vec3(.4545));
-}
+${response}
 vec3 base(vec2 uv){
   vec3 c=texture2D(sceneTex,uv).rgb;
   vec4 v=texture2D(cloudsTex,uv);
   return c*(1.-v.a)+v.rgb;
 }
 void main(){
-  vec2 uv=vUv,p=uv-.5;
+  vec2 p=vUv-.5;
+  vec2 uv=.5+p*(1.-optics*(.046-.092*dot(p,p)));
   float edge=dot(p,p),depth=rangeOf(texture2D(zbuf,uv).x);
   vec3 color=base(uv);
   if(depth<11.)color=texture2D(sceneTex,uv).rgb;
@@ -379,14 +383,14 @@ void main(){
   if(air>.001)vignette*=1.-.93*air*(1.-smoothstep(4.92,5.17,depth));
   vec2 zoom=(uv-focal)*((velo*(.003+.018*distant)+boost*(.016+.035*distant+.03*scale))*mix(.16,1.,distant));
   vec2 advance=(uv-focal)*velo*.458*scale;
-  vec2 stepUV=zoom+mix(advance,opticalFlow(p,depth,boost),.931*measured);
+  vec2 stepUV=mix(advance*.44+zoom*.55,opticalFlow(uv-.5,depth,boost)+zoom*(.144+.64*boost),measured);
   stepUV*=vignette;
   float pixels=length(screen*stepUV);
   if(pixels>.84){
-    stepUV*=min(1.,screen.y*.112/pixels);
+    stepUV*=min(1.,screen.y*.061/pixels);
     int taps=pixels<5.?4:(pixels<12.?7:10);
     float stride=.94/float(taps);
-    float shift=(hash12(gl_FragCoord.xy)-.5)*.9;
+    float shift=(hash12(gl_FragCoord.xy)-.5)*.69;
     vec3 streak=color*1.57;
     for(int i=0;i<10;i++){
       if(i>=taps)break;
@@ -407,7 +411,7 @@ void main(){
       vec2 q=uv+toward*(float(i)+hash12(gl_FragCoord.xy))*.092;
       rays+=step(.99991,texture2D(zbuf,q).x)*(1.-texture2D(cloudsTex,q).a);
     }
-    float veil=(.019+.108*evening)*rays*.1*pow(max(1.-radial,0.),3.);
+    float veil=(.013+.063*evening)*rays*.1*pow(max(1.-radial,0.),3.)*smoothstep(0.,17.,depth);
     float streak=.075*exp(-abs(toward.y)*428.)*exp(-radial*3.);
     vec2 ghost=(p+(.5-sunScreen)*(-.92))*asp;
     float rim=exp(-abs(length(ghost)-.289)*103.);
@@ -429,7 +433,7 @@ void main(){
     float tyre=max(contactShadow(pos,tread[0],tread[1]),contactShadow(pos,tread[2],tread[3]));
     color*=1.-tyre*(1.-smoothstep(18.,25.,depth));
   }
-  color+=bloom*.011+halo*flare;
+  color+=bloom*.0046+halo*flare;
   if(marine>.002&&air<.998){
     // Low sea haze gets denser toward the horizon. The same fog leaves the
     // board and breaker readable while concealing only the distant islands.
@@ -440,8 +444,9 @@ void main(){
     color=mix(color,haze,marine*column*bank*.582*(1.-air));
     color=mix(color,color*vec3(.725,.828,.888),marine*(1.-air)*.68);
   }
-  color*=1.-.525*edge;
-  color=film(color*.925);
+  color=expose(color,uv);
+  color*=1.-.382*edge;
+  color=film(color*1.024);
   if(storm>.001){
     float luma=dot(color,vec3(.2126,.7152,.0722));
     color=mix(color,mix(vec3(luma),color,.675)*vec3(.958,.978,1.013),storm);
@@ -496,7 +501,7 @@ function erosionVolume(){
 const uniform=v=>({value:v})
 export function lighting(){
   return {sun:uniform(new T.Vector3(.44,.46,-.83).normalize()),lightTint:uniform(new T.Color(1,.84,.65)),
-    gold:uniform(0),marine:uniform(0),alps:uniform(0),frost:uniform(0),storm:uniform(0),liftFade:uniform(0),evening:uniform(.22),air:uniform(0),now:uniform(0),zTravel:uniform(0),
+    windEast:uniform(new T.Vector2()),shelter:uniform(0),gold:uniform(0),marine:uniform(0),alps:uniform(0),frost:uniform(0),storm:uniform(0),liftFade:uniform(0),evening:uniform(.22),air:uniform(0),now:uniform(0),zTravel:uniform(0),
     tangent:uniform(new T.Vector3()),fieldY:uniform(200),fieldSize:uniform(1),hazeVisibility:uniform(1),drift:uniform(new T.Vector2())}
 }
 
@@ -504,6 +509,8 @@ export function environment(l,key,fill,world,cam,r,time,base,snow=0){
   const mountain=!!(r.alpine||r.extreme)
   if(r.extreme)snow=Number(r.snow||0)
   l.alps.value=+mountain;l.frost.value=snow
+  l.windEast.value.set(.034*sin(time*.018)+.023*sin(time*.00613),.04*cos(.013*time)-.028)
+  l.shelter.value=r.gallery===2?.934:r.gallery?.728:0
   l.now.value=time;l.zTravel.value=mountain?0:-(base%92160)
   l.hazeVisibility.value=1.
   l.storm.value=r.storm??0;l.liftFade.value=r.liftFade??0
@@ -591,6 +598,7 @@ export class Optics {
         depthTest:false,depthWrite:false,uniforms:this.U,vertexShader:quad,fragmentShader:source}))
       m.frustumCulled=false;return m
     }
+    this.meter=new Meter(this,pass,type)
     this.contact=pass(basis+contactPass)
     this.volume=pass(volumeFrag);this.finish=pass(composite)
   }
@@ -599,6 +607,7 @@ export class Optics {
     const scale=min(Math.sqrt(target/(w*h)),window.devicePixelRatio||1)
     const a=max(2,Math.round(w*scale)),b=max(2,Math.round(h*scale))
     this.ren.setSize(a,b,false);this.main.setSize(a,b)
+    this.meter.resize(a,b,level)
     const down=[3.7,3,2.6,2.48][level]
     this.haze.setSize(Math.ceil(a/down),Math.ceil(b/down))
     this.ambient.setSize(Math.ceil(a*.5),Math.ceil(b*.5))
@@ -636,6 +645,7 @@ export class Optics {
     ren.setRenderTarget(main);ren.render(world,cam)
     if(U.occlusion.value>.001){ren.setRenderTarget(this.ambient);ren.render(this.contact,this.camera)}
     ren.setRenderTarget(haze);ren.render(this.volume,this.camera)
+    this.meter.run(ren,this.camera,this.view,light.now.value)
     ren.setRenderTarget(null);ren.render(this.finish,this.camera)
   }
 }

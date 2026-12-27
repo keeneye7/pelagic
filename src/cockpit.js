@@ -84,11 +84,11 @@ function bike(parent,guide){
 }
 
 export class Cockpit{
-  constructor(root,guide){
+  constructor(root,guide,light){
     this.body=new T.Group();root.add(this.body)
     this.wheels=bike(this.body,guide)
-    this.hands=[grip(this.body,-1),grip(this.body,1)]
-    this.draw=computer(this.body,guide)
+    this.hands=[grip(this.body,-1,light),grip(this.body,1,light)]
+    this.draw=computer(this.body,guide,light)
     this.pressure=0;this.refresh=-1;this.previous=-1;this.braking=false
   }
   update(state,r,first,time){
@@ -97,7 +97,7 @@ export class Cockpit{
     for(const rim of this.wheels)rim.rotation.x=-state.wheel
     const dt=time-this.previous,brake=!!state.braking
     this.pressure=dt<0||dt>.5||this.previous===-1?+brake:damp(this.pressure,+brake,14,dt)
-    for(const h of this.hands)h.squeeze(this.pressure,first)
+    for(const h of this.hands)h.squeeze(this.pressure,first,!r.snow)
     if(!first)this.refresh=-1
     else if(time-this.refresh>.126||dt<=0||this.braking!==brake){
       this.refresh=time;this.draw?.(state,r)

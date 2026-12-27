@@ -98,12 +98,12 @@ export class Effects {
     }
     crumbs.pts.visible=r.air>.01
     if(crumbs.pts.visible){
-      crumbs.mat.uniforms.size.value=97*density
+      crumbs.mat.uniforms.size.value=15*density
       for(let i=0;i<crumbs.count;i++){
         const d=mod(i*4.91-s,72)-4
         const cs=route.sample(s+d,false)
         crumbs.pos.setXYZ(i,cs.x+(hash(i+7)-.5)*8,cs.y-1+sin(i+time)*1.22,base-s-d)
-        crumbs.a.setX(i,r.air*(.31+hash(i+24)*1.41))
+        crumbs.a.setX(i,r.air*smooth(.9,3.2,d)*(.19+hash(i+24)*.67))
       }
     }
     for(let sys of [shine,crumbs])if(sys.pts.visible)sys.pos.needsUpdate=sys.a.needsUpdate=true

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {dropWrist,hoodWrist} from './roadPose.js'
 import {V} from './models.js'
 import {sin,cos,TAU,PI,min,smooth,mix,abs} from './route.js'
 import {Kit,install,SOFT,MESH,HIDE,HOOD,CARBON,WRAP,METAL,SEAM,PRINT} from './barKit.js'
@@ -76,12 +77,12 @@ function palm(kit){
   }
 }
 
-function digits(pressure,low){
+function digits(pressure,low,drop){
   const kit=new Kit(low)
   const p=pressure
   // Extend the thumb down the *inside* of the hood. The index and middle
   // fingers reach over the blade. Ring and little finger encircle the drop.
-  const joints=[
+  const joints=drop?dropContacts(pressure):[
     [[219,1022,-524],[207,1020,-538],[196,1016,-553],[189,1008,-566],
       [187,996,-576],[190,985,-584],[199,976,-588],[208,974,-588],[218,974,-583]],
     [[214,1033+4*p,-579+2*p],[213,1042+5*p,-594+3*p],[215,1044+6*p,-613+3*p],
@@ -111,12 +112,12 @@ function digits(pressure,low){
       kit.tube(Array.from({length:13},(_,j)=>at(j+4,stitch)),.495,0x626a70,SEAM,13,5)
     }
   }
-  return kit.geometry(contact)
+  return kit.geometry(drop?dropShadow:contact)
 }
 
 function wrappedBar(kit){
   const path=new T.CatmullRomCurve3([
-    [0,1002,-514],[51,1003,-514],[117,1003,-509],[161,1001,-512],
+    [0,1002,-514],[51,1004,-518],[117,1013,-533],[161,1016,-540],
     [197,996,-524],[219,989,-546],[223,980,-574],[226,966,-597],
     [232,942,-613],[239,908,-613],[247,871,-585],[253,852,-537],[256,846,-456]
   ].map(p=>V(...p)))
@@ -128,7 +129,7 @@ function wrappedBar(kit){
     rows.push([path.getPointAt(t),axis.clone(),V().crossVectors(fwd,axis)])
   }
   // Spiral laps sit over the aero-section carbon bar and the curved drops.
-  for(const [start,end,kind,tint] of [[0,61,CARBON,satin],[61,72,SOFT,black],[72,length,WRAP,graphite]]){
+  for(const [start,end,kind,tint] of [[0,124,CARBON,satin],[124,131,SOFT,black],[131,length,WRAP,graphite]]){
     const count=Math.ceil((end-start)/(kit.low?9.5:kind===WRAP?4.2:5.6))
     kit.patch(count,14,kind,tint,(u,v)=>{
       const d=mix(start,end,u),t=d/length
@@ -138,16 +139,16 @@ function wrappedBar(kit){
       const circular=smooth(124,212,d)
       const overlap=1.-smooth(0,.186,((d+v*16.65)%16.65)/16.65)
       const r=kind===WRAP?1.41-.731*overlap:kind===SOFT?1.21:0
-      const high=mix(13.62,15.46,circular)+r
-      const wide=mix(22.37,15.46,circular)+r
+      const high=mix(10.28,15.46,circular)+r
+      const wide=mix(23.72,15.46,circular)+r
       p.addScaledVector(b.clone().lerp(g,w),high*cos(TAU*v))
       p.addScaledVector(c.clone().lerp(h,w),wide*sin(TAU*v))
       return [p,d,v*106]
     },false,true)
   }
   if(kit.low)return
-  for(const [x,col,r] of [[34,black,2.24],[37,silver,.516],[64,0x434a50,.834],[70,0x777f82,.814]]){
-    const band=Array.from({length:17},(_,i)=>[x,1003+14.731*cos(TAU*i/16),-514+22.91*sin(TAU*i/16)])
+  for(const [x,col,r] of [[34,black,1.58],[37,silver,.516]]){
+    const band=Array.from({length:17},(_,i)=>[x,1003+10.799*cos(TAU*i/16),-517+23.862*sin(TAU*i/16)])
     kit.tube(band,r,col,METAL,20,6)
   }
   kit.tube([[256,846,-461],[256,846,-454],[256,846,-450]],t=>17.35*(1.-smooth(.71,1.0,t)),black,SOFT,7,14)
@@ -196,20 +197,22 @@ function blade(low){
   return kit.geometry()
 }
 
-function controls(low){
+function controls(low,drop){
   const bars=[-1,1].map(sign=>{
     const kit=new Kit(low)
-    wrappedBar(kit);hoods(kit);hose(kit,sign)
+    wrappedBar(kit);hoods(kit)
+    if(!drop)hose(kit,sign)
     const start=kit.finish.length
     palm(kit)
-    const geo=kit.geometry(contact)
+    if(drop)turnGlove(kit,start)
+    const geo=kit.geometry(drop?dropShadow:contact)
     if(!low){
       // Tension the back of the glove at the metacarpals. Leave the wrist
       // and the heel of the palm on the hood as the lever travels inward.
       const target=geo.attributes.position.clone()
       for(let i=start;i<target.count;i++){
         const x=target.getX(i),y=target.getY(i),z=target.getZ(i)
-        const pull=smooth(.527,.598,-z)*smooth(1.006,1.033,y)*(1.-smooth(.245,.271,x))
+        const pull=drop?smooth(.576,.644,-z)*smooth(.908,.961,y):smooth(.527,.598,-z)*smooth(1.006,1.033,y)*(1.-smooth(.245,.271,x))
         target.setXYZ(i,x-.00142*pull,y+.00486*pull,z+.0037*pull)
       }
       geo.morphAttributes.position=[target]
@@ -217,23 +220,23 @@ function controls(low){
     }
     return geo
   })
-  const rest=digits(0,low),bent=digits(1,low)
+  const rest=digits(0,low,drop),bent=digits(1,low,drop)
   for(const key of ['position','normal'])rest.morphAttributes[key]=[bent.getAttribute(key)]
   return {bars,fingers:rest,lever:blade(low)}
 }
 
-let close,far
-export function grip(parent,side){
+let close,far,lowGrip,highGrip
+export function grip(parent,side,light){
   close??=controls(false)
   far??=controls(true)
   const group=new T.Group(),index=side<0?0:1
   group.scale.x=side;parent.add(group)
-  const hood=install(group,far.bars[index],'Hood, tape and glove')
-  const fingers=install(group,far.fingers,'Fingers')
-  const handle=install(group,far.lever,'Brake lever')
+  const hood=install(group,far.bars[index],'Hood, tape and glove',light)
+  const fingers=install(group,far.fingers,'Fingers',light)
+  const handle=install(group,far.lever,'Brake lever',light)
   handle.position.set(.211,1.021,-.657)
-  return {squeeze(amount,first){
-    const detail=first?close:far
+  return {squeeze(amount,first,drop){
+    const detail=drop?(first?(highGrip??=controls(false,true)):(lowGrip??=controls(true,true))):first?close:far
     hood.geometry=detail.bars[index]
     fingers.geometry=detail.fingers
     handle.geometry=detail.lever
@@ -244,4 +247,38 @@ export function grip(parent,side){
     fingers.morphTargetInfluences[0]=amount
     handle.rotation.x=-.182*amount
   }}
+}
+
+// The palms turn inwards on the lower bend. Reuse the stitched pattern,
+// with a separate set of finger joint centres wrapped around the drops.
+const dropShadow=[
+  ...contact.slice(13),[258,913,-594,27],[237,909,-599,17],[232,944,-609,19],
+  [245,882,-592,20],[266,951,-601,12],[255,926,-644,12],[247,926,-662,11],
+  [272,913,-601,19],[282,919,-567,15],[258,885,-571,14]
+]
+function turnGlove(kit,start){
+  const c=cos(-1.28),s=sin(-1.28)
+  for(let i=start;i<kit.finish.length;i++){
+    const j=i*3
+    const x=kit.p[j]-hoodWrist[0],y=kit.p[j+1]-hoodWrist[1],z=kit.p[j+2]-hoodWrist[2]
+    kit.p[j]=dropWrist[0]+c*x-s*y+.084*z
+    kit.p[j+1]=dropWrist[1]+s*x+c*y-.033*z
+    kit.p[j+2]=dropWrist[2]+z
+  }
+}
+function dropContacts(p){
+  return [
+    [[255,937,-545],[247,943,-551],[233,954,-561],[219,958,-575],
+      [211,956,-592],[204,943,-607],[204,925,-609],[211,917,-608]],
+    [[269,936,-598],[264,947,-613],[259,950,-628+5*p],[257,946,-647+10*p],
+      [253,942,-662+14*p],[244,939,-678+15*p],[231,938,-684+15*p],
+      [217,938,-681+15*p],[214,939,-673+15*p]],
+    [[269,918,-593],[271,923,-614],[266,924,-634+8*p],[264,920,-651+12*p],
+      [262,918,-667+18*p],[255,915,-678+19*p],[241,913,-681+19*p],
+      [229,913,-679+19*p],[225,914,-671+19*p]],
+    [[259,899,-582],[268,901,-599],[268,898,-613],[260,894,-628],
+      [245,891,-635],[230,888,-634],[219,884,-623],[218,881,-610]],
+    [[251,881,-566],[259,879,-577],[262,875,-590],[255,871,-602],
+      [242,870,-607],[231,871,-601],[224,872,-590],[224,874,-578]]
+  ]
 }

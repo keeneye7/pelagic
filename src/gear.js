@@ -1,5 +1,6 @@
 // Bicycle attachments are modelled in metres. Forward is -Z, the hub axis is X.
 import * as T from 'three'
+import {mountScreen} from './instrument.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {Model,Foliage,V,paint} from './models.js'
 import {PI,TAU,sin,cos,mix,smooth,clamp,abs} from './route.js'
@@ -289,12 +290,12 @@ export function snowGear(parent,rear){
   return {body,tyre,ski}
 }
 
-export function computer(parent){
+export function computer(parent,light){
   const canvas=document.createElement('canvas')
   canvas.width=176;canvas.height=268
   const ctx=canvas.getContext('2d'),map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-  const display=new T.Mesh(new T.PlaneGeometry(.073,.112),new T.MeshBasicMaterial({map,fog:false}))
+  const display=new T.Mesh(new T.PlaneGeometry(.073,.112),mountScreen(light,map))
   display.rotation.x=.273-PI*.5
   display.position.set(0,1.058,-.544)
   parent.add(display)

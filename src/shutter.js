@@ -56,7 +56,9 @@ vec2 opticalFlow(vec2 p,float depth,float boost){
   vec3 r=vec3(2.*p*lens,-1.);
   // Linearised reprojection of the current ray into the preceding
   // camera. No history buffer or ghost of an occluded rider is needed.
-  vec3 derivative=cross(angularRate,r)*.014+travelRate*((.027+.004*boost)/max(1.92,depth));
+  float distant=smoothstep(12.,170.,depth);
+  vec3 derivative=cross(angularRate,r)*mix(.0068,.00158,distant)
+    +travelRate*((.0142+.004*boost)/max(1.92,depth));
   return -(derivative.xy+derivative.z*r.xy)*.5/lens;
 }
 `

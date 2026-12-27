@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {asset} from './assets.js'
+import {loadSky} from './skylight.js'
 import {rng,sin,cos,mix,clamp,smooth,noise,abs,floor,mod,min,max,hash,TAU} from './route.js'
 import {land,materials} from './tropic.js'
 import {Ocean} from './ocean.js'
@@ -20,15 +21,15 @@ export async function loadArt(){
     return m
   }),fetch(root('air.bin')).then(r=>{if(!r.ok)throw Error('air.bin '+r.status);return r.arrayBuffer()})])
   if(maps.at(-1).byteLength!==128**3*4)throw Error('Invalid atmosphere volume')
-  const [fir,canopy,groves,relief]=await Promise.all([
+  const [fir,canopy,groves,relief,sky]=await Promise.all([
     loader.loadAsync(root('fir.png')),loader.loadAsync(root('canopy.png')),
-    loader.loadAsync(root('groves.png')),fetch(root('tropic.bin')).then(r=>r.arrayBuffer())
+    loader.loadAsync(root('groves.png')),fetch(root('tropic.bin')).then(r=>r.arrayBuffer()),loadSky()
   ])
   if(relief.byteLength!==1024*2048)throw Error('Invalid tropical relief')
   fir.anisotropy=4
   canopy.colorSpace=T.SRGBColorSpace;canopy.anisotropy=4
   groves.flipY=false
-  return {fir,canopy,groves:tile(groves),tropic:new Uint8Array(relief),...Object.fromEntries(['pavement','normal','dirt','rock','grass','bark','sand','air'].map((key,i)=>[key,maps[i]]))}
+  return {sky,fir,canopy,groves:tile(groves),tropic:new Uint8Array(relief),...Object.fromEntries(['pavement','normal','dirt','rock','grass','bark','sand','air'].map((key,i)=>[key,maps[i]]))}
 }
 export class World {
   constructor(scene,light,art){

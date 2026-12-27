@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {ChestCamera} from './roadPose.js'
 import {Staging} from './staging.js'
 import {prepareOcean} from './ocean.js'
 import {surfCamera} from './surfCamera.js'
@@ -27,7 +28,7 @@ export class Engine{
     this.scene.add(this.sun,this.sun.target,this.sky)
     this.ren=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
     this.ren.shadowMap.enabled=true
-    this.ren.shadowMap.type=T.PCFShadowMap
+    this.ren.shadowMap.type=T.PCFSoftShadowMap
     this.ren.info.autoReset=false
     this.sun.castShadow=true
     Object.assign(this.sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:2,far:290})
@@ -35,6 +36,8 @@ export class Engine{
     this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.bias=-.000044;this.sun.shadow.normalBias=.019
     this.sun.shadow.radius=.926
     const [art]=await Promise.all([loadArt(),prepareOcean()])
+    Object.assign(this.light,art.sky)
+    this.chest=new ChestCamera()
     this.optics=new Optics(this.ren,this.cam,this.scene,this.light,art.air)
     this.art=art
     this.fantasy=new T.Group()
@@ -43,7 +46,7 @@ export class Engine{
     this.scene.add(this.fantasy,this.peak,this.ridge,this.powderGroup)
     this.world=new World(this.fantasy,this.light,art)
     this.staging=this.world.queue=new Staging()
-    this.hero=new Cyclist(this.scene);this.friend=new Cyclist(this.scene,true)
+    this.hero=new Cyclist(this.scene,false,this.light);this.friend=new Cyclist(this.scene,true,this.light)
     this.optics.hero=this.hero;this.optics.friend=this.friend
     this.effects=new Effects(this.fantasy)
     this.level=2;this.pov=0;this.reduced=false
@@ -194,24 +197,7 @@ export class Engine{
     this.friend.root.visible=this.companion!==false&&Math.abs(guide.s-s)<95&&guide.s-s>1.65&&r.p+guide.s-s<route.length
     this.friend.pose(route.sample(guide.s),guide,this.clock,0)
     if(first){
-      const fast=smooth(1,22,speed)
-      const shift=this.reduced?0:fast
-      const micro=(.002*sin(s*2.17)+.0015*cos(s*.89)+.0013*sin(s*4.5))*shift
-      // Look into the bend. Stabilise the horizon separately from bike lean.
-      const stroke=Math.min(1,ride.rpm/56)*Math.min(1,ride.watts/Math.max(60,ride.reference))
-      const sway=.014*sin(ride.crank)*stroke+.006*sin(s*.277)
-      cam.position.set(sway*shift,1.329-.033*shift+micro+.004*stroke*shift*sin(2*ride.crank),-.181)
-        .applyQuaternion(hero.quaternion).add(hero.position)
-      // Eyes lead the bike. Blend the entrance and the apex headings using
-      // shortest angles so that looking through a hairpin never wraps at pi.
-      const look=route.sample(r.p+2.06+speed*.22,true,true)
-      const apex=route.sample(r.p+5.84+speed*.445,true,true)
-      const delta=angle=>Math.atan2(sin(angle-r.yaw),cos(angle-r.yaw))
-      const turn=clamp(.53*delta(look.yaw)+.174*delta(apex.yaw),-.304,.304)
-      const tilt=clamp((apex.pitch-r.pitch)*.226,-.034,.034)*shift
-      cam.rotation.set(r.pitch-.127+micro*.451+tilt,r.yaw+turn*(this.reduced?.53:1)-ride.steer*.027,
-        (ride.lean+r.bank)*(this.reduced?.04:.478)+sway*.22*shift,'YXZ')
-      cam.fov=70+shift*9.5
+      this.chest.position(cam,hero,ride,this.clock,this.reduced)
     }else{
       const back=drone?3.44:4.2
       const p=route.sample(r.p-back,true,true)

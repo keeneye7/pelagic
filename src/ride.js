@@ -151,7 +151,10 @@ export class Ride {
     const lateral=this.manual||!this.assist?axis*4.35:clamp((target-this.lane)*(this.alpine?3.76:1.45),-2.4,2.4)
     this.steer=damp(this.steer,lateral*min(1,this.speed*.2),7,dt)
     this.lane=clamp(this.lane+dt*this.steer,-bound,bound)
-    this.lean=damp(this.lean,clamp(-this.steer*.086-r.curvature*this.speed*this.speed*.076,-.53,.53),5,dt)
+    const lateralG=r.curvature*this.speed*this.speed
+    const tilt=this.alpine?clamp(-Math.atan(lateralG/9.80665)-this.steer*.074,-.673,.673):
+      clamp(-this.steer*.086-lateralG*.076,-.53,.53)
+    this.lean=damp(this.lean,tilt,this.alpine?6.92:5,dt)
     if(this.s>=this.gate.s){
       const hit=Math.abs(this.lane-this.gate.lane)<1.12
       if(hit&&this.collect!==false&&!this.mountain){

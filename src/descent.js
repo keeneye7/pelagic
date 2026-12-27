@@ -12,13 +12,19 @@ export class Descent {
     if(this.length<15000||this.length>17000||!Number.isInteger(this.length))throw Error('Invalid descent track')
     this.bends=new Float32Array(this.length+1)
     this.limits=new Float32Array(this.length+1)
+    this.winterLimits=new Float32Array(this.length+1)
     this.roadside=new Float32Array(this.length+1)
     for(let i=0;i<=this.length;i++){
       const a=max(i-4,0), b=min(i+4,this.length)
       const u=this.bearing(a),v=this.bearing(b)
       const turn=Math.atan2(sin(v-u),cos(v-u))/(b-a)
       this.bends[i]=turn
-      this.limits[i]=clamp(Math.sqrt(4.95/max(.0001,abs(turn))),6.75,29)
+      // Virtual cornering envelopes, expressed as v²/r. Let the racing line
+      // carry speed on tarmac, retaining the conservative packed-snow curve.
+      // These only affect the simulation, never the trainer's resistance caps.
+      const radius=1/max(.0001,abs(turn))
+      this.limits[i]=clamp(Math.sqrt(8.21*radius),6.75,29)
+      this.winterLimits[i]=clamp(Math.sqrt(4.95*radius),6.75,29)
       this.roadside[i]=this.data[i*4+3]
     }
     // The inside lane of a right-hand hairpin is much shorter than the
@@ -35,6 +41,7 @@ export class Descent {
     // finite deceleration available over each metre of approach.
     for(let i=this.length-1;i>=0;i--){
       this.limits[i]=min(this.limits[i],Math.sqrt(this.limits[i+1]**2+5.9))
+      this.winterLimits[i]=min(this.winterLimits[i],Math.sqrt(this.winterLimits[i+1]**2+5.9))
     }
   }
   axis(s,k){
@@ -57,12 +64,12 @@ export class Descent {
     const dy=(this.axis(u+4,2)-this.axis(u-4,2))/(min(u+4,this.length)-max(u-4,0))
     const curvature=mix(this.bends[i],this.bends[i+1],t)
     const grade=clamp(100*dy/Math.sqrt(max(.4,1-dy*dy)),-14,6)
-    const gallery=this.roadside[i]
+    const gallery=this.roadside[i],limit=this.snow?this.winterLimits:this.limits
     const width=3.15+1.05*smooth(6200,6598,u)-.58*smooth(11650,11890,u)
     return {alpine:true,snow:+this.snow,s,p:u,x:this.axis(u,0),z:-this.axis(u,1),y:this.axis(u,2)-2000,
       dx,dy,dn,yaw:-bearing,pitch:Math.asin(clamp(dy,-.3,.3)),curvature,
       bank:clamp(-curvature*1.1,-.046,.046),metric:1,grade,width,
-      gallery,spacing:mix(this.spacing[i],this.spacing[i+1],t),limit:mix(this.limits[i],this.limits[i+1],t),ch:this.section(u),
+      gallery,spacing:mix(this.spacing[i],this.spacing[i+1],t),limit:mix(limit[i],limit[i+1],t),ch:this.section(u),
       surf:0,air:0,trail:0,seaReach:0,water:0}
   }
   gate(i){

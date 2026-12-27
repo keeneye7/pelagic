@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {onWater} from './breaker.js'
 import {foil,sail,snowGear,helmet,harness,computer} from './gear.js'
+import {gripCentre} from './roadPose.js'
+import {bareArm,raceShoe,jerseyCloth,pockets} from './roadWear.js'
 import {Cockpit} from './cockpit.js'
 import {Model,V,paint} from './models.js'
 import {PI,TAU,mix,clamp,sin,cos,smooth,abs} from './route.js'
@@ -155,7 +157,8 @@ function frame(parent,col){
   bar.box([0,1.054,-.545],[.075,.005,.116],0x152b32,[.273,0,0])
   attach(parent,bar.build(),shell)
 }
-function ends(parent,side,powder,guide){
+function ends(parent,side,powder,guide,road){
+  if(road)return {foot:attach(parent,raceShoe(side,guide),shell),hand:group(parent)}
   const shoe=new Model(),accent=powder?0x9eafad:guide?0x13c7c0:mustard
   shoe.ball([0,-.021,-.047],[.057,.047,.142],0x262d37)
   shoe.ball([0,-.05,-.046],[.06,.02,.144],powder?0x596068:0xdedccf)
@@ -219,20 +222,13 @@ function outfit(root,guide,powder,road=false){
     [.498,.172,.104,panel],[.528,.117,.091,jersey],[.541,.096,.084,black],
     [.585,.079,.073,carbon],[.671,.076,.071,carbon]
   ]
-  attach(torso,lathe(shirt,36,powder?.0095:.005,true),cloth)
+  const cut=road?shirt.map(([y,w,d,c])=>[y,w*.969,d*.955,y>.106&&y<.489?0xffffff:c]):shirt
+  attach(torso,lathe(cut,road?52:36,powder?.0095:road?.0032:.005,true),road?jerseyCloth(guide):cloth)
   const trim=new Model(),zipper=shirt.filter(r=>r[0]>.117&&r[0]<.549).map(([y,,d])=>[0,y,-d-.003])
   pipe(trim,zipper,.0062,black,24)
   trim.box([0,.478,powder?-.166:-.114],[.013,.038,.009],silver,[.394,0,0])
   trim.box([.051,.416,powder?-.171:-.127],[.047,.011,.008],stripe,[.156,-.23,0])
-  if(road){
-    for(const side of [-1,0,1]){
-      const x=side*.089
-      trim.box([x,.194,.119-abs(side)*.012],[.085,.133,.022],jersey,[.071,side*.28,.0])
-      trim.box([x,.257,.133-abs(side)*.014],[.084,.013,.005],panel,[.071,side*.28,0])
-    }
-    trim.box([.001,.333,.136],[.184,.017,.004],carbon,[.103,0,0])
-    trim.box([.012,.36,.137],[.099,.012,.004],0xba431b,[.103,0,0])
-  }
+  if(road)pockets(trim,guide)
   if(powder){
     for(const side of [-1,1]){
       const x=side*.125
@@ -249,7 +245,15 @@ function outfit(root,guide,powder,road=false){
   const pack=harness(torso,powder,guide)
   const wide=powder?1.39:1,fold=powder?.0064:.0036
   const sleeve=(rings)=>lathe(rings.map(([y,w,d,c])=>[y,w*wide,d*wide,c]),24,fold)
-  const upperArm=sleeve([
+  const skin=0xc78a68,shadow=0x985f45
+  const upperArm=road?lathe([
+    [-.154,.019,.021,panel],[-.116,.054,.052,panel],[.014,.075,.071,panel],
+    [.118,.077,.075,jersey],[.248,.072,.073,jersey],[.35,.064,.065,jersey],
+    [.472,.06,.06,jersey],[.591,.059,.058,panel],[.603,.06,.058,stripe],
+    [.619,.059,.058,panel],[.65,.055,.055,panel],[.655,.055,.056,jersey],
+    [.662,.053,.051,shadow],[.695,.054,.052,skin],[.728,.053,.052,skin],
+    [.85,.045,.046,skin],[.949,.042,.046,skin],[1.021,.043,.043,skin],[1.11,.019,.021,shadow]
+  ],28,.0012):sleeve([
     [-.099,.024,.022,panel],[.016,.073,.072,panel],[.121,.084,.086,panel],[.186,.083,.079,jersey],
     [.261,.081,.081,jersey],[.314,.077,.074,jersey],[.357,.074,.074,jersey],
     [.389,.074,.072,panel],[.397,.075,.071,stripe],[.417,.075,.07,stripe],[.427,.073,.069,jersey],
@@ -257,12 +261,15 @@ function outfit(root,guide,powder,road=false){
     [.721,.062,.059,jersey],[.761,.056,.059,jersey],[.799,.065,.064,jersey],[.842,.057,.057,panel],
     [.88,.061,.062,panel],[1,.056,.056,panel],[1.08,.037,.037,panel]
   ])
-  const skin=0xae7452,shadow=0x885338
   const lowerArm=road?lathe([
-    [-.099,.036,.041,shadow],[0,.052,.056,skin],[.254,.055,.054,skin],
-    [.49,.045,.046,0xbb8059],[.68,.039,.038,skin],[.782,.035,.036,skin],
-    [.891,.034,.035,skin],[.905,.036,.037,black],[.955,.036,.038,carbon],[1.02,.033,.032,black]
-  ],28,.00072):sleeve([
+    [-.103,.025,.028,shadow],[-.052,.037,.038,skin],[0,.042,.044,skin],
+    [.062,.044,.045,skin,.002],[.169,.047,.051,skin,.003],[.209,.048,.052,skin,.003],
+    [.291,.048,.05,skin,.004],[.344,.045,.047,skin,.003],[.406,.042,.044,skin,.002],
+    [.478,.039,.04,skin,.001],[.538,.037,.038,skin],[.61,.034,.035,skin],
+    [.678,.031,.034,skin],[.737,.029,.033,skin],[.787,.029,.032,skin],
+    [.834,.03,.034,skin],[.872,.029,.033,skin],[.883,.029,.032,shadow],
+    [.893,.031,.035,black],[.916,.032,.036,carbon],[.949,.033,.035,rubber],[1.032,.033,.032,black]
+  ],48,.000247):sleeve([
     [-.092,.028,.03,panel],[0,.061,.064,panel],[.073,.061,.064,jersey],[.11,.064,.062,jersey],
     [.174,.067,.067,jersey],[.221,.062,.062,jersey],[.249,.064,.061,jersey],[.33,.058,.058,jersey],
     [.381,.055,.056,jersey],[.428,.056,.055,panel],[.443,.056,.054,stripe],[.47,.056,.054,stripe],
@@ -272,13 +279,31 @@ function outfit(root,guide,powder,road=false){
     [.864,.046,.046,carbon],[.942,.044,.045,black],[.957,.044,.043,detail],[1,.037,.037,black],[1.054,.02,.024,black]
   ])
   const pants=powder?0x394550:black
-  const thighShape=lathe([
+  const bib=0x242935
+  const thighShape=road?lathe([
+    [-.145,.036,.067,pants,.003],[-.089,.079,.094,bib,.009],
+    [.004,.094,.101,bib,.011],[.136,.098,.107,bib,.013],
+    [.284,.095,.096,bib,.006],[.37,.086,.091,bib],
+    [.465,.083,.088,bib,-.002],[.523,.079,.083,bib,-.003],
+    [.671,.073,.078,0x2d323b,-.003],[.689,.074,.079,bib,-.002],
+    [.695,.074,.078,detail],[.707,.073,.078,bib],[.749,.071,.076,0x1d242b],
+    [.75,.069,.074,shadow],[.782,.069,.074,skin],[.833,.063,.068,skin],
+    [.891,.054,.063,skin],[.96,.049,.058,skin],[1.025,.046,.058,skin],[1.07,.036,.041,shadow]
+  ],28,.0016):lathe([
     [-.08,.055,.062,black],[0,.096,.099,carbon],[.23,.097,.10,carbon],[.53,.085,.084,pants],
     [.71,.072,.076,pants],[.76,.074,.076,detail],[.78,.073,.074,black],[.86,.064,.069,road?skin:black],
     [.96,.058,.064,road?skin:carbon],[1.07,.042,.048,road?shadow:carbon]
   ],22,powder?.006:.003)
   const sock=powder?carbon:white
-  const calfShape=lathe([
+  const calfShape=road?lathe([
+    [-.077,.035,.037,shadow],[.012,.047,.055,skin],[.093,.046,.054,skin,.003],
+    [.17,.051,.062,skin,.006],[.265,.058,.063,skin,.009],[.321,.057,.061,skin,.009],
+    [.39,.053,.057,skin,.007],[.475,.047,.049,skin,.005],[.549,.042,.045,skin,.003],
+    [.582,.039,.041,shadow],[.585,.043,.044,sock],[.599,.043,.045,sock],
+    [.661,.039,.042,0xebeee9],[.686,.037,.041,detail],[.7,.037,.04,sock],
+    [.734,.036,.04,sock],[.834,.033,.037,sock],[.927,.033,.036,sock],[1,.037,.037,sock],
+    [1.06,.029,.031,white]
+  ],26,.00085):lathe([
     [-.079,.045,.048,road?shadow:carbon],[.03,.062,.062,road?skin:carbon],[.19,.066,.071,road?skin:pants],
     [.39,.06,.065,road?skin:pants],[.55,.046,.052,road?shadow:pants],[.57,.044,.048,sock],[.68,.041,.046,sock],
     [.71,.041,.045,black],[.76,.038,.041,sock],[.99,.033,.033,sock],[1.08,.022,.025,black]
@@ -289,7 +314,8 @@ function outfit(root,guide,powder,road=false){
     crank.line([side*.091,0,0],[side*.11,0,.17],.014,.016,black)
     const link=attach(kit,crank.build());link.position.set(0,.321,.094)
     const [thigh,calf,upper,forearm]=[thighShape,calfShape,upperArm,lowerArm].map(geometry=>attach(kit,geometry,cloth))
-    const {foot,hand}=ends(kit,side,powder,guide)
+    const {foot,hand}=ends(kit,side,powder,guide,road)
+    if(road)forearm.material=bareArm()
     return {side,thigh,calf,upper,forearm,link,foot,hand}
   })
   const hidden=[torso,head,...limbs.flatMap(l=>[l.upper,l.thigh,l.calf,l.foot])]
@@ -321,13 +347,13 @@ function joint(a,b,la,lb,pole){
   return a.clone().addScaledVector(axis,l).addScaledVector(pole,h)
 }
 export class Cyclist {
-  constructor(scene,guide=false){
+  constructor(scene,guide=false,light){
     const root=this.root=group(scene)
     this.guide=guide
     this.mtb=group(root)
-    this.road=new Cockpit(root,guide)
+    this.road=new Cockpit(root,guide,light)
     frame(this.mtb,guide?0x17202d:0x153748)
-    if(!guide)this.display=computer(this.mtb)
+    if(!guide)this.display=computer(this.mtb,light)
     this.wheels=[wheel(this.mtb,false),wheel(this.mtb,true)]
     this.board=foil(root,guide)
     this.sails=[sail(root,-1,guide),sail(root,1,guide)]
@@ -377,6 +403,12 @@ export class Cyclist {
       m.rotation.set(.026*sin(1.81*time)-side*.19*lean,
         side*(open-1)*.872,side*(.023*sin(time*2.72)+.012*sin(time*4.21+1.37)+clamp(-flyV,-3,3)*.011)-.19*lean,'YXZ')
     })
+    const turning=Math.tanh(lean*1.95)
+    const effort=(state.watts??state.power??0)/Math.max(65,state.reference??165)
+    const drive=r.alpine?smooth(.1,1.98,effort)*(1-.77*Math.abs(turning))*(1-this.road.pressure):0
+    // In the drops, lift and rock the pelvis under load. Shoulders and
+    // head follow the outside knee rather than the steerer tube.
+    const breath=r.alpine?.0057*sin(time*2.6+.21*sin(time*1.22)):0
     const tuck=smooth(0,3,boost)+.28*a+(r.alpine?.31+.62*smooth(6,19,state.speed):0)
     const carve=powder?clamp(1.92*lean+1.27*r.bank-.26*sin((r.s??state.s??0)*.084),-.89,.89)*smooth(1,9,state.speed):0
     const corner=r.alpine?-Math.tanh(lean*2.6):0
@@ -384,13 +416,13 @@ export class Cyclist {
     const absorb=w*smooth(.0,.067,dt)*(1-smooth(.076,.418,dt))
     const pump=w*clamp((r.bank+.15)*.8+.17*(state.steer||0),0,1)
     const spring=powder?.061-.058*abs(carve)-.081*(state.landing||0)+.043*smooth(0,.48,flying):-.125*absorb-.065*pump+.058*w*smooth(.0,.67,flying)
-    const hip=V(.016*sin(crank)+.081*carve+.046*corner,1.024+.009*cos(2*crank)+.047*tuck+spring-.035*abs(corner),
+    const hip=V((.016+.021*drive)*sin(crank)+.081*carve+.048*corner,1.024+(.009+.011*drive)*cos(2*crank)+.039*tuck+spring-.032*abs(corner)+.035*drive+breath,
       .205-.05*tuck+.051*abs(carve))
     this.torso.position.copy(hip)
-    const tilt=-.86-.163*tuck-.074*pump+.121*absorb-(r.alpine?.187*smooth(4,14,state.speed):0)+.018*cos(crank*2)+(powder?.168-.096*abs(carve):0)
-    this.torso.rotation.set(tilt,.038*sin(crank)+.214*carve-.081*corner,.032*sin(crank)-lean*.13-.21*carve+.071*corner,'XZY')
+    const tilt=-.86-.163*tuck-.074*pump+.121*absorb-(r.alpine?.187*smooth(4,14,state.speed):0)+(.018+.017*drive)*cos(crank*2)+.071*drive+breath*2.5+(powder?.168-.096*abs(carve):0)
+    this.torso.rotation.set(tilt,(.038+.051*drive)*sin(crank)+.214*carve-.071*corner,(.032+.071*drive)*sin(crank)-lean*.126-.21*carve+.09*corner,'XZY')
     this.head.position.copy(hip).add(V(0,powder?.692:.675,-.085).applyQuaternion(this.torso.quaternion))
-    this.head.rotation.set(-.125-.083*tuck+.092*pump,lean*.43-.166*pump+.22*carve-.11*corner,.064*sin(crank)-lean*.22-.235*carve)
+    this.head.rotation.set(-.125-.083*tuck+.092*pump,lean*.43-.166*pump+.22*carve-.11*corner+.032*drive*sin(time*2.4),.064*sin(crank)-lean*.22-.235*carve)
     this.eyes(first)
     this.grounded=!powder&&w<.028&&a<.024&&flying<.038
     for(const {side,thigh,calf,upper,forearm,link,foot,hand} of this.limbs){
@@ -399,11 +431,11 @@ export class Cyclist {
       const ankle=V(side*.116,.397+.17*sin(t),.163+.17*cos(t))
       foot.position.copy(ankle);foot.rotation.x=.11*cos(t)-.063
       const socket=hip.clone().add(V(.088*side,0,0))
-      const knee=joint(socket,ankle,.436,.443,V(side*.12+carve*.172+.133*corner,0,-1))
+      const knee=joint(socket,ankle,.436,.443,V(side*.12+carve*.172+.099*corner+.152*Math.max(0,side*corner)*corner,0,-1))
       bone(thigh,socket,knee);bone(calf,knee,ankle)
       const shoulder=hip.clone().add(V((powder?.201:.18)*side,.442,0).applyQuaternion(this.torso.quaternion))
       hand.visible=!r.alpine
-      const wrist=r.alpine?V(side*.239,1.014,-.503):V(side*(powder?.422:.316),1.069,-.436)
+      const wrist=r.alpine?gripCentre(r.snow,side):V(side*(powder?.422:.316),1.069,-.436)
       // The lead rider counters a deep carve with the outside arm.
       // The inner wrist remains on the handlebar through the whole turn.
       if(this.guide&&powder){
@@ -413,12 +445,13 @@ export class Cyclist {
         hand.position.copy(wrist).add(V(side*.035*balance,-.039,-.044))
         hand.rotation.set(-.32*balance,-side*1.03*balance,side*.33*balance,'YXZ')
       }
-      const elbow=joint(shoulder,wrist,.323,.293,powder?V(side*1.32,-.37,.84):V(side*.84,-.66,.57))
+      const elbow=joint(shoulder,wrist,.323,.293,powder?V(side*1.32,-.37,.84):r.alpine?V(side*.106,-.83,.733):V(side*.495,-.66,.57))
       bone(upper,shoulder,elbow)
       // With the upper arm hidden in a helmet camera the forearm should
       // continue beyond the frame even when looking up into a steep climb.
-      const sleeve=first?V(side*(r.alpine?.428:powder?.648:.564)+.031*lean,
-        (r.alpine?.877:.96)+.008*sin(crank+side),.083):elbow
+      const sleeve=!first?elbow:r.alpine?
+        V(side*(r.snow?.491:.509)-.044*lean,(r.snow?1.013:1.156)+.026*sin(crank+side)+side*.118*lean,r.snow?-.137:-.322):
+        V(side*(powder?.648:.564)+.031*lean,.96+.008*sin(crank+side),.083)
       bone(forearm,sleeve,wrist)
     }
     return root

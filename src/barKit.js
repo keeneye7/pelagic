@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {lensSky} from './instrument.js'
 import {V} from './models.js'
 import {sin,cos,PI,TAU,abs,floor,max,min,mix,clamp} from './route.js'
 
@@ -178,15 +179,19 @@ const detail=`
   diffuseColor.rgb*=1.+ridge;
 `
 
-const finish=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})
-finish.customProgramCacheKey=()=> 'road-hands'
-finish.onBeforeCompile=shader=>{
+const finishes=new WeakMap()
+function finishFor(light){
+  if(finishes.has(light))return finishes.get(light)
+  const finish=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide})
+  finish.customProgramCacheKey=()=> 'road-hands'
+  finish.onBeforeCompile=shader=>{
+  Object.assign(shader.uniforms,light)
   const vars='varying vec2 kitCoord;varying float kitSurface;varying float kitShade;\n'
   shader.vertexShader=vars+'attribute float finish;attribute float contact;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
     #include <begin_vertex>
     kitCoord=uv;kitSurface=finish;kitShade=1.-contact;
   `)
-  shader.fragmentShader=vars+shader.fragmentShader
+  shader.fragmentShader=vars+lensSky+shader.fragmentShader
     .replace('#include <color_fragment>','#include <color_fragment>\n'+detail)
     .replace('#include <roughnessmap_fragment>','float roughnessFactor=rough;')
     .replace('#include <metalnessmap_fragment>','float metalnessFactor=metal;')
@@ -200,19 +205,25 @@ finish.onBeforeCompile=shader=>{
     .replace('#include <lights_fragment_end>',`
       #include <lights_fragment_end>
       float fresnel=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.57);
-      vec3 sky=vec3(.747,.848,1.094);
+      vec3 viewRay=reflect(-normalize(vViewPosition),normal);
+      vec3 ray=normalize(viewRay*mat3(viewMatrix));
+      vec3 surfaceSky=reflectSky(ray,3.4+4.2*rough);
+      vec3 sky=.182*vec3(.747,.848,1.094)+1.34*min(surfaceSky,vec3(.849,1.01,1.19));
       float skyward=max(0.,dot(normal,mat3(viewMatrix)*vec3(.0,1.,.0)));
-      reflectedLight.indirectSpecular+=sky*sheen*(.013+.038*skyward+.196*fresnel);
+      reflectedLight.indirectSpecular+=sky*sheen*(.009+.022*skyward+.169*fresnel);
       reflectedLight.indirectDiffuse+=diffuseColor.rgb*.138;
       reflectedLight.indirectDiffuse*=kitShade;
       reflectedLight.indirectSpecular*=kitShade;
       reflectedLight.directDiffuse*=kitShade;
       reflectedLight.directSpecular*=kitShade;
     `)
+  }
+  finishes.set(light,finish)
+  return finish
 }
 
-export function install(parent,geo,name){
-  const part=new T.Mesh(geo,finish)
+export function install(parent,geo,name,light){
+  const part=new T.Mesh(geo,finishFor(light))
   part.name=name
   part.castShadow=part.receiveShadow=true
   parent.add(part)

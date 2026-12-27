@@ -87,7 +87,7 @@ export function descendTogether(ride,g,dt,priorGap){
   g.steer=(g.lane-prev)/dt
   g.braking=front.limit<g.speed+.16||ride.braking&&gap<3.5
   const lean=-Math.atan(front.curvature*g.speed*g.speed/9.80665)
-  g.lean=damp(g.lean,clamp(lean-.069*g.steer,-.59,.59),7.4,dt)
+  g.lean=damp(g.lean,clamp(lean-.069*g.steer,-.692,.692),7.4,dt)
   const pedal=smooth(0,4,speed)*(1-smooth(10.8+2.6*pull,14.4+2.74*pull,speed))*(1-smooth(.016,.038,Math.abs(front.curvature)))
   g.power=ride.reference*pace.forecast*pedal
   g.spin=damp(g.spin||0,g.braking?0:pedal*(5.92+3.59*pull),4.,dt)

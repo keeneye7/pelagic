@@ -1,12 +1,13 @@
 import * as T from 'three'
+import {mountScreen} from './instrument.js'
 import {Kit,install,SOFT,CARBON,METAL,HOOD} from './barKit.js'
 import {PI,TAU,sin,cos,max,min} from './route.js'
 import {V} from './models.js'
 
 const rubber=0x15191b,alloy=0x849298,slate=0x30373e,black=0x0f1317
-const tilt=.472
+const tilt=.32
 const center=V(0,1044,-607),axis=V(1,0,0)
-const local=(x,y,z)=>V(x,y,z).applyAxisAngle(axis,tilt).add(center)
+const local=(x,y,z)=>V(x*.732,y*.917,z*.675).applyAxisAngle(axis,tilt).add(center)
 
 // Rounded housing with a rubber bumper, aluminium lip and glass gasket.
 // Ring profile [height, half width, half length, corner radius].
@@ -84,16 +85,17 @@ function glass(){
   return g
 }
 
-export function computer(parent,guide){
+export function computer(parent,guide,light){
   hardware??=housing()
-  install(parent,hardware,'GPS, stem clamps and mount')
+  install(parent,hardware,'GPS, stem clamps and mount',light)
   if(guide)return
   const canvas=document.createElement('canvas')
   canvas.width=256;canvas.height=400
   const ctx=canvas.getContext('2d'),map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
-  const panel=new T.Mesh(glass(),new T.MeshBasicMaterial({map,fog:false}))
+  const panel=new T.Mesh(glass(),mountScreen(light,map))
   panel.name='GPS screen';panel.visible=false
+  panel.scale.set(.732,.675,1)
   panel.rotation.x=-PI*.5+tilt
   panel.position.copy(local(0,13.78,0)).multiplyScalar(.001)
   parent.add(panel)
@@ -117,11 +119,11 @@ export function computer(parent,guide){
     ctx.fillStyle='#101c24';ctx.fillRect(0,0,256,400)
     label('PELAGIC',76,33,27,'#d9e2e5',128)
     label('KM/H',202,33,22,'#a9c4cc',74)
-    ctx.fillStyle='#eaf2f2';ctx.fillRect(0,46,256,146)
-    label(speed,128,171,145,'#111c20',234)
+    ctx.fillStyle='#1e323d';ctx.fillRect(0,46,256,146)
+    label(speed,128,171,145,'#e3eceb',234)
     ctx.fillStyle='#344651';ctx.fillRect(0,192,256,9)
     ctx.fillStyle='#60efe4';ctx.fillRect(0,192,min(256,max(0,watts*.614)),9)
-    label(watts,105,283,79,'#fff',176)
+    label(watts,105,283,79,'#ced7d1',176)
     label('W',218,281,35,'#91cace',40)
     ctx.fillStyle='#495965';ctx.fillRect(17,302,222,2)
     label(grade.toFixed(1)+'%',128,372,62,state.braking?'#ff8a46':'#75e2fe',228)
