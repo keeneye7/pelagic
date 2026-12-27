@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Local development builds only. No network media, browser profile export,
 // microphone, Bluetooth connection or production debug API is involved.
-import {execFileSync,spawn} from 'node:child_process'
+import {execFileSync,execFile,spawn} from 'node:child_process'
+import {receiveFrames} from './frames.mjs'
 import {homedir} from 'node:os'
 import {resolve} from 'node:path'
 import {existsSync,mkdirSync,writeFileSync,renameSync,appendFileSync,unlinkSync} from 'node:fs'
 import {once} from 'node:events'
-import {parseArgs} from 'node:util'
+import {parseArgs,promisify} from 'node:util'
 import {pass,water,flight,powder,coast,tide,surf,orbit,tour,shot} from '../src/takes.js'
 
 const {values:args}=parseArgs({options:{
@@ -46,7 +47,10 @@ const output=spawn('ffmpeg',['-nostdin','-v','error','-n','-f','image2pipe','-fr
   '-color_trc','bt709','-color_primaries','bt709','-movflags','+faststart',temp],{stdio:['pipe','ignore','inherit']})
 const finished=once(output,'close')
 let frame=0,done=false
+let receiver
 try{
+  receiver=await receiveFrames(base,output.stdin)
+  const invoke=promisify(execFile)
   command('task','start','실제 게임 주행 프레임 녹화')
   for(const clip of shots){
     const url=base+'?route='+clip.route
@@ -65,7 +69,7 @@ try{
         const camera=g.cam.clone(),ocean=g.world.ocean,prepare=ocean.prepare.bind(ocean);
         ocean.prepare=(cam,...args)=>{cam.copy(camera);prepare(cam,...args)};
       }
-      let i=0,last=null,sfx;
+      let i=0,sfx;
       if(${!!args.audio}){
         const length=Math.round(clip.seconds*${fps})*48000/${fps};
         const ctx=new OfflineAudioContext(2,length,48000);
@@ -88,8 +92,7 @@ try{
           return String(data.length);
         }
       }
-      lab.replay=frame=>{
-        if(frame===i-1)return last;
+      lab.replay=async frame=>{
         if(frame!==i||!lab.fixed)throw Error('Capture clock interrupted');
         const dt=1/${fps};
         if(!clip.hold)ride.step(dt,{watts:clip.watts});
@@ -100,7 +103,12 @@ try{
         g.render(ride,dt);ride.events.length=0;
         if(lab.shaderError)throw Error(lab.shaderError.slice(0,160));
         i++;
-        return last=g.canvas.toDataURL('image/jpeg',.966);
+        const jpeg=await new Promise(resolve=>g.canvas.toBlob(resolve,'image/jpeg',.966));
+        if(!jpeg||jpeg.type!=='image/jpeg')throw Error('JPEG encoding failed');
+        const ack=await fetch(${JSON.stringify(receiver.url)},{method:'POST',body:jpeg,
+          credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
+          headers:{'X-Pelagic-Frame':String(${frame}+frame)}});
+        if(!ack.ok)throw Error('Frame receiver returned '+ack.status);
       };
       lab.logReplay=()=>JSON.stringify([ride.s,ride.speed,g.clock,g.cam.position.toArray(),g.cam.quaternion.toArray(),g.ren.getContext().getError()]);
       return g.canvas.width+'x'+g.canvas.height;
@@ -109,17 +117,15 @@ try{
     const begin=JSON.parse(ev('lab.logReplay()'))
     const count=Math.round(fps*clip.seconds)
     console.log(clip.route,'at',clip.s,'m,',count,'frames')
-    for(let i=0;i<count;i++){
-      let jpeg
-      for(let j=0;j<2;j++){
-        const data=ev('lab.replay('+i+')'),marker=data.indexOf('data:image/jpeg;base64,')
-        if(marker<0){if(j)throw Error('Frame capture interrupted. '+data.slice(0,145));continue}
-        jpeg=Buffer.from(data.slice(marker+23),'base64')
-        if(jpeg.at(-2)===255&&jpeg.at(-1)===217)break
-        if(j)throw Error('Incomplete JPEG')
-      }
-      if(!output.stdin.write(jpeg))await once(output.stdin,'drain')
-      frame++
+    const first=frame
+    for(let i=0;i<count;i+=fps){
+      const end=Math.min(i+fps,count)
+      await receiver.batch(first+end,async()=>{
+        const expr='(async()=>{for(let i='+i+';i<'+end+';i++)await lab.replay(i);return "ok"})()'
+        const result=await invoke(cli,['--space',space,'eval',expr],{timeout:32000,encoding:'utf8'})
+        if(result.stdout.trim()!=='ok')throw Error('Capture was interrupted')
+      })
+      frame=receiver.frame
       if(!(frame%(fps*2)))console.log(frame,'/',(frame/fps).toFixed(1)+'s')
     }
     if(args.audio){
@@ -149,6 +155,7 @@ try{
   done=true
   console.log('Saved',target,'frames',frame)
 }finally{
+  receiver?.close()
   if(!done)output.stdin.destroy()
   try{command('task','done',done?'주행 영상과 시간표를 저장했습니다.':'녹화를 마치지 못해 진단 정보를 남겼습니다.')}catch{}
   try{command('release')}catch{}
