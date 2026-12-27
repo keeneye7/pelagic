@@ -1,8 +1,12 @@
 import * as T from 'three'
 import {cos,sin,TAU,min,max,clamp,mix,abs,smooth,floor,rng,hash,noise,damp} from './route.js'
-import {shoulder,markerStone,granitePost} from './roadside.js'
+import {shoulder,markerStone,metalGLSL,curbGLSL,edgeSection} from './roadside.js'
 import {signsAlong} from './markers.js'
 import {Forest} from './forest.js'
+import {PassRange,passAir,farDepth} from './passV1Range.js'
+import {repairs,pave,roadUnits,pavedNormals} from './passV1Paving.js'
+import {gallery,portalDepth,buildGallery,supports,concreteGLSL,concreteLight,paveTrim,shedUnits} from './passV1Gallery.js'
+import {bankGLSL,bankVertex,bankNormals,banks,vergePalette,poolSkyline} from './passV1Verge.js'
 import {RockContact} from './passRock.js'
 import {Descent,point} from './descent.js'
 import {V,paint,Model} from './models.js'
@@ -28,11 +32,13 @@ async function tex(name,geo=false,linear=false){
 }
 
 export async function loadAlps(root,art){
-  const [path,mesh,albedo,solar,ice,frost,crag,cement,gravel]=await Promise.all([
+  const [path,mesh,albedo,solar,ice,frost,crag,cement,gravel,range,ridgeLight,soil,slab,slabN]=await Promise.all([
     binary('road.bin'),binary('relief.bin'),tex('albedo.jpg',true),tex('solar.jpg',true,true),
     tex('snow_02_Diffuse.jpg'),tex('snow_02_nor_gl.jpg',false,true),
-    tex('marble_cliff_06_Diffuse.jpg'),tex('concrete_wall_004_Diffuse.jpg'),tex('gray_rocks_Diffuse.jpg')])
-  return new Alps(root,new Descent(new Float32Array(path)),mesh,{...art,albedo,solar,ice,frost,crag,cement,gravel})
+    tex('marble_cliff_06_Diffuse.jpg'),tex('concrete_wall_004_Diffuse.jpg'),tex('gray_rocks_Diffuse.jpg'),
+    binary('passV1Range.bin'),tex('passV1Light.jpg',true,true),tex('passV1Soil.jpg',true,true),
+    tex('passV1Stone.jpg'),tex('passV1StoneNormal.jpg',false,true)])
+  return new Alps(root,new Descent(new Float32Array(path)),mesh,{...art,albedo,solar,ice,frost,crag,cement,gravel,range,ridgeLight,soil,slab,slabN})
 }
 
 const terrainGLSL=`
@@ -78,7 +84,18 @@ const terrainGLSL=`
   float exposed=rise+.113*(1.-organic)+.093*altitude+.196*(.52-crack)+.093*(.51-textureGrain);
   float bedrock=smoothstep(.212,.427,exposed);
   float haze=smoothstep(35.,360.,horizon);
+  // Sub-four-metre structure from the 2023 SWISSIMAGE survey. The
+  // main road survey is authoritative inside its transformed verges.
+  vec2 location=pGeo.xz+vec2(960.,2800.);
+  vec2 boundary=min(location,vec2(2400.,3200.)-location);
+  float surveyBlend=smoothstep(12.,136.,min(boundary.x,boundary.y))
+    *smoothstep(5.,14.,landInfo.y);
+  vec3 measure=texture2D(passSoil,location/vec2(2400.,3200.)).rgb;
+  float residual=(measure.g-.50)*surveyBlend;
+  float gritClass=clamp((measure.b-measure.g)*2.704+.29,.0,1.);
+  float rockClass=clamp((measure.r-measure.g)*2.78+.5,.0,1.);
   vec3 land=vec3(0.);
+  float contactFace=.0;
   float exposure=0.,face=0.,sunlit=0.,cliff=0.,contact=0.;
   if(snow<1.){
     // The orthophoto already contains strong cast shadows. Recover a local
@@ -110,6 +127,11 @@ const terrainGLSL=`
     float bareSlope=rise+.048*altitude+.072*(1.-plant)+.108*(.51-soil)+.07*(.56-cavity)-.128*fold;
     cliff=smoothstep(.177,.454,bareSlope);
     float scree=smoothstep(.16,.363,bareSlope+.42*(gritValue-.176)+.119*(.48-tufts.r));
+    // Smooth crops, rocky gullies, and narrow veins of bedrock are
+    // distinguished even on a shallow slope, where normal alone fails.
+    float flake=smoothstep(.29,.82,rockClass+.47*gritClass+.13*residual);
+    scree=mix(scree,max(scree*.51,flake),.88*surveyBlend);
+    cliff=mix(cliff,max(cliff*.55,smoothstep(.42,.92,rockClass+.39*rise)),.64*surveyBlend);
     scree*=.117+.883*smoothstep(-48.,402.,pGeo.y);
 
     // Late-season grass bleaches first on open shoulders. Moist gullies
@@ -134,8 +156,8 @@ const terrainGLSL=`
     shingle*=clamp(.613+.93*gravel.r+1.12*gritValue+.42*clump+.23*fold,.327,1.61);
     land=mix(field,shingle,scree*.82);
     land=mix(land,quartz,cliff);
-    float verge=1.-smoothstep(3.69,4.74+wash*7.1,landInfo.y);
-    land=mix(land,gravel*.78,verge*smoothstep(.64,.917,n.y));
+    float verge=1.-smoothstep(3.48,4.214+wash*3.32,landInfo.y);
+    land=mix(land,mix(gravel*.748,field,.367),verge*smoothstep(.64,.917,n.y));
     land*=mix(.628,1.067,cavity)*mix(.721,1.061,shadow);
     float coarse=smoothstep(17.,164.,horizon);
     float reliefTint=.378+.76*exposure;
@@ -174,21 +196,40 @@ const terrainGLSL=`
     vec2 groundUV=(pGeo.xz-contactOrigin.xy)*contactOrigin.z;
     float footing=texture2D(contactMap,groundUV).r*(1.-smoothstep(122.,180.,horizon));
     land*=1.-footing*(.58+.32*smoothstep(14.,49.,horizon));
-    contact=.47*gritValue+.29*brush.r+.21*fracture.r+.19*seam.r;
+    land*=mix(1.,clamp(1.+residual*(2.54+.62*cliff),.16,1.97),.81);
+    contact=.47*gritValue+.29*brush.r+.21*fracture.r+.19*seam.r+.51*residual;
+    contactFace=smoothstep(.089,.344,rise)*(1.-smoothstep(8.,24.,landInfo.y));
+    if(horizon<156.){
+      // Keep the near-vertical road cut in register with adjacent exposed
+      // sections of the DEM, where a top-down survey stretches badly.
+      vec3 rockPoint=pGeo;
+      rockPoint.y+=.287*pGeo.z-.139*pGeo.x;
+      vec3 sheet=rockPoint*vec3(.108,.162,.137)+.049*sin(.37*rockPoint.yzx+.08*rockPoint);
+      vec3 wall=texture2D(passSlab,sheet.zy).rgb*weight.x
+               +texture2D(passSlab,sheet.xz).rgb*weight.y
+               +texture2D(passSlab,sheet.xy).rgb*weight.z;
+      float white=dot(wall,vec3(.291,.563,.146));
+      vec3 bankStone=mix(vec3(1.045,.954,.869)*white,wall,.21);
+      bankStone*=clamp(.431+.991*grain+.838*gritValue,.39,1.18);
+      contactFace*=1.-smoothstep(81.,151.,horizon);
+      land=mix(land,bankStone,contactFace*.792);
+    }else contactFace=.0;
   }
   float cloud=.37*sin(.0047*pGeo.x-.0028*pGeo.z)+.484*cos(.0031*pGeo.z+.0062*pGeo.y)
     +.276*sin(.007*pGeo.z+.0057*pGeo.x)+.13*cos(.016*pGeo.x-.0049*pGeo.y);
   float shaft=smoothstep(-.34,.43,cloud+.053*crack);
-  float sunPatch=mix(1.,.563+.593*shaft,haze);
+  float windward=cloudDeck(pGeo)*smoothstep(110.,469.,horizon);
+  float sunPatch=mix(1.,.84+.23*shaft,haze)*(1.-windward*.859);
   // Wind-scoured faces stay bare in winter. Vary deposition along gullies
   // instead of fading the entire mountainside to a flat sheet of white.
   float winter=max(snow,smoothstep(795.,1260.,pGeo.y-180.*bands.r));
   float thick=1.-smoothstep(.186,.474,rise+.341*(.32-grain)+.297*(.32-bands.r)+.193*(.29-seam.r));
   float grainIce=texture2D(ice,pGeo.xz*.196).r;
+  thick=smoothstep(.01,.99,thick+residual*.87-.63*gritClass*surveyBlend*smoothstep(.089,.354,rise));
   vec3 drift=vec3(.746,.862,1.063)*(.57+.611*grainIce);
   drift*=mix(.661,1.038,cavity)*(.76+.179*crack+.241*grain+.21*luma);
   vec3 bare=mix(stone*.453,vec3(luma*.43),.24);
-  vec3 finish=mix(land,mix(bare,drift,thick),winter);
+  vec3 finish=mix(land,mix(bare,drift,thick)*clamp(1.+residual*(1.51-1.18*thick),.39,1.75),winter);
   diffuseColor.rgb*=finish;
 
 `
@@ -207,7 +248,7 @@ uniform float snow;
 uniform sampler2D crag,ice,meadow,talus,solar,frostMap;
 `
 const mountainSampling=`
-uniform sampler2D passGroves,passFault,contactMap;
+uniform sampler2D passGroves,passFault,contactMap,passSoil,passSlab;
 uniform vec3 contactOrigin;
 // The detail layers are already warped by larger features. Estimate the
 // visible footprint after that warp so tiny grains neither crawl in motion
@@ -219,6 +260,15 @@ vec3 passSample(sampler2D imageMap,vec2 uv){
   return textureLod(imageMap,uv,lod).rgb;
 }
 `
+const contactShade=`
+  float eyeDistance=length(vViewPosition);
+  vec2 localLightUV=(pGeo.xz-contactOrigin.xy)*contactOrigin.z;
+  float treeShadow=texture2D(contactMap,localLightUV).g*(1.-smoothstep(198.,279.,eyeDistance));
+  float projected=smoothstep(21.,52.,eyeDistance);
+  reflectedLight.directDiffuse*=1.-treeShadow*(.14+.858*projected);
+  reflectedLight.directSpecular*=1.-treeShadow*projected;
+  reflectedLight.indirectDiffuse*=1.-treeShadow*.256;
+`
 const shade=`
   float directSun=texture2D(solar,(pGeo.xz*vec2(1.,-1.)+vec2(4000.,2000.))/vec2(10000.,16000.)).r;
   reflectedLight.directDiffuse*=directSun;
@@ -228,16 +278,33 @@ const shade=`
 function surface(maps,season,props,code,after='',vertex='',normals=''){
   const obj=new T.MeshStandardMaterial({roughness:.93,...props})
   obj.customProgramCacheKey=()=>code
+  obj.userData.gallery=code===pave||code===concreteGLSL
   obj.onBeforeCompile=shader=>{
     for(const [key,texture] of Object.entries({crag:maps.crag,ice:maps.ice,meadow:maps.grass,talus:maps.gravel,solar:maps.solar,frostMap:maps.frost})){
       shader.uniforms[key]={value:texture}
     }
+    if(code===bankGLSL||code===pave){
+      shader.uniforms.contactMap={value:maps.rockContact.map}
+      shader.uniforms.contactOrigin={value:maps.rockContact.origin}
+      shader.fragmentShader='uniform sampler2D contactMap;uniform vec3 contactOrigin;\n'+shader.fragmentShader
+    }
     if(code===terrainGLSL){
       shader.uniforms.passGroves={value:maps.groves}
+      shader.uniforms.passSoil={value:maps.soil}
+      shader.uniforms.passSlab={value:maps.slab}
       shader.uniforms.passFault={value:maps.rock}
       shader.uniforms.contactMap={value:maps.rockContact.map}
       shader.uniforms.contactOrigin={value:maps.rockContact.origin}
-      shader.fragmentShader=mountainSampling+shader.fragmentShader
+      shader.uniforms.ridgeLight={value:maps.ridgeLight}
+      shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n'+farDepth)
+      shader.fragmentShader='uniform sampler2D ridgeLight;\n'+passAir+mountainSampling+shader.fragmentShader
+        .replace('#include <fog_fragment>',`
+          float border=min(min(4000.+pGeo.x,6000.-pGeo.x),min(2000.-pGeo.z,14000.+pGeo.z));
+          vec3 regional=texture2D(ridgeLight,(pGeo.xz+vec2(25000.,44000.))/vec2(60000.,70000.)).rgb;
+          float blend=1.-smoothstep(50.,337.,border);
+          vec3 mountains=mix(gl_FragColor.rgb,rangeTone(pGeo,regional,snow),blend);
+          gl_FragColor.rgb=aerialPass(mountains,pGeo,snow);
+        `)
     }
     shader.uniforms.snow=season
     shader.vertexShader=commonV+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -247,7 +314,17 @@ function surface(maps,season,props,code,after='',vertex='',normals=''){
       pGeo=position;
       ${vertex}`)
     shader.fragmentShader=commonF+shader.fragmentShader.replace('#include <map_fragment>',code)
-      .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+shade+after)
+      .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+shade+after+
+        (code===terrainGLSL||code===bankGLSL||code===pave?contactShade:''))
+    if(obj.userData.gallery){
+      const vars='varying float vCover,vBore;\n'
+      shader.vertexShader=vars+'varying vec4 vShed;attribute vec4 shed;attribute vec2 shelter;\n'+shader.vertexShader
+        .replace('pGeo=position;','pGeo=position;vCover=shelter.x;vBore=shelter.y;vShed=shed;')
+      // Opaque geometry writes coverage into the otherwise unused alpha
+      // of the HDR target. Keep MSAA subpixel coverage at pillar edges.
+      shader.fragmentShader=vars+shedUnits+shader.fragmentShader
+        .replace('#include <opaque_fragment>','#include <opaque_fragment>\n gl_FragColor.a=1.-clamp(vCover,0.,1.);')
+    }
     if(normals)shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',normals)
   }
   return obj
@@ -294,123 +371,63 @@ function relief(parent,buffer,mat){
   return tiles
 }
 
-const pave=`
-  vec2 st=vMapUv;
-  vec3 asphalt=texture2D(map,st).rgb;
-  vec3 grain=texture2D(map,st.yx*.108).rgb;
-  float along=landInfo.y;
-  float lateral=landInfo.x;
-  float a=abs(lateral),edge=landInfo.z-a,wear=abs(a-landInfo.z*.50);
-  vec3 gray=vec3(dot(asphalt,vec3(.257,.636,.107)));
-  vec3 pavement=mix(gray,asphalt,.32)*mix(vec3(1.81,1.794,1.79),vec3(1.37,1.486,1.578),vCover)*(1.04+grain.r*1.87);
-  float drift=texture2D(talus,st*.047).g;
-  float runout=sin(.08*along+lateral)*.073+sin(.021*along+2.)*.117;
-  runout+=snow*(sin(.129*along+a*.31)*.068+sin(.042*along+2.3*lateral)*.118+.263*(drift-.23));
-  float track=abs(wear-.71+runout);
-  pavement*=.87+.16*smoothstep(.09,.43,track);
-  float width=max(fwidth(a),.018);
-  float line=1.-smoothstep(.051,.051+width,abs(edge-.29));
-  float dash=1.-smoothstep(1.93,2.01,abs(mod(along,10.)-5.));
-  float lane=1.-smoothstep(.049,.049+width,a);
-  float dashPhase=smoothstep(5330.,5550.,along);
-  dash=mix(dash,1.,max(dashPhase,smoothstep(.56,.96,sin(.00468*along-1.9))));
-  float marking=max(line,dash*lane)*min(1.,.177/width);
-  float mottle=texture2D(talus,st*.176+.026*grain.rb).b;
-  float apron=1.-smoothstep(.16,.93,edge+mottle*.33);
-  float seed=sin(floor((along+11.)/29.)*17.481);
-  float striping=1.-smoothstep(.012,.083,abs(mod(along+.083*sin(lateral*4.9)+asphalt.r*.225,29.)-14.5));
-  float seam=1.-smoothstep(.015,.062,abs(lateral+seed*1.33+.021*asphalt.r+.16*sin(along*.057)));
-  pavement*=1.-.179*striping-.124*apron-.223*seam*smoothstep(.16,.46,mottle);
-  pavement*=.878+.462*mottle+.161*drift;
-  marking*=.92+.21*drift;
-  float grit=texture2D(talus,st).r;
-  vec3 white=vec3(.73,.76,.73)*(.87+grit)*smoothstep(.012,.065,asphalt.r);
-  pavement=mix(pavement,white,marking);
-  pavement=mix(pavement,vec3(.17,.16,.155)*(.44+2.5*grit),1.-smoothstep(.01,.23,edge+grit*.18));
-  float cover=snow*(1.-.91*vCover);
-  vec3 flakes=texture2D(ice,st*.68).rgb;
-  vec3 packed=vec3(.54,.667,.78)*(.55+flakes.r+grit*.21);
-  float grooves=1.-smoothstep(.032,.134+grit*.375,track);
-  float patches=smoothstep(.06,.643,drift+grit*.43+.187*sin(.168*along+.82*lateral));
-  grooves*=.42+.7*patches;
-  float iceVeins=texture2D(map,vec2(5.4*st.x+runout,st.y*.42)).r;
-  float clearance=grooves*(.327+1.23*iceVeins)+.116*(1.-smoothstep(.16,.96,wear));
-  float ridges=(1.-smoothstep(.25,.9,edge))*.14;
-  packed+=ridges+.035*cos(91.*lateral)*smoothstep(.24,.59,track)*max(0.,1.-width*14.);
-  diffuseColor.rgb*=mix(pavement,mix(packed,pavement,clamp(clearance,0.,1.)),cover);
-`
-
-const paveTrim=`
-  float tCone=1.-smoothstep(33.,87.,length(vViewPosition));
-  float entrance=clamp(vCover,0.,1.);
-  float openLight=smoothstep(-4.7,2.8,-landInfo.x)*.88;
-  float window=1.-smoothstep(2.32,2.68,abs(mod(landInfo.y+(landInfo.x+4.8)*.5,6.)-3.));
-  float lightPatch=.32+openLight*window;
-  reflectedLight.directDiffuse*=mix(1.,(1.-vBore)*lightPatch,entrance);
-  reflectedLight.directSpecular*=mix(1.,.3,entrance);
-  reflectedLight.indirectDiffuse*=mix(vec3(1.),mix(vec3(.34,.38,.45),vec3(.11,.1,.085),vBore),entrance);
-  float lamp=pow(.5+.5*cos(landInfo.y*.5235987756),2.);
-  reflectedLight.indirectDiffuse+=diffuseColor.rgb*entrance*vec3(.34,.273,.156)*(.08+.5*lamp)*tCone;
-`
-const bankGLSL=`
-  float l=texture2D(map,vMapUv*.86).r;
-  vec3 shingle=texture2D(talus,vMapUv*1.24).rgb;
-  vec3 side=mix(shingle*.73,vec3(.86,.9,1.)*(.53+l*.78),snow);
-  diffuseColor.rgb*=side*(.72+.27*landInfo.y);
-`
 function roadMaterial(maps,season){
   const mat=surface(maps,season,{map:maps.pavement,normalMap:maps.normal,normalScale:new T.Vector2(.24,.24),
-    roughness:.8,side:T.DoubleSide},pave,paveTrim)
-  const compile=mat.onBeforeCompile
+    roughness:.8,side:T.DoubleSide},pave,paveTrim,'',pavedNormals)
+  const compile=mat.onBeforeCompile,repairMap=repairs()
   mat.onBeforeCompile=shader=>{
     compile(shader)
-    const vars='varying float vCover,vBore;\n'
-    shader.vertexShader=vars+'attribute vec2 shelter;\n'+shader.vertexShader.replace('pGeo=position;','pGeo=position;vCover=shelter.x;vBore=shelter.y;')
-    shader.fragmentShader=vars+shader.fragmentShader
+    shader.uniforms.repairMap={value:repairMap}
+    shader.fragmentShader=roadUnits+shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(.846,.294,bitumen);')
   }
   return mat
 }
 
 // Extrude a section parallel-transported along the real 3D road. Keep each
 // strip short enough for frustum culling even in the gallery.
-function strip(parent,path,profile,mat,cast=false){
-  const p=[],uv=[],info=[],ix=[],shelter=[]
+function strip(parent,path,profile,mat,cast=false,cap=false){
+  const p=[],uv=[],info=[],ix=[],shelter=[],shed=[]
   const cols=profile.length
   for(let i=0;i<path.length;i++){
     const r=path[i],s=r.s
+    const band=mat.userData.gallery?gallery(r):null
     for(let c=0;c<cols;c++){
       const [off,h,u,v,aux=0,alt=s,z=r.width]=profile[c](r)
       p.push(...point(r,off,h));uv.push(u,v)
       info.push(aux,alt,z)
-      shelter.push(+!!r.gallery,+(r.gallery>1))
+      if(mat.userData.gallery){
+        const bore=r.gallery>1?.192+.808*smooth(0.,20.,r.portal):0
+        shelter.push(+!!r.gallery,bore)
+        shed.push(band?.sill??.63,band?.pitch??6,r.dn,r.dx)
+      }
       if(c&&i){
         const a=i*cols+c
         ix.push(a-cols-1,a-cols,a-1,a-1,a-cols,a)
       }
     }
   }
+  if(cap){
+    const end=(path.length-1)*cols
+    for(let i=1;i<cols-1;i++)ix.push(0,i+1,i,end,end+i,end+i+1)
+  }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',floats(p,3));geo.setAttribute('uv',floats(uv,2))
-  geo.setAttribute('attributesLand',floats(info,3));geo.setAttribute('shelter',floats(shelter,2))
+  geo.setAttribute('attributesLand',floats(info,3))
+  if(mat.userData.gallery){
+    geo.setAttribute('shelter',floats(shelter,2));geo.setAttribute('shed',floats(shed,4))
+  }
   geo.setIndex(ix);geo.computeVertexNormals()
   return add(parent,geo,mat,cast)
 }
 
-function pavement(parent,path,mats){
+function pavement(parent,path,mats,forest){
   const deck=[-1,-.96,0,.96,1].map(d=>r=>{
     const x=d*r.width
     return [x,-.032*d*d,x/3.2,r.s/3.2,x]
   })
   strip(parent,path,deck,mats.road)
-  for(const side of [-1,1]){
-    const sequence=[[-.06,-.047,.01],[.12,-.048,.136],[.39,-.068,.29],[.74,-.18,.42],[1.24,-.35,.31],[1.81,-.85,.067],[2.4,-1.52,0]]
-    if(side<0)sequence.reverse()
-    const profile=sequence.map(([w,h,lift])=>r=>{
-      const a=(lift+.027*sin(.42*r.s))*smooth(0,.35,lift)*(!r.gallery?1:0)
-      return [(r.width+w)*side,h,w*.49,r.s*.49,a*(1.17+noise(.09*r.s+side)),smooth(-1.5,0,h)]
-    })
-    strip(parent,path,profile,mats.bank)
-  }
+  banks(parent,path,mats,forest,strip)
 }
 
 // Batches let the metalwork cast real shadows without a draw per bolt.
@@ -434,65 +451,17 @@ class Instances{
   }
 }
 
-const concreteGLSL=`
-  vec3 cement=texture2D(map,vMapUv).rgb;
-  float rain=texture2D(meadow,vMapUv*vec2(.97,.14)).r;
-  float lightStrip=1.-smoothstep(.125,.16,abs(landInfo.x-1.17));
-  float line=1.-smoothstep(.014,.037,abs(landInfo.x-1.465));
-  float wall=1.-smoothstep(3.45,4.48,landInfo.x);
-  float low=1.-smoothstep(.13,1.74,landInfo.x);
-  float spot=.25+.75*pow(.5+.5*cos(.5235987756*landInfo.y),2.);
-  float dark=mix(.75,.12,landInfo.z);
-  vec3 shade=mix(vec3(.3,.35,.45),vec3(.54,.35,.23),landInfo.z);
-  vec3 mats=cement*vec3(1.33,1.4,1.51)*(.63+rain*2.5);
-  mats=mix(mats,vec3(.36,.42,.47),wall*lightStrip)+wall*line*vec3(.39,.22,.06);
-  mats*=1.-.38*low;
-  diffuseColor.rgb*=mats;
-  totalEmissiveRadiance+=mats*shade*(.21+spot*(.22+landInfo.z*.39));
-`
-const metalGLSL=`
-  float f=texture2D(map,vMapUv*.56).r;
-  float rib=landInfo.x;
-  float age=texture2D(map,vMapUv*vec2(.37,.11)).r;
-  float shade=.7+rib*.38;
-  vec3 steel=vec3(.46,.5,.544)*shade*(.78+f*.52+age*.41);
-  diffuseColor.rgb*=mix(steel,vec3(.87,.94,1.),snow*smoothstep(.71,.95,landInfo.y));
-`
-
 function structures(parent,path,mats,survey){
   const items=new Instances(parent,mats)
-  const metal=0x808a94,white=0xe1e4df
   // Truncate at actual changes of construction type.
   let first=0
   for(let i=1;i<path.length;i++){
-    const r=path[i],previous=path[i-1].gallery
-    if(i+1<path.length&&previous===r.gallery)continue
-    const sub=path.slice(first,i+1),covered=previous>0
+    const r=path[i],previous=gallery(path[i-1])
+    if(i+1<path.length&&previous===gallery(r))continue
+    const sub=path.slice(first,i+1),covered=!!previous
     first=i
-    const wall=(section)=>strip(parent,sub,section.map(([d,y,u])=>r=>[
-      (r.width+Math.abs(d))*Math.sign(d),y,u*.24,r.s*.24,y,r.s,+(previous===2)
-    ]),mats.cement,true)
     if(covered){
-      wall([[.52,-1,-1],[.52,.2,.2],[.63,1,1],[.63,4.38,4.38],[.08,4.96,5],
-        [-.55,4.96,14.6],[-.55,5.58,15.2],[1.52,5.58,25.5],[1.52,-1,32]])
-      if(previous===2)wall([[-.59,5.01,5],[-.59,.31,.31],[-.45,-1,-1]])
-      else wall([[-.26,-1,-1],[-.26,.52,.52],[-.87,.52,1.16],[-.87,-1,2.68]])
-      const part=(off,y,w,h,mat)=>strip(parent,sub,[[off-w,y],[off-w,y+h],[off+w,y+h],[off+w,y]].map(([x,z])=>r=>[x,z,r.s,x]),mat)
-      part(2.44,4.79,.094,.187,mats.steel)
-      part(-2.44,4.79,.094,.187,mats.steel)
-      part(0,4.79,.16,.19,mats.steel)
-      for(const r of sub.slice(0,-1)){
-        if(r.s%6===0){
-          if(previous===1)items.add('structure',r,-r.width-.46,2.6,.72,5.06,.58,0x9b9c95)
-          items.add('structure',r,0,4.88,r.width*2+.6,.29,.37,0x818387)
-          items.add('lamp',r,r.width+.41,1.26,.14,.15,.11,0xff9b37)
-          items.add('lamp',r,-r.width-.23,.64,.16,.08,.09,0xf4fdf9)
-        }
-        if(r.s%12===0)for(const d of [-1,1]){
-          items.add('structure',r,2.4*d,4.68,.4,.17,2.11,0x403f39)
-          items.add('lamp',r,2.4*d,4.585,.318,.038,1.87,0xffdfaa)
-        }
-      }
+      buildGallery(parent,sub,previous,items,mats,survey,strip)
     }else{
       for(const sign of [-1,1]){
         let begin=0
@@ -501,27 +470,7 @@ function structures(parent,path,mats,survey){
           begin=i
           do{i++}while(i<sub.length-1&&shoulder(survey,sub[i],sign)===style)
           const piece=sub.slice(begin,i+1)
-          if(style===2){
-            const folded=[[.235,.43,.41],[.19,.49,1.],[.247,.574,.56],[.247,.599,.52],[.19,.68,1.],[.225,.748,.88],[.301,.75,.7]]
-            if(sign<0)folded.reverse()
-            strip(parent,piece,folded.map(([d,h,rib])=>r=>[(r.width+d)*sign,h,r.s/3.2,h*.4,rib,(h-.43)/.32]),mats.rail,true)
-          }
-          for(const row of piece.slice(0,-1)){
-            const d=row.width
-            if(style===1&&row.s%6===3)granitePost(items,row,sign)
-            if(style===2&&row.s%4===0)items.add('steel',row,(d+.339)*sign,.195,.099,.975,.105,metal)
-            if(row.s%(row.s<3220?72:36)===0&&survey.grade(row.s,sign)<2.75){
-              const off=(d+(style===2?.52:.39))*sign
-              items.add('structure',row,off,.325,.112,1.315,.134,white)
-              items.add('structure',row,off,.909,.117,.245,.138,0x151b25)
-              items.add('structure',row,off,1.086,.115,.113,.136,white)
-              items.add('lamp',row,off,.913,.061,.127,.141,sign>0?0xff9469:0xecfffe)
-            }
-            if(row.s%12===0&&style===2){
-              items.add('steel',row,(d+.227)*sign,.585,.09,.111,.15,0x34363b)
-              items.add('lamp',row,(d+.213)*sign,.592,.075,.074,.161,sign>0?0xff7136:0xe6f6ff)
-            }
-          }
+          edgeSection(parent,piece,sign,style,items,mats,survey,strip)
         }
       }
     }
@@ -537,21 +486,26 @@ function matsFor(maps,season){
     earth:surface(maps,season,{map:maps.albedo,side:T.DoubleSide},terrainGLSL,`
       vec3 bounced=mix(vec3(.995,.958,.872),vec3(.759,.894,1.062),winter);
       reflectedLight.indirectDiffuse*=bounced*(.681+.46*openness+.092*altitude);
-      reflectedLight.directDiffuse*=sunPatch*(1.021-.074*winter+.09*distant);
+      reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(.641,.806,.892),windward);
+      float grazing=smoothstep(-.047,.278,dot(n,normalize(vec3(-1.,.97,-.5))));
+      reflectedLight.directDiffuse*=sunPatch*(1.021-.074*winter+.09*distant)*(.126+.874*grazing);
+      reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.462,.385,.281)*contactFace*(1.-winter);
       vec3 bounce=mix(vec3(1.126,1.033,.894),vec3(.726,.829,1.07),1.-openness);
       float skylight=(.026+.061*altitude+.044*face+.05*exposure)*(1.-.84*sunlit*directSun);
       skylight*=.832+.168*exposure;
       reflectedLight.indirectDiffuse+=diffuseColor.rgb*bounce*skylight*(1.-winter);
     `,'',`
       vec3 grainN=texture2D(frostMap,pGeo.xz*.18).xyz*2.-1.;
-      vec3 bumpN=normalize(n+vec3(grainN.x,0.,grainN.y)*(.137+.182*thick*winter));
+      vec3 bumpN=normalize(n+vec3(grainN.x,0.,grainN.y)*(.061+.187*thick*winter));
       normal=normalize(mat3(viewMatrix)*bumpN);
       float depth=(.44*grain+.35*gravel.r+.21*grassLum)*(1.-thick*winter);
       vec3 aX=dFdx(-vViewPosition),aY=dFdy(-vViewPosition);
       vec3 aU=cross(aY,normal),aV=cross(normal,aX);
       float area=dot(aX,aU);
       vec3 gradient=sign(area)*(aU*dFdx(depth)+aV*dFdy(depth));
-      normal=normalize(normal-(.056+.232*bedrock)*(1.-haze)*gradient/max(.000001,abs(area)));
+      vec3 terrainBump=(.036+.126*bedrock)*gradient/max(.000001,abs(area));
+      terrainBump*=inversesqrt(1.+13.2*dot(terrainBump,terrainBump));
+      normal=normalize(normal-terrainBump*(1.-haze));
       if(snow<1.){
         vec3 slopeDetail=sign(area)*(aU*dFdx(contact)+aV*dFdy(contact))/max(.000001,abs(area));
         float relief=(.246+.516*cliff)*smoothstep(5.,37.,horizon);
@@ -560,10 +514,13 @@ function matsFor(maps,season){
       }
     `),
     road:roadMaterial(maps,season),
-    bank:surface(maps,season,{map:maps.ice,side:T.DoubleSide},bankGLSL,'','transformed.y+=snow*landInfo.x;'),
-    cement:surface(maps,season,{map:maps.cement,side:T.DoubleSide},concreteGLSL,
-      'reflectedLight.directDiffuse*=dark;reflectedLight.indirectDiffuse*=dark*.6;'),
-    rail:surface(maps,season,{map:maps.cement,side:T.DoubleSide,roughness:.39,metalness:.23},metalGLSL)
+    bank:surface(maps,season,{map:maps.ice,side:T.DoubleSide},bankGLSL,'',bankVertex,bankNormals),
+    verge:vergePalette(maps,season),
+    cement:surface(maps,season,{map:maps.cement,side:T.DoubleSide},concreteGLSL,concreteLight),
+    support:supports(maps),
+    wire:new T.MeshStandardMaterial({color:0x363331,roughness:.674,side:T.DoubleSide}),
+    curb:surface(maps,season,{map:maps.cement,side:T.DoubleSide},curbGLSL),
+    rail:surface(maps,season,{map:maps.cement,side:T.DoubleSide,roughness:.382,metalness:.28},metalGLSL)
   }
 }
 
@@ -573,13 +530,16 @@ export class Alps{
     this.season={value:0};this.art=maps
     const mats=this.mats=matsFor(maps,this.season)
     this.tiles=relief(parent,mesh,mats.earth)
+    this.horizon=new PassRange(parent,maps.range,maps.ridgeLight,this.season)
     this.forest=new Forest(this.tiles,parent,maps,this.season,route)
-    maps.rockContact=new RockContact(this.forest.sets)
+    mats.verge.pool.uniforms.crest.value=poolSkyline(this.tiles,route.sample(748))
+    maps.rockContact=new RockContact(this.forest.sets,this.forest.villages)
     this.blocks=[]
     for(let start=0;start<route.length;start+=240){
       const path=Array.from({length:min(240,route.length-start)+1},(_,i)=>route.sample(start+i,true,true))
+      for(const row of path)row.portal=portalDepth(row,this.forest.survey)
       const block=new T.Group();parent.add(block)
-      pavement(block,path,mats)
+      pavement(block,path,mats,this.forest)
       structures(block,path,mats,this.forest.survey)
       const mid=path[floor(path.length*.5)]
       this.blocks.push({block,mid,centre:V(mid.x,mid.y,mid.z)})
@@ -587,6 +547,8 @@ export class Alps{
   }
   update(ride,cam,time,dt,menu){
     const to=+ride.route.snow
+    this.mats.verge.pool.uniforms.clock.value=time
+    this.horizon.update(cam)
     this.art.rockContact.update(cam)
     this.forest.update(cam)
     this.forest.villages.update(cam)

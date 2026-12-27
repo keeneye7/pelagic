@@ -4,7 +4,7 @@ import {standMaterial,shadeCrowns} from './woodland.js'
 import {passHamlets} from './cabins.js'
 import {PassSurvey,cragMaterial,fragment,roadCuts,shelter} from './passRock.js'
 import {V,Foliage,paint} from './models.js'
-import {rng,sin,cos,noise,PI,TAU,floor,clamp,abs,max,min,smooth} from './route.js'
+import {rng,sin,cos,noise,PI,TAU,floor,clamp,abs,max,min,smooth,hash} from './route.js'
 
 // Atlas channels come from tools/fir.cpp. Different crowns share the same
 // shader and alpha depth pass, including when their branches collect snow.
@@ -55,7 +55,7 @@ function slice(g,x,y,z,dx,dz,height,u,v,width,depth,tint,base=0){
   g.add(x+dx,y+height-base,z+dz,u+width,v+depth,tint)
   g.quad(first,first+1,first+2,first+3)
 }
-export function fir(close=false){
+export function fir(close=false,pass=false){
   const g=new Foliage()
   for(let i=0;i<3;i++){
     const u=i*PI/3
@@ -63,13 +63,19 @@ export function fir(close=false){
   }
   if(close){
     const roll=rng(518)
-    for(let i=0;i<42;i++){
-      const k=(i+roll()*.6)/42,a=i*2.399
+    const count=pass?75:42
+    for(let i=0;i<count;i++){
+      const k=(i+roll()*.6)/count,a=i*2.399
       const x=cos(a),z=sin(a)
-      const span=.249*(.83+.27*roll())*(1-k)**.74
-      const y=.13+.793*k
-      const c=white.clone().multiplyScalar(.7+k*.29)
+      const span=(pass?.296:.249)*(.83+.27*roll())*(1-k)**.74
+      const y=.13+.793*k+(pass?.023*sin(79*k):0)
+      const c=white.clone().multiplyScalar((pass?.784:.7)+k*.29)
       slice(g,x*span*.41,y-span*.45,z*span*.41,x*span*.57,z*span*.57,span,.801,.513,.198,.483,c,span*(.29-k*.25))
+      if(pass&&i%3===0){
+        // Laterals intercept light between the main branch layers.
+        slice(g,x*span*.66,y-.43*span,z*span*.66,(x-z)*span*.32,(z+x)*span*.32,
+          span*.69,.801,.513,.198,.483,c,.061*span)
+      }
     }
   }
   const geo=g.build(false),pos=geo.attributes.position,n=geo.attributes.normal
@@ -145,7 +151,7 @@ export class Forest{
     roadCuts(survey,stone,root,this.sets)
     const shapes={
       trees:[fir(),crown,1690,0,510],
-      near:[fir(true),crown,392,110,144],
+      near:[fir(true,true),crown,392,110,144],
       shrub:[shrub(),firMat,241,72,110],
       outcrop:[fragment(217,3),stone,506,101,132],
       scree:[fragment(451,2),stone,288,79,126],
@@ -153,12 +159,12 @@ export class Forest{
       tuft:[straw(),needles(art.fir,season,art.solar,true),137,0,84]
     }
     const groups=new Map(),rand=rng(9271)
-    const plant=(kind,x,y,z,w,h,d,tone,tilt=0,warmth=0,yaw=rand()*TAU)=>{
+    const plant=(kind,x,y,z,w,h,d,tone,tilt=0,warmth=0,yaw=rand()*TAU,sx=0,sz=0)=>{
       if(this.villages.overlap(x,z,Math.min(w*.32,5.2)))return
       const len=shapes[kind][4]
       const key=kind+floor(x/len)+':'+floor(z/len)
       if(!groups.has(key))groups.set(key,{kind,records:[]})
-      groups.get(key).records.push([x,y,z,w,h,d,tone,tilt,yaw,warmth])
+      groups.get(key).records.push([x,y,z,w,h,d,tone,tilt,yaw,warmth,0,0,sx,sz])
     }
     for(const mesh of tiles){
       const {position:pos,normal:n,attributesLand:dist}=mesh.geometry.attributes
@@ -172,6 +178,8 @@ export class Forest{
           if(row&&!row.gallery&&(route.roadside[max(row.s-12,0)]||route.roadside[min(row.s+12,route.length)]))room-=2.15
         }
         if(room<1.58)continue
+        const sx=clamp(-n.getX(i)/ny,-.95,.95)
+        const sz=clamp(-n.getZ(i)/ny,-.95,.95)
         const meadow=.67*noise(.019*x+.012*z)+.33*noise(.052*z-.036*x+10)
         const grove=noise(x*.0061+noise(z*.0093)*4.3)+.68*noise(.026*z+noise(.042*x))
         const high=smooth(73,408,y)
@@ -180,8 +188,24 @@ export class Forest{
         const area=d<15?4:d<69?16:d<240?64:134
         if(d>=8&&(d<220||y<116)&&rand()<min(.861,.033*area)*trees){
           const height=min((room-.975)*1.996,(6.1+6.9*meadow+rand()*9.2)*(1.-.43*smooth(0,line,y)))
-          const w=height*(.73+.451*rand())
-          plant(d<32?'near':'trees',x,y-.082*height,z,w,height,w,.68+rand()*.618,(rand()-.5)*.09,rand()*.343)
+          const w=height*(.68+.699*rand())
+          const pick=Math.floor(37*x+71*z)
+          const seed=hash(pick)
+          const depth=w*(.826+.274*seed)
+          plant(d<32?'near':'trees',x,y-.083*height,z,w,height,depth,.747+rand()*.629,(rand()-.5)*.132,rand()*.343)
+          // Small trees establish around a parent crown. Keep them on
+          // the same local tangent plane and out of the surveyed road.
+          if(seed<.493&&d>19&&d<173){
+            for(let q=0;q<(seed<.173?2:1);q++){
+              const a=TAU*hash(pick+63+q),radius=height*(.193+.178*hash(pick+42+q))
+              const dx=cos(a)*radius,dz=sin(a)*radius
+              const h=height*(.191+.474*hash(pick+31+q))
+              const ratio=.924+.393*hash(pick+17+q)
+              if(room-radius<h*.72+1.)continue
+              plant('trees',x+dx,y+dx*sx+dz*sz-.142*h,z+dz,h*ratio,h,h*.89,1.02+seed,
+                .109*(seed-.34),.1,a)
+            }
+          }
           continue
         }
         if(d>228)continue
@@ -198,24 +222,24 @@ export class Forest{
             const yaw=.229*sin(x*.037+z*.015)+rand()*.691
             const buried=smooth(20.,88.,d)
             const tone=(.556+rand()*.38)*(.387+.667*dist.getZ(i))*(.44+.563*dist.getX(i))*(1.-.41*buried)
-            plant(scale>1.45?'outcrop':'scree',x,y-(.481+.309*buried)*h,z,w,h,scale,tone,roll,rand()*.127,yaw)
+            plant(scale>1.45?'outcrop':'scree',x,y-(.452+.301*buried+.367*(1.-ny))*h,z,w,h,scale,tone,roll,rand()*.127,yaw)
           }
         }
         if(d<26&&ny>.51&&sediment>.246&&rand()<.378+.351*high){
           const r=min((room-1.558)*.614,.294+rand()**1.741*1.35)
-          if(r>.089)plant('debris',x,y-.077*r,z,r,.727*r,r,.456+rand()*.479,(rand()-.5)*.29)
+          if(r>.089)plant('debris',x,y-.081*r,z,r,.727*r,r,.456+rand()*.479,(rand()-.5)*.29,0,rand()*TAU,sx,sz)
         }
         const verge=1.-smooth(5.,13.,d)
         const thicket=(smooth(.247,.816,sediment+.238*meadow)+.587*verge)*smooth(286.,116.,y)
         if(d<80&&ny>.535&&rand()<thicket*(d<23?.864:.423)){
           const scale=min((room-1.01)*.763,.852+rand()**1.37*2.146)
-          plant('shrub',x,y-.1*scale,z,scale*1.324,scale*.912,scale,1.22+rand()*.874,(rand()-.5)*.37,.434+.645*rand())
+          plant('shrub',x,y-.114*scale,z,scale*1.324,scale*.912,scale,1.44+rand()*.939,(rand()-.5)*.21,.523+.652*rand(),rand()*TAU,sx*.71,sz*.71)
         }
         if(d<24&&ny>.53){
           const patch=.61*meadow+.22*sediment+.17*rand()
           const h=min((room-.843)*.415,(.28+rand()**1.633*.693)*(.351+.926*patch))
           if(patch>.174&&h>.126){
-            plant('tuft',x,y-.069,z,h*2.17,h,h*2.12,.707+rand()*.821,(rand()-.5)*.467,-.247+.595*high)
+            plant('tuft',x,y-.122*h-.057,z,h*2.14,h,h*1.946,.468+rand()*.682,(rand()-.5)*.137,-.559+.832*high,rand()*TAU,sx,sz)
           }
         }
       }
@@ -226,8 +250,12 @@ export class Forest{
       const [geo,mat,range,shadow]=shapes[kind]
       const mesh=new T.InstancedMesh(geo,mat,records.length)
       let idx=0
-      for(const [x,y,z,w,h,d,c,tilt,yaw,f,shade,cover] of records){
+      for(const [x,y,z,w,h,d,c,tilt,yaw,f,shade,cover,sx,sz] of records){
         o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,yaw,tilt,'YXZ');o.updateMatrix()
+        // Foliage roots follow the local DEM tangent, shoots stay upright.
+        const a=o.matrix.elements
+        a[1]+=a[0]*sx+a[2]*sz
+        a[9]+=a[8]*sx+a[10]*sz
         mesh.setMatrixAt(idx,o.matrix)
         mesh.setColorAt(idx,mat===crown?tone.setRGB(c,shade,cover):tone.setRGB(c*(1.+f*.64),c*(1.+f*.077),c*(1.-f*.351)))
         idx++

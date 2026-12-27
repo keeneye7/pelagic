@@ -8,20 +8,46 @@ varying vec2 vUv;
 const vec3 cie=vec3(.2126,.7152,.0722);
 float lum(vec3 c){return dot(c,cie);}
 `
-const down=common+`
+// In a covered road the outside is not lit by the tunnel lights. Trace
+// from the optical centre to the actual depth along the road cross axis.
+// Use the same unbounded daylight in the full pass and its glare pyramid.
+export const tunnelLight=`
+uniform vec3 roof,tangent;
+vec3 portalLight(vec3 color,vec3 delta,float clearPath){
+  if(roof.x<.001)return color;
+  float side=-dot(delta.xz,vec2(-tangent.z,tangent.x));
+  float along=dot(delta,normalize(tangent));
+  float spill=smoothstep(5.14,8.02,side);
+  spill*=1.-roof.y;
+  float forward=smoothstep(roof.z+2.,roof.z+13.,along)*smoothstep(.01,3.,roof.z);
+  float seen=max(spill,forward);
+  float far=smoothstep(2.52,9.12,length(delta));
+  float doorway=far*seen*roof.x*clearPath;
+  color*=1.+doorway*mix(12.3,5.1,roof.y);
+  color+=vec3(.251,.27,.308)*doorway;
+  float racer=(1.-smoothstep(.61,1.42,length(delta)))*roof.x;
+  vec3 bounced=mix(vec3(.786,.812,.81),vec3(.432,.341,.269),roof.y);
+  color*=mix(vec3(1.),bounced,racer);
+  return color;
+}`
+const down=common+tunnelLight+`
 uniform vec2 offsetPx;
 uniform sampler2D sceneTex,cloudsTex,zbuf;
-uniform vec2 clipRange;
+uniform vec2 clipRange,lens;
+uniform mat3 viewToWorld;
 vec4 collect(vec2 uv){
   vec4 fog=texture2D(cloudsTex,uv);
   float z=texture2D(zbuf,uv).r;
   float depth=clipRange.x/(1.-z*(1.-clipRange.x/clipRange.y));
-  vec3 c=texture2D(sceneTex,uv).rgb;
+  vec4 hit=texture2D(sceneTex,uv);
+  vec3 c=hit.rgb;
   if(depth>11.)c=c*(1.-fog.a)+fog.rgb;
   c=max(c,vec3(0.));
+  vec3 delta=viewToWorld*vec3((uv*2.-1.)*lens,-1.)*depth;
+  vec3 halo=portalLight(c,delta,hit.a);
   float y=lum(c);
   // Soft saturation prevents one glint from changing the exposure.
-  return vec4(c/(1.+.046*y),clamp(log2(y+.003),-7.,4.));
+  return vec4(halo/(1.+.046*y),clamp(log2(y+.003),-7.,4.));
 }
 void main(){
   vec2 d=offsetPx;
@@ -118,7 +144,7 @@ export class Meter{
     state.reverse()
   }
 }
-export const response=`
+export const response=tunnelLight+`
 uniform float meterOn;
 uniform sampler2D exposure,wideField,midField,nearField;
 // A smooth camera shoulder. The colour channels approach a shared white
@@ -150,7 +176,7 @@ vec3 expose(vec3 c,vec2 uv){
   float surround=dot(mid,Y);
   float detail=clamp((luminance-surround)/(.068+luminance+surround),-.69,.69);
   float high=smoothstep(.35,3.,dot(wide+mid,Y));
-  float wrap=.51+.53*high;
+  float wrap=.51+.53*high+1.11*roof.x;
   c+=wrap*(bleed-.067*c);
   return max(vec3(0.),c*(1.+.092*detail)*exp2(ev));
 }`

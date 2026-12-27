@@ -72,8 +72,10 @@ export function descendTogether(ride,g,dt,priorGap){
   const pull=smooth(.18,1.36,pace.forecast)
   const drive=clamp(ride.watts/ride.reference,0,1.92)
   const sweep=sin(s*.0217+.34)+.55*cos(s*.042-.46)
-  const target=clamp(4.13+fast*(1.21+1.08*sweep+1.47*(pull-.51))-
+  const openGap=clamp(4.13+fast*(1.21+1.08*sweep+1.47*(pull-.51))-
     tight*1.19-1.13*(drive-1.),r.spacing+.15,8.51)
+  const closeGap=Math.max(r.spacing+.07,3.28+.154*sweep+.19*(1.-pull))
+  const target=mix(openGap,closeGap,r.cover||0)
   const speedDelta=clamp((target-gap)*1.32+.49*clamp(front.limit-r.limit,-3.7,1.55),-2.57,2.6)
   const separation=damp(g.relativeSpeed||0,speedDelta,3.37,dt)*smooth(.12,1.6,speed)
   g.relativeSpeed=separation

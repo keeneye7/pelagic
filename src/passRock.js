@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js'
 import {V} from './models.js'
-import {sin,cos,abs,clamp,max,min,mix,floor,noise,rng,smooth} from './route.js'
+import {sin,cos,abs,clamp,max,min,mix,floor,noise,rng,smooth,hash} from './route.js'
 
 // Use the actual vertices rendered by the LOD mesh to identify which
 // shoulder is uphill. A 2-D lookup catches nearby legs of the hairpins.
@@ -77,7 +77,7 @@ export class PassSurvey{
 // A sloping roof, planar breaks and sharp edges on loose rock. Render
 // weathering in world space so nearby blocks can share fault directions.
 export function fragment(seed,detail){
-  const geo=new T.BoxGeometry(2,2,2,detail,detail,detail)
+  const geo=new T.OctahedronGeometry(1,Math.max(0,detail-1))
   const pos=geo.attributes.position,random=rng(seed)
   const planes=[]
   for(const a of [-1,1]){
@@ -88,11 +88,12 @@ export function fragment(seed,detail){
   }
   for(let i=0;i<pos.count;i++){
     const p=V().fromBufferAttribute(pos,i)
+    p.multiplyScalar((abs(p.x)**3.67+abs(p.y)**3.67+abs(p.z)**3.67)**(-1/3.67))
     for(const [normal,d] of planes)p.addScaledVector(normal,-max(0,p.dot(normal)-d))
     const {x,y,z}=p
-    const ripple=.044*cos(12*y+.67*x-1.84*z)
+    const ripple=.063*cos(12*y+.67*x-1.84*z)
     p.x+=.19*y+.069*sin(6*z+8*x+seed)+ripple
-    p.y+=-.186*x+.13*z+.073*cos(5*x-4*z)-ripple
+    p.y+=-.26*x+.127*z+.073*cos(5*x-4*z)-ripple
     p.z+=-.172*y+.071*sin(9*y-5*z+seed)+ripple
     pos.setXYZ(i,p.x,p.y,p.z)
   }
@@ -107,6 +108,8 @@ export function cragMaterial(art,season){
     shader.uniforms.grit={value:art.gravel}
     shader.uniforms.fault={value:art.rock}
     shader.uniforms.solar={value:art.solar}
+    shader.uniforms.slab={value:art.slab}
+    shader.uniforms.slabN={value:art.slabN}
     shader.vertexShader='varying vec3 stoneP,stoneN;varying float shade;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       #ifdef USE_INSTANCING
@@ -119,63 +122,73 @@ export function cragMaterial(art,season){
         stoneP=position;stoneN=normal;shade=uv.x;
       #endif
     `)
-    shader.fragmentShader='uniform float snow;uniform sampler2D grit,fault,solar;varying vec3 stoneP,stoneN;varying float shade;\n'+shader.fragmentShader
+    shader.fragmentShader='uniform float snow;uniform sampler2D grit,fault,solar,slab,slabN;varying vec3 stoneP,stoneN;varying float shade;\n'+shader.fragmentShader
       .replace('#include <map_fragment>',`
         vec3 n=normalize(stoneN);
-        vec3 weights=pow(abs(n),vec3(4.));
-        weights/=dot(weights,vec3(1.));
+        // Preserve a sharp break between adjacent slabs but keep the
+        // silhouettes of the smaller chips smooth at a distance.
+        vec3 flatFace=normalize(cross(dFdx(stoneP),dFdy(stoneP)));
+        n=faceforward(n,-flatFace,n);
+        n=normalize(mix(n,flatFace,.196+.448*smoothstep(.057,.284,1.-abs(dot(flatFace,n)))));
+        vec3 weights=pow(abs(n),vec3(5.));
+        weights/=max(.001,dot(weights,vec3(1.)));
         vec3 p=stoneP;
         p.y+=.287*p.z-.139*p.x;
         vec2 bedding=vec2(p.x-.583*p.z,p.y);
-        vec3 fold=texture2D(fault,bedding*.047).rgb;
-        vec3 a=p*vec3(.157,.264,.17)+.143*fold;
-        vec3 granite=texture2D(map,a.zy).rgb*weights.x
-                   +texture2D(map,a.xz).rgb*weights.y+texture2D(map,a.xy).rgb*weights.z;
-        vec3 seam=texture2D(fault,bedding*vec2(.047,.154)+granite.gb*.037).rgb;
-        float crack=texture2D(grit,bedding*.38+.192*granite.gb).g;
-        float l=dot(granite,vec3(.291,.563,.146));
-        float mica=smoothstep(.11,.416,crack+.544*seam.g);
-        float upper=smoothstep(157.,461.,stoneP.y);
-        float oxide=smoothstep(.081,.319,seam.g+.146*granite.r)*upper;
-        float slope=smoothstep(-.782,.207,n.x+.41*n.z);
-        float amber=upper*(.091+.83*slope);
-        vec3 stone=mix(vec3(l*.883,l*.908,l*.946),granite,.043+.563*oxide);
-        stone*=mix(vec3(1.),vec3(1.357,1.133,.779),amber);
-        stone*=(.448+mica*.263+seam.r*1.143+.339*l)*shade;
+        vec3 fold=texture2D(fault,bedding*vec2(.047,.072)).rgb;
+        vec3 a=p*vec3(.108,.162,.137);
+        a+=.049*sin(.37*p.yzx+.08*p)+.012*fold;
+        // Matched colour and normal samples keep the relief of weathered
+        // fractures coherent as the camera moves across the cut.
+        vec3 raw=texture2D(slab,a.zy).rgb*weights.x
+             +texture2D(slab,a.xz).rgb*weights.y+texture2D(slab,a.xy).rgb*weights.z;
+        vec2 rockX=texture2D(slabN,a.zy).rg*2.-1.;
+        vec2 rockY=texture2D(slabN,a.xz).rg*2.-1.;
+        vec2 rockZ=texture2D(slabN,a.xy).rg*2.-1.;
+        vec3 wear=vec3(.0,rockX.y,rockX.x)*weights.x
+             +vec3(rockY.x,.0,rockY.y)*weights.y+vec3(rockZ,.0)*weights.z;
+        vec3 skin=texture2D(map,bedding*vec2(.214,.328)+.073*fold.rg).rgb;
+        vec3 seam=texture2D(fault,bedding*vec2(.037,.161)+.011*raw.rg).rgb;
+        float crack=texture2D(grit,bedding*.491+.023*raw.gb).g;
+        vec3 chip=texture2D(grit,p.xz*.29+p.y*.41+.072*seam.rg).rgb;
+        float sampleLight=dot(raw,vec3(.291,.563,.146));
+        float l=dot(skin,vec3(.29,.56,.15));
+        float upper=smoothstep(91.,419.,stoneP.y);
+        float oxide=smoothstep(.082,.273,seam.g+.234*skin.r)*upper;
+        float slope=smoothstep(-.51,.297,n.x+.41*n.z);
+        float amber=upper*(.183+.656*slope);
+        float polish=smoothstep(.059,.321,.69*l+.43*crack+.29*seam.g);
+        float flake=smoothstep(.117,.396,chip.r+.348*fold.r);
+        float mineral=.011+sampleLight*(.75+.29*polish)+.39*(l-.227)+.107*(crack-.163);
+        vec3 fleck=mix(vec3(.821,.878,.968),vec3(1.057,.968,.843),.282+.48*upper+.223*oxide);
+        vec3 stone=mix(fleck*max(.065,mineral),raw,.116+.173*oxide);
+        stone=mix(stone,vec3(.141,.127,.101)+chip*.463,.081+.239*flake);
+        float vein=smoothstep(.019,.189,sampleLight+.058*(flake-.34));
+        float bottom=smoothstep(.438,.98,shade);
+        float damp=smoothstep(.086,.363,fold.r+.492*seam.r+.243*chip.g+.147*n.y);
+        float moss=smoothstep(.181,.741,n.y+.538*damp-.647*flake-.37*vein+.733*(1.-bottom));
+        stone*=mix(vec3(.734,.752,.726),vec3(1.12,1.063,.98),bottom);
+        stone=mix(stone,vec3(.153,.132,.063)*(.56+chip+crack),moss*.793);
+        stone*=shade*(.383+.596*vein)*(.807+.153*polish+.279*seam.g);
         #ifdef USE_INSTANCING
-          stone*=1.-.526*smoothstep(26.,137.,length(vViewPosition));
+          stone*=1.-.366*smoothstep(23.,111.,length(vViewPosition));
         #endif
-        // Reduce bleached flecks on the cut and let weathered ledges
-        // gather the same olive and iron tones as the flanking slope.
-        if(snow<1.){
-          vec3 chips=texture2D(grit,vec2(bedding.x*.161,bedding.y*.437)+.168*fold.rg).rgb;
-          float vein=smoothstep(.051,.187,.61*chips.g+.45*seam.r+.35*crack);
-          float polish=smoothstep(.14,.427,l+.48*crack);
-          float soil=smoothstep(.33,.926,n.y+.54*seam.g)*smoothstep(.124,.316,chips.g);
-          vec3 grey=vec3(.21,.213,.222)+.126*chips.rgb;
-          vec3 tan=vec3(.289,.245,.197);
-          vec3 slate=mix(grey,tan,upper*(.47+.47*oxide));
-          slate*=clamp(.469+.556*polish+.196*vein+.58*(l-.248),.31,1.391);
-          slate=mix(slate,vec3(.115,.125,.042),soil*.491);
-          #ifdef USE_INSTANCING
-            slate*=1.-.389*smoothstep(26.,147.,length(vViewPosition));
-          #endif
-          stone=mix(stone,slate*shade,(.391+.233*smoothstep(8.,91.,length(vViewPosition)))*(1.-snow));
-        }
-        float cap=smoothstep(.238,.621,n.y+.517*crack+.39*l-.09);
+        float cap=smoothstep(.163,.682,n.y+.517*crack+.39*l-.079+.238*wear.y);
         vec3 frost=vec3(.827,.924,1.11)*(.726+.346*l+.213*crack);
         float blanket=snow*cap;
         diffuseColor.rgb=mix(diffuseColor.rgb*stone,frost,blanket);
         vec2 world=(stoneP.xz*vec2(1.,-1.)+vec2(4000.,2000.))/vec2(10000.,16000.);
         float sky=texture2D(solar,world).r;
-        float ridge=.17*crack+.817*l+seam.g*.431;
+        float ridge=.21*crack+.42*l+seam.g*.261+.191*sampleLight;
       `)
       .replace('#include <normal_fragment_maps>',`
+        vec3 facing=normalize(n+wear*mix(1.21,.317,blanket));
+        normal=normalize(mat3(viewMatrix)*facing);
         vec3 u=dFdx(-vViewPosition),v=dFdy(-vViewPosition);
         vec3 east=cross(v,normal),north=cross(normal,u);
         float area=dot(u,east);
         vec3 relief=sign(area)*(east*dFdx(ridge)+north*dFdy(ridge));
-        vec3 bump=mix(.145,.023,blanket)*relief/max(.000001,abs(area));
+        vec3 bump=mix(.116,.019,blanket)*relief/max(.000001,abs(area));
         if(snow<1.)bump*=mix(inversesqrt(1.+2.43*dot(bump,bump)),1.,snow);
         normal=normalize(normal-bump);
       `)
@@ -184,15 +197,18 @@ export function cragMaterial(art,season){
         reflectedLight.directDiffuse*=sky*.957;
         vec3 bounce=mix(vec3(1.186,1.033,.768),vec3(.694,.842,.983),snow);
         float faceLight=clamp(dot(n,normalize(vec3(-1.,.97,-.5))),0.,1.);
-        float skylight=(.032+.168*upper+.291*amber)*(1.-.8*faceLight)+.051*sky;
+        float capstone=smoothstep(338.,426.,stoneP.y);
+        float skylight=(.032+.218*upper+.289*amber+.274*capstone)*(1.-.8*faceLight)+.043*sky;
+        skylight*=clamp(.957+.301*facing.y+.229*wear.y,.451,1.286);
+        reflectedLight.indirectDiffuse*=.683+.261*bottom+.188*facing.y;
         reflectedLight.indirectDiffuse+=bounce*diffuseColor.rgb*skylight*shade*mix(.72,1.,snow);
       `)
   }
   return mat
 }
 
-const levels=[0,.12,.168,.302,.339,.411,.45,.617,.678,.76,.811,.97,1,1.016,.904,.392]
-const joints=[0,.02,.37,.37,-.06,.024,.51,.36,.87,.72,1.22,1.185,1.85,2.84,3.51,6.12]
+const levels=[0,.108,.186,.264,.318,.382,.429,.506,.578,.621,.682,.783,.836,.917,.973,1,1,.873,.523,.118]
+const retreat=[0,.0,.0,.0,.0,.0,.0,.0,.0,.0,.0,.0,.0,.0,.0,.0,.76,1.94,3.29,4.66]
 
 // Follow the sampled shoulder instead of lifting the DEM at the road.
 // Interleaved ribs and recessed ledges give oblique views true parallax.
@@ -203,34 +219,48 @@ export function roadCuts(survey,material,parent,sets){
     let last=-1
     for(let s=start;s<min(rows.length,start+129);s++){
       const r=rows[s],rise=survey.grade(s,side)
-      if(r.gallery||rise<1.76){last=-1;continue}
-      const redness=smooth(132.,426.,r.y)
-      const band=noise(.033*s+side*24.4,191)
-      const extent=smooth(2.03,6.37,rise+redness*1.22)
-      const exposure=smooth(.23,.719,band+.55*extent-.2)
-      const high=min(18.,rise*(.584+.581*exposure)+1.128)
-      const height=extent*high*(.387+.657*exposure)
-      if(height<.144){last=-1;continue}
-      const base=r.width+1.79+(.69+.414*noise(s*.34))*(1.-extent)+.878*(1.-exposure)
-      const step=clamp(height*.185,.53,1.61)
+      const shoulder=side<0?max(
+        smooth(102.,186.,s)*(1.-smooth(407.,451.,s)),
+        smooth(428.,464.,s)*(1.-smooth(686.,708.,s))
+      ):smooth(758.,779.,s)*(1.-smooth(847.,873.,s))
+      if(r.gallery||rise+.714*shoulder<1.76){last=-1;continue}
+      const summit=smooth(132.,426.,r.y)
+      const mass=noise(.054*s+side*24.4,191)
+      const extent=smooth(2.14,5.58,rise+summit*.491+shoulder*1.77)
+      const exposure=smooth(.13,.847,mass+.45*extent-.112)
+      const crest=side<0?smooth(614.,653.,s)*(1.-smooth(689.,714.,s)):0
+      const inset=side<0?smooth(458.,484.,s)*(1.-smooth(519.,549.,s)):0
+      const height=extent*min(14.,rise*(.438+.535*exposure+.263*shoulder)+.517)*(1.-.439*crest-.233*inset)
+      if(height<.164){last=-1;continue}
+      // Broad setbacks track the slope. Split planes cross several
+      // courses and dip along the road to avoid a regular stair profile.
+      const base=r.width+1.496+1.54*(1.-extent)+.72*(1.-exposure)-1.917*shoulder
+      const ledge=clamp(height*.25,.511,1.32)
       const row=pos.length/3
       let clear=true
       for(let k=0;k<count;k++){
         const v=levels[k]
-        const plane=noise(s*.158+1.379*v,347)
-        const split=noise(s*.43-v*1.46,868)-.5
-        const grit=noise(s*1.45+v*11.27,688)-.5
-        const long=.34*plane+.87*split+.331*grit
-        const block=noise(floor(.247*s+v*1.43),1741)
-        const relief=.583*noise(.268*s+1.39*v,912)+.532*split+.284*grit+.838*block
-        const off=max(r.width+1.72,base+(relief+.284*v+joints[k])*step)*side
+        const depth=(height+1.35)*v-1.35
+        const plane=depth+.22*s+1.78*noise(.12*s+.084*depth,768)
+        const strata=floor(plane*.717)
+        const crack=floor(.299*s+.093*depth+.436*noise(s*.1,361))
+        const plate=hash(crack*31+strata*1223)-.5
+        const upright=hash(307*crack)-.5
+        const split=hash(strata*13)-.5
+        const bed=noise(s*.21+depth*.33,817)-.5
+        const grit=noise(s*.879+depth*1.73,347)-.5
+        const long=.29*bed+.47*plate+.232*grit+.28*upright
+        const facet=.911*plate+.913*bed+.578*split+.238*grit+.473*upright
+        const offset=base+(facet+.677)*ledge+max(0,depth)*.277+retreat[k]
+        const distance=max(r.width+1.681-1.391*shoulder,offset)+.086*crest
+        const off=distance*side
         const x=r.x+off*r.dn+long*r.dx
         const z=r.z+off*r.dx-long*r.dn
-        const h=(height+1.68)*v-1.68+(.874*split+.41*grit)*step
-        if(survey.room(x,z)<1.58)clear=false
+        const h=depth+(.293*split+.506*bed+.31*grit+.256*plate)*ledge
+        if(survey.room(x,z)<1.511-1.389*shoulder)clear=false
         pos.push(x,r.y+h,z)
-        const undercut=k===2||k===6||k===10?.687:1
-        uv.push((.628+.318*smooth(-.431,1.856,h))*(.766+.344*plane+.116*grit)*undercut,v)
+        const cavity=clamp(.936-.309*facet+.091*grit,.514,1.09)
+        uv.push((.612+.419*smooth(-.221,1.316,h))*cavity,v)
       }
       if(!clear){last=-1;continue}
       if(last!==-1){
@@ -247,7 +277,7 @@ export function roadCuts(survey,material,parent,sets){
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
     g.setIndex(ix);g.computeVertexNormals();g.computeBoundingSphere()
-    const mesh=new T.Mesh(g,material),sphere=g.boundingSphere
+    const mesh=new T.Mesh(toCreasedNormals(g,.882),material),sphere=g.boundingSphere
     mesh.receiveShadow=true;mesh.name='Pass rock cut'
     sets.push({mesh,sphere,range:(844+sphere.radius)**2,shadow:(102+sphere.radius)**2})
     parent.add(mesh)
@@ -299,23 +329,26 @@ export function shelter(tiles){
 }
 
 
-// A small, world-aligned footprint map ties loose scree to steep ground
-// beyond the moving shadow frustum. Every refresh moves an integral number
-// of texels, with the outer 64 m masked before a refresh can become visible.
-const resolution=768,span=512,snap=112,scale=resolution/span
+// World-locked two-channel contact map. Red holds the toes of the rocks,
+// green the projected crowns and huts beyond the moving shadow frustum.
+// Every refresh advances by a whole number of texels. Keep the fade inside
+// the 384 m half span minus the 89 m travel and the shadow filter radius.
+const resolution=1152,span=768,snap=144,scale=resolution/span
 export class RockContact {
-  constructor(sets){
+  constructor(sets,villages){
     this.rocks=sets.filter(({mesh})=>mesh.name==='Pass outcrop'||mesh.name==='Pass scree')
+    this.canopy=sets.filter(({mesh})=>mesh.name==='Pass near'||mesh.name==='Pass trees')
+    this.lodges=villages.blocks
     this.centre=new T.Vector2(Infinity,Infinity)
-    this.data=new Uint8Array(resolution*resolution)
-    const map=this.map=new T.DataTexture(this.data,resolution,resolution,T.RedFormat)
+    this.data=new Uint8Array(resolution*resolution*2)
+    const map=this.map=new T.DataTexture(this.data,resolution,resolution,T.RGFormat)
     map.magFilter=T.LinearFilter
     map.minFilter=T.LinearMipmapLinearFilter
     map.generateMipmaps=true
     this.origin=new T.Vector3(0,0,1/span)
   }
   update(camera){
-    if(abs(camera.position.x-this.centre.x)<67&&abs(camera.position.z-this.centre.y)<67)return
+    if(abs(camera.position.x-this.centre.x)<89&&abs(camera.position.z-this.centre.y)<89)return
     const cx=snap*Math.round(camera.position.x/snap)
     const cz=snap*Math.round(camera.position.z/snap)
     this.centre.set(cx,cz)
@@ -347,12 +380,55 @@ export class RockContact {
           for(let u=x0;u<=x1;u++){
             const f=1-((ox-u)**2+spanY)*base
             if(f<=0)continue
-            const j=v*resolution+u
+            const j=2*(v*resolution+u)
             this.data[j]=max(this.data[j],power*f*f)
           }
         }
       }
     }
+    // Project a tapered crown along the sun direction. The terrain
+    // renderer crossfades to actual branch shadows before passing a tree.
+    for(const {mesh,sphere} of this.canopy){
+      const margin=span*.5+sphere.radius+40
+      if(abs(sphere.center.x-cx)>margin||abs(sphere.center.z-cz)>margin)continue
+      const a=mesh.instanceMatrix.array
+      for(let i=0;i<mesh.count;i++){
+        const k=i*16,x=a[k+12]-loX,z=a[k+14]-loZ
+        if(x< -36||x>span+8||z< -24||z>span+8)continue
+        const width=Math.hypot(a[k],a[k+1],a[k+2])
+        const height=Math.hypot(a[k+4],a[k+5],a[k+6])
+        this.spot(x,z,width*.229+.45,218)
+        for(let j=1;j<6;j++){
+          const t=.196*j
+          this.spot(x+height*t,z+height*.5*t,width*(.286-.192*t)+.58,221-72*t)
+        }
+      }
+    }
+    for(const {batch} of this.lodges){
+      const a=batch.instanceMatrix.array
+      for(let i=0;i<batch.count;i++){
+        const k=i*16,x=a[k+12]-loX,z=a[k+14]-loZ
+        if(x< -32||x>span+30||z< -22||z>span+30)continue
+        const width=Math.hypot(a[k],a[k+1],a[k+2])
+        this.spot(x,z,width*11.84,234)
+        this.spot(x+a[k+5]*7.2,z+a[k+5]*3.6,width*9.61,217)
+      }
+    }
     this.map.needsUpdate=true
+  }
+  spot(x,z,width,power){
+    const ox=x*scale-.5,oz=z*scale-.5,r=width*scale
+    const y0=max(0,Math.ceil(oz-r)),y1=min(resolution-1,floor(oz+r))
+    const x0=max(0,Math.ceil(ox-r)),x1=min(resolution-1,floor(ox+r))
+    const f=1./(r*r)
+    for(let y=y0;y<=y1;y++){
+      const h=1.-(y-oz)**2*f
+      for(let u=x0;u<=x1;u++){
+        const p=h-(u-ox)**2*f
+        if(p<=0)continue
+        const i=2*(y*resolution+u)+1
+        this.data[i]=max(this.data[i],power*min(1.,p*1.55))
+      }
+    }
   }
 }

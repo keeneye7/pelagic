@@ -56,9 +56,11 @@ export function standMaterial(material){
       // on the lit edge of a stand get warmer needles.
       vec2 p=instanceMatrix[3].xz;
       float warm=sin(p.x*.056+p.y*.031)*.23+cos(p.y*.036-p.x*.011)*.27+.5;
-      float tint=fract(p.x*1.321+p.y*2.113)*.327+.74*warm;
+      float tint=fract(p.x*1.321+p.y*2.113)*.386+.744*warm;
+      float larch=smoothstep(.647,.898,tint);
       canopy=vec3(position.y,instanceColor.gb);
-      vec3 needles=mix(vec3(.68,.846,1.1),vec3(1.381,1.1,.596),tint);
+      vec3 needles=mix(vec3(.87,.98,1.12),vec3(1.799,1.274,.709),tint);
+      needles*=mix(vec3(1.),vec3(1.691,1.221,.814),larch*smoothstep(.04,.879,position.y));
       vColor.rgb=color*mix(needles,vec3(1.),snow)*instanceColor.r;
     `)
     shader.fragmentShader=vars+shader.fragmentShader.replace('reflectedLight.indirectDiffuse+=diffuseColor.rgb*.21;',`
@@ -67,15 +69,17 @@ export function standMaterial(material){
       float crowd=canopy.z;
       float sky=(1.-crowd*.52)+crowd*.41*up;
       float sun=gap*(.477+.714*up)*(1.-.29*crowd);
-      reflectedLight.directDiffuse*=.166+.933*sun;
-      reflectedLight.indirectDiffuse*=sky*(.64+.476*up);
+      reflectedLight.directDiffuse*=.11+1.124*sun;
+      reflectedLight.indirectDiffuse*=sky*(.643+.656*up);
       reflectedLight.directSpecular*=mix(.065,.373,snow)*sun*treeShade;
       reflectedLight.indirectSpecular*=mix(.356,.721,snow)*sky;
       // Integrated light at the tips. A little chromatic variation goes
       // a long way at the tree line, where several texels share a pixel.
       float tops=smoothstep(.336,.91,sunlight+.16*up);
       vec3 subsurface=mix(vec3(1.38,1.22,.56),vec3(.94,1.,1.06),snow);
-      reflectedLight.indirectDiffuse+=diffuseColor.rgb*sky*(.084+sun*tops*subsurface*.428);
+      float backlit=smoothstep(-.23,.82,dot(normalize(vViewPosition),mat3(viewMatrix)*normalize(vec3(1.,-.97,.5))));
+      float transmission=.48+.417*backlit*(1.-snow);
+      reflectedLight.indirectDiffuse+=diffuseColor.rgb*sky*(.103+sun*tops*subsurface*transmission);
     `)
   }
   return material

@@ -401,6 +401,7 @@ void main(){
     }
     color=streak/(float(taps)+1.57);
   }
+  if(roof.x>.001)color=portalLight(color,sight(uv)*depth,texture2D(sceneTex,uv).a);
   vec2 toward=sunScreen-uv;
   float radial=length(toward*asp);
   vec3 halo=vec3(0.);
@@ -501,7 +502,7 @@ function erosionVolume(){
 const uniform=v=>({value:v})
 export function lighting(){
   return {sun:uniform(new T.Vector3(.44,.46,-.83).normalize()),lightTint:uniform(new T.Color(1,.84,.65)),
-    windEast:uniform(new T.Vector2()),shelter:uniform(0),gold:uniform(0),marine:uniform(0),alps:uniform(0),frost:uniform(0),storm:uniform(0),liftFade:uniform(0),evening:uniform(.22),air:uniform(0),now:uniform(0),zTravel:uniform(0),
+    windEast:uniform(new T.Vector2()),shelter:uniform(0),roof:uniform(new T.Vector3()),gold:uniform(0),marine:uniform(0),alps:uniform(0),frost:uniform(0),storm:uniform(0),liftFade:uniform(0),evening:uniform(.22),air:uniform(0),now:uniform(0),zTravel:uniform(0),
     tangent:uniform(new T.Vector3()),fieldY:uniform(200),fieldSize:uniform(1),hazeVisibility:uniform(1),drift:uniform(new T.Vector2())}
 }
 
@@ -510,7 +511,8 @@ export function environment(l,key,fill,world,cam,r,time,base,snow=0){
   if(r.extreme)snow=Number(r.snow||0)
   l.alps.value=+mountain;l.frost.value=snow
   l.windEast.value.set(.034*sin(time*.018)+.023*sin(time*.00613),.04*cos(.013*time)-.028)
-  l.shelter.value=r.gallery===2?.934:r.gallery?.728:0
+  l.shelter.value=.737*(r.cover||0)+.221*(r.bore||0)
+  l.roof.value.set(r.cover||0,r.bore||0,r.opening||0)
   l.now.value=time;l.zTravel.value=mountain?0:-(base%92160)
   l.hazeVisibility.value=1.
   l.storm.value=r.storm??0;l.liftFade.value=r.liftFade??0

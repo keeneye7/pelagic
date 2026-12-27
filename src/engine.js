@@ -214,7 +214,8 @@ export class Engine{
     }
     this.compose(menu)
     this.alps.update(ride,cam,this.clock,dt,menu)
-    environment(this.light,this.sun,this.sky,this.scene,cam,{...r,liftFade:menu?0:ride.lift},this.clock,0,this.alps.season.value)
+    const eyeSample=first?r:route.sample(r.p-(drone?3.44:4.2),true,true)
+    environment(this.light,this.sun,this.sky,this.scene,cam,{...r,cover:eyeSample.cover,bore:eyeSample.bore,opening:eyeSample.opening,liftFade:menu?0:ride.lift},this.clock,0,this.alps.season.value)
     this.optics.render(speed,0,!this.reduced)
   }
 }

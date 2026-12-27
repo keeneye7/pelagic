@@ -27,6 +27,24 @@ export class Descent {
       this.winterLimits[i]=clamp(Math.sqrt(4.95*radius),6.75,29)
       this.roadside[i]=this.data[i*4+3]
     }
+    // Filter visibility of daylight over the length of the bike and
+    // a few more metres. The actual roof edge stays at the survey mark.
+    this.cover=new Float32Array(this.length+1)
+    this.bore=new Float32Array(this.length+1)
+    this.opening=new Float32Array(this.length+1)
+    let portal=this.length
+    for(let i=this.length;i>=0;i--){
+      if(!this.roadside[i])portal=i
+      this.opening[i]=portal-i
+      for(let j=-9;j<=9;j++){
+        const type=this.roadside[clamp(i+j,0,this.length)]
+        if(type){
+          const w=(10-abs(j))*.01
+          this.cover[i]+=w
+          if(type>1)this.bore[i]+=w
+        }
+      }
+    }
     // The inside lane of a right-hand hairpin is much shorter than the
     // mapped centreline. Reserve lead distance for two full bicycles and
     // ramp into that allowance well before reaching the bend.
@@ -69,7 +87,8 @@ export class Descent {
     return {alpine:true,snow:+this.snow,s,p:u,x:this.axis(u,0),z:-this.axis(u,1),y:this.axis(u,2)-2000,
       dx,dy,dn,yaw:-bearing,pitch:Math.asin(clamp(dy,-.3,.3)),curvature,
       bank:clamp(-curvature*1.1,-.046,.046),metric:1,grade,width,
-      gallery,spacing:mix(this.spacing[i],this.spacing[i+1],t),limit:mix(limit[i],limit[i+1],t),ch:this.section(u),
+      cover:mix(this.cover[i],this.cover[i+1],t),bore:mix(this.bore[i],this.bore[i+1],t),
+      opening:mix(this.opening[i],this.opening[i+1],t),gallery,spacing:mix(this.spacing[i],this.spacing[i+1],t),limit:mix(limit[i],limit[i+1],t),ch:this.section(u),
       surf:0,air:0,trail:0,seaReach:0,water:0}
   }
   gate(i){
