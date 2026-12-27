@@ -6,6 +6,10 @@ export const deviceOptions={
   filters:[{services:[CPS]},{services:[FTMS]},{namePrefix:'KICKR'},{namePrefix:'Wahoo'}],
   optionalServices:[CPS,FTMS]
 }
+function preferred(primary,alternate,now){
+  if(primary&&now-primary.at<1800)return primary
+  return !primary||alternate?.at>primary.at?alternate:primary
+}
 function power(v){return v<0?0:v<=4000?v:null}
 function view(packet){
   if(packet instanceof DataView)return packet
@@ -85,7 +89,7 @@ export class Trainer {
     this.handlers=[];this.reset()
   }
   reset(){
-    this.cps=null;this.ftms=null;this.cad=null
+    this.cps=null;this.ftms=null;this.cad=null;this.directCad=null
     this.crank=null;this.when=this.clock();this.received=0
   }
   set(state,reason=''){
@@ -96,19 +100,20 @@ export class Trainer {
     const now=this.clock()
     const parsed=type==='CPS'?cyclingPower(data,this.crank,now):indoorBike(data)
     if(!parsed)return
-    if(type==='CPS')this.crank=parsed.crank
-    if(parsed.cadence!==null)this.cad={value:parsed.cadence,at:now}
+    // Power-only packets do not invalidate the preceding crank event.
+    if(type==='CPS'&&parsed.crank)this.crank=parsed.crank
+    if(parsed.cadence!==null)this[type==='CPS'?'cad':'directCad']={value:parsed.cadence,at:now}
     if(parsed.watts===null)return
     this[type==='CPS'?'cps':'ftms']={at:now,value:parsed.watts,type}
     this.received++
     if(this.state==='waiting')this.set('ready')
   }
   read(now=this.clock()){
-    const source=this.cps&&now-this.cps.at<1800?this.cps:
-      (!this.cps||this.ftms?.at>this.cps.at?this.ftms:this.cps)
+    const source=preferred(this.cps,this.ftms,now)
+    const rpm=preferred(this.directCad,this.cad,now)
     const age=now-(source?.at??this.when)
     const valid=!!source&&this.connected&&age<2500
-    const cadence=this.cad&&now-this.cad.at<2500?this.cad.value:null
+    const cadence=rpm&&now-rpm.at<2500?rpm.value:null
     return {watts:valid?source.value:0,cadence:valid?cadence:null,valid,age,
       source:source?.type??'',lost:!this.connected||age>5200}
   }
@@ -137,7 +142,14 @@ export class Trainer {
     this.clear()
     const token=this.version
     let device=retry?this.device:null
-    let timeout
+    let timeout,detachPending
+    const active=()=>token===this.version&&this.state==='connecting'
+    const finish=()=>{
+      this.when=this.clock()
+      this.releaseIssue=false
+      this.set(this.received?'ready':'waiting')
+      return true
+    }
     try{
       if(!device){
         this.set('scanning')
@@ -163,50 +175,55 @@ export class Trainer {
         // Serialize GATT operations. Some KICKRs expose both profiles.
         let ftmsService
         for(const [serviceId,charId,type] of ids){
-          if(token!==this.version)return false
+          if(!active())return false
           try{
             const service=await server.getPrimaryService(serviceId)
-            if(token!==this.version)return false
+            if(!active())return false
             if(serviceId===FTMS)ftmsService=service
             const c=await service.getCharacteristic(charId)
-            if(token!==this.version)return false
+            if(!active())return false
             const fn=e=>{if(token===this.version)this.feed(type,e.target.value)}
             c.addEventListener('characteristicvaluechanged',fn)
-            try{await c.startNotifications()}catch(e){
-              c.removeEventListener('characteristicvaluechanged',fn);throw e
-            }
-            if(token!==this.version){
-              c.removeEventListener('characteristicvaluechanged',fn);return false
-            }
+            const detach=()=>c.removeEventListener('characteristicvaluechanged',fn)
+            detachPending=detach
+            try{await c.startNotifications()}catch(e){detach();throw e}
+            finally{detachPending=null}
+            if(!active()){detach();return false}
             this.handlers.push([c,fn])
           }catch(e){
             if(!server.connected)throw e
           }
         }
-        if(token!==this.version)return false
+        if(!active())return false
         if(!this.handlers.length)throw new Error('profile')
         if(ftmsService){
-          const control=await probe(ftmsService,{
+          // Optional control discovery must not take down valid telemetry.
+          let probeTimer
+          const discovery=probe(ftmsService,{
             valid:()=>token===this.version&&this.read().valid&&!!device.gatt?.connected,
             clock:this.clock,
             change:()=>{if(token===this.version)this.change?.(this)}
           })
-          if(token!==this.version){control?.close();return false}
+          const control=await Promise.race([discovery,new Promise(resolve=>{
+            probeTimer=setTimeout(()=>resolve(null),2500)
+          })]).finally(()=>clearTimeout(probeTimer))
+          if(!active()){control?.close();return false}
           this.control=control
         }
-        this.when=this.clock()
-        this.releaseIssue=false
-        this.set(this.received?'ready':'waiting')
-        return true
+        return finish()
       }
       return await Promise.race([work(),deadline])
     }catch(e){
       if(token!==this.version)return false
+      // A stalled second profile must not disconnect a working power stream.
+      // Returning from 'connecting' invalidates the rest of the discovery.
+      if(e.message==='timeout'&&device?.gatt?.connected&&this.handlers.length&&
+        this.cps&&this.clock()-this.cps.at<2500)return finish()
       this.clear()
       if(e.name==='NotFoundError')this.set('idle','cancel')
       else this.set('error',['profile','timeout'].includes(e.message)?e.message:
         e.name==='SecurityError'?'permission':'connection')
       return false
-    }finally{clearTimeout(timeout)}
+    }finally{clearTimeout(timeout);detachPending?.()}
   }
 }

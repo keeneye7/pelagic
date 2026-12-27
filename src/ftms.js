@@ -60,7 +60,7 @@ export class Simulation{
       const v=e.target.value,ready=this.pending
       if(!ready||v.byteLength<3||v.getUint8(0)!==REPLY||v.getUint8(1)!==ready.op)return
       const result=v.getUint8(2)
-      if(result===5)this.owned=false
+      if(result===5){this.revoked=true;this.owned=false;this.enabled=false}
       if(result===1)ready.accept()
       else ready.reject(Error('FTMS status '+result))
     }
@@ -68,22 +68,14 @@ export class Simulation{
       const v=e.target.value
       if(!v.byteLength||this.closed)return
       const op=v.getUint8(0)
-      if(!this.engaged){
-        // An ordinary Reset notification is expected during release. A stop
-        // on the trainer or loss of permission must cancel deferred resumes.
-        if(this.enabled&&[2,3,0xff].includes(op)){
-          this.rearm++
-          this.enabled=false
-          this.change()
-        }
-        return
-      }
-      if([1,2,3,0xff].includes(op)){
-        // Local stops, safety stops and permission loss always win.
-        this.owned=false
-        this.pending?.reject(Error('Trainer stopped'))
-        this.stop('rejected')
-      }
+      if(![1,2,3,0xff].includes(op))return
+      // A Reset status is expected during our own release. A local stop or
+      // loss of permission preempts even a pending neutral or terrain write.
+      if(!this.engaged&&(op===1||!this.busy&&!this.enabled))return
+      this.revoked=true;this.owned=false;this.enabled=false
+      if(this.pending?.op!==RESET)this.pending?.reject(Error('Trainer stopped'))
+      if(this.engaged)this.stop('rejected')
+      else{this.rearm++;this.change()}
     }
   }
   get engaged(){return this.state==='live'||this.state==='starting'}
@@ -122,7 +114,10 @@ export class Simulation{
         if(err)reject(err)
         else resolve()
       }
-      const timer=setTimeout(()=>finish(Error('FTMS timeout')),this.deadline)
+      const timer=setTimeout(()=>{
+        if(packet[0]===REQUEST)this.claimUnconfirmed=true
+        finish(Error('FTMS timeout'))
+      },this.deadline)
       this.pending={op:packet[0],reject:finish,accept:()=>{confirmed=true;if(wrote)finish()}}
       try{
         this.point.writeValueWithResponse(packet).then(()=>{wrote=true;if(confirmed)finish()},finish)
@@ -140,6 +135,7 @@ export class Simulation{
     }finally{clearTimeout(timer)}
     if(!this.engaged||!this.valid())throw Error('Not ready')
     await this.send([REQUEST])
+    if(this.closed||this.revoked)return
     this.owned=true
     if(!this.engaged||!this.valid())return
     await this.send([START])
@@ -154,6 +150,7 @@ export class Simulation{
       return this.releasing.then(()=>this.enabled&&this.rearm===token&&this.start())
     }
     if(this.engaged)return this.work
+    this.revoked=false;this.claimUnconfirmed=false
     this.set('starting')
     clearInterval(this.watch)
     this.watch=setInterval(()=>{
@@ -205,14 +202,18 @@ export class Simulation{
       // Stop issuing terrain targets immediately. Resolve the one pending
       // operation before the zero-slope and Reset requests. Reset releases
       // ownership and clears the trainer's session timer (our log is local).
+      // A stop received while relinquishing control can interrupt a Reset
+      // required by an earlier timeout or failed terrain update.
+      const releasing=!reason||!this.revoked
       await this.work
-      let result=reason
+      let result=reason,reset=false
       if(this.owned&&!this.closed){
         try{await this.send(simulation())}catch{}
         if(this.owned&&!this.closed){
-          try{await this.send([RESET])}catch{result='release'}
+          try{await this.send([RESET]);reset=true}catch{result='release'}
         }
       }
+      if(this.claimUnconfirmed||(releasing&&this.revoked&&!reset))result='release'
       this.owned=false;this.sent=neutral()
       if(result)this.enabled=false
       if(!this.closed)this.set(result?'failed':'off',result)

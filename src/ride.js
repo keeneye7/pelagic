@@ -187,11 +187,15 @@ export class Ride {
     }
     g.crank+=dt*(g.speed&&(!this.mountain||g.speed<14)?8.1+(attack?1.7:0):0);g.wheel+=dt*g.speed/.356
   }
-  record(){
+  sampleRow(ticks){
     const rpmSec=this.rpmCount?+(this.rpmSum/this.rpmCount).toFixed(1):''
-    this.pace.observe(this.wattSum/120,this.reference,rpmSec,this.r,this.braking)
     const chapter=this.powder?'POWDER':this.extreme?(this.route.snow?'SNOWPARK':'FREERIDE'):this.alpine?(this.route.snow?'WINTER':'ALPINE'):chapters[this.r.ch].kind
-    this.samples.push([this.time,Math.round(this.distance*10)/10,+(this.wattSum/120).toFixed(2),rpmSec,+(this.speed*3.6).toFixed(1),chapter,+(this.r.grade??100*Math.tan(this.r.pitch)).toFixed(2)])
+    return [+this.time.toFixed(6),Math.round(this.distance*10)/10,+(this.wattSum/ticks).toFixed(2),rpmSec,+(this.speed*3.6).toFixed(1),chapter,+(this.r.grade??100*Math.tan(this.r.pitch)).toFixed(2)]
+  }
+  record(){
+    const row=this.sampleRow(120)
+    this.pace.observe(this.wattSum/120,this.reference,row[3],this.r,this.braking)
+    this.samples.push(row)
     this.rpmCount=0;this.rpmSum=0;this.wattSum=0
   }
   get stats(){
@@ -199,7 +203,10 @@ export class Ride {
       drop:this.drop,topSpeed:this.topSpeed,kj:this.joules/1000,points:this.points,gates:this.gates,best:this.best,bursts:this.bursts}
   }
   csv(){
+    const rows=this.samples.map(row=>row.join(','))
+    const tail=this.ticks%120
+    if(tail)rows.push(this.sampleRow(tail).join(','))
     return ['elapsed_s,distance_m,power_w,cadence_rpm,virtual_speed_kmh,chapter,grade_pct',
-      ...this.samples.map(row=>row.join(','))].join('\r\n')+'\r\n'
+      ...rows].join('\r\n')+'\r\n'
   }
 }
