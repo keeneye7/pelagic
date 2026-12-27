@@ -1,0 +1,4 @@
+interface:
+  display_name: "라이딩 게임 스튜디오"
+  short_description: "X 영상 조사부터 실시간 게임 제작, 트레이너 연동, 장거리 검증과 배포까지 진행합니다"
+  default_prompt: "$ride-studio로 참고 영상의 움직임을 실제로 주행할 수 있게 구현하고, 장거리 전환과 기기 입력까지 검증해 주세요."

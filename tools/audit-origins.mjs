@@ -1,37 +1,8 @@
 #!/usr/bin/env node
 // Pelagic development server only. No trainer, exported browser data,
 // screen recording or external media. Save stdout to keep the report.
-import {execFileSync} from 'node:child_process'
-import {homedir} from 'node:os'
-import {resolve} from 'node:path'
-import {parseArgs} from 'node:util'
-const {values:args}=parseArgs({options:{
-  port:{type:'string',default:'5173'},help:{type:'boolean'}
-}})
-if(args.help){
-  console.log('node tools/audit-origins.mjs --port 5173 > origin-report.json')
-  process.exit()
-}
-const port=Number(args.port)
-if(!Number.isInteger(port)||port<1||port>65535)throw Error('Expected a loopback port')
-const base='http://127.0.0.1:'+port
-const response=await fetch(base+'/',{redirect:'error'})
-if(!response.ok||!(await response.text()).includes('/src/main.js'))throw Error('Start Pelagic with npm run dev')
-const cli=process.env.NABITAB_BIN||resolve(homedir(),'.nabitab','nabitab')
-const space=process.env.PELAGIC_AUDIT_SPACE||'pelagic-wrap-lab-'+process.pid
-const run=(...params)=>execFileSync(cli,['--space',space,...params],{
-  encoding:'utf8',timeout:45000,maxBuffer:2<<20
-}).trim()
-function scene(route){
-  run('go',base+'/?route='+route+'&originAudit='+process.pid)
-  run('wait','js=!!window.lab||!!window.pelagicError','--timeout','16000')
-  const start=run('eval','location.origin===' + JSON.stringify(base)+'&&window.lab?"ok":window.pelagicError')
-  if(start!=='ok')throw Error('Could not prepare scene. '+start.slice(0,180))
-}
-function sample(fn,...params){
-  const expression='('+fn.toString()+')(window.lab,...'+JSON.stringify(params)+')'
-  return JSON.parse(run('eval',expression))
-}
+import {run,scene,sample} from './local-lab.mjs'
+import {boundaries} from '../skills/ride-studio/scripts/audit-continuity.mjs'
 
 // At 92.16 km, the travelling field wraps. Hold time and lighting
 // constant, isolate a 2 mm crossing and compare against a nearby control.
@@ -109,8 +80,7 @@ try{
   }
   // Some ripples are much smaller than a pixel. Check for large discontinuities,
   // with a tolerance relative to the local rate of change at each location.
-  const warnings=rows.filter(r=>r.across[0]>.8+Math.max(r.before[0],r.after[0])*3||
-    r.across[1]>1.4+Math.max(r.before[1],r.after[1])*3)
+  const {warnings}=boundaries(rows)
   passed=!warnings.length
   console.log(JSON.stringify({passed,units:['upper 42% pixels over 20 (percent)','all pixels over 20 (percent)',
     'mean max RGB difference in levels, 0..255'],rows,warnings},null,2))

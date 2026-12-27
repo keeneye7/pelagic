@@ -1,0 +1,564 @@
+{
+  "frames": 5388,
+  "lap": 3,
+  "leg": 0,
+  "seconds": 16164,
+  "meters": 265153,
+  "samples": 16164,
+  "passed": true,
+  "avgPower": 156,
+  "intervalSeconds": 3,
+  "loops": [
+    {
+      "lap": 0,
+      "frames": 1786,
+      "peak": {
+        "geometries": 1146,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 38,
+        "parkChunks": 17,
+        "staged": 2
+      },
+      "end": {
+        "geometries": 1135,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "elapsed": 5355,
+      "meters": 88253
+    },
+    {
+      "lap": 1,
+      "frames": 1812,
+      "peak": {
+        "geometries": 1145,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 38,
+        "parkChunks": 17,
+        "staged": 2
+      },
+      "end": {
+        "geometries": 1142,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "elapsed": 10791,
+      "meters": 176625
+    },
+    {
+      "lap": 2,
+      "frames": 1790,
+      "peak": {
+        "geometries": 1150,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 38,
+        "parkChunks": 17,
+        "staged": 2
+      },
+      "end": {
+        "geometries": 1141,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "elapsed": 16161,
+      "meters": 265103
+    }
+  ],
+  "legs": [
+    {
+      "lap": 0,
+      "leg": 0,
+      "frames": 553,
+      "peak": {
+        "geometries": 399,
+        "textures": 51,
+        "programs": 70,
+        "coastChunks": 38,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "end": {
+        "geometries": 372,
+        "textures": 51,
+        "programs": 70,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "elapsed": 1656,
+      "meters": 27221
+    },
+    {
+      "lap": 0,
+      "leg": 1,
+      "frames": 58,
+      "peak": {
+        "geometries": 435,
+        "textures": 51,
+        "programs": 71,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "end": {
+        "geometries": 435,
+        "textures": 51,
+        "programs": 71,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "elapsed": 1830,
+      "meters": 30425
+    },
+    {
+      "lap": 0,
+      "leg": 2,
+      "frames": 303,
+      "peak": {
+        "geometries": 1093,
+        "textures": 55,
+        "programs": 76,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "end": {
+        "geometries": 1093,
+        "textures": 55,
+        "programs": 76,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "elapsed": 2739,
+      "meters": 46347
+    },
+    {
+      "lap": 0,
+      "leg": 3,
+      "frames": 140,
+      "peak": {
+        "geometries": 1118,
+        "textures": 55,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 2
+      },
+      "end": {
+        "geometries": 1107,
+        "textures": 55,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 1
+      },
+      "elapsed": 3159,
+      "meters": 53543
+    },
+    {
+      "lap": 0,
+      "leg": 4,
+      "frames": 144,
+      "peak": {
+        "geometries": 1117,
+        "textures": 55,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "end": {
+        "geometries": 1109,
+        "textures": 55,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "elapsed": 3591,
+      "meters": 60724
+    },
+    {
+      "lap": 0,
+      "leg": 5,
+      "frames": 115,
+      "peak": {
+        "geometries": 1119,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "end": {
+        "geometries": 1119,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "elapsed": 3936,
+      "meters": 67339
+    },
+    {
+      "lap": 0,
+      "leg": 6,
+      "frames": 473,
+      "peak": {
+        "geometries": 1146,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "end": {
+        "geometries": 1135,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "elapsed": 5355,
+      "meters": 88253
+    },
+    {
+      "lap": 1,
+      "leg": 0,
+      "frames": 553,
+      "peak": {
+        "geometries": 1145,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 38,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "end": {
+        "geometries": 1116,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "elapsed": 7014,
+      "meters": 115493
+    },
+    {
+      "lap": 1,
+      "leg": 1,
+      "frames": 59,
+      "peak": {
+        "geometries": 1116,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "end": {
+        "geometries": 1116,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "elapsed": 7191,
+      "meters": 118756
+    },
+    {
+      "lap": 1,
+      "leg": 2,
+      "frames": 324,
+      "peak": {
+        "geometries": 1116,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 1
+      },
+      "end": {
+        "geometries": 1116,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 1
+      },
+      "elapsed": 8163,
+      "meters": 134640
+    },
+    {
+      "lap": 1,
+      "leg": 3,
+      "frames": 142,
+      "peak": {
+        "geometries": 1124,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 2
+      },
+      "end": {
+        "geometries": 1120,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 1
+      },
+      "elapsed": 8589,
+      "meters": 141850
+    },
+    {
+      "lap": 1,
+      "leg": 4,
+      "frames": 143,
+      "peak": {
+        "geometries": 1124,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "end": {
+        "geometries": 1117,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "elapsed": 9018,
+      "meters": 149042
+    },
+    {
+      "lap": 1,
+      "leg": 5,
+      "frames": 116,
+      "peak": {
+        "geometries": 1118,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 1
+      },
+      "end": {
+        "geometries": 1118,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 1
+      },
+      "elapsed": 9366,
+      "meters": 155700
+    },
+    {
+      "lap": 1,
+      "leg": 6,
+      "frames": 475,
+      "peak": {
+        "geometries": 1145,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "end": {
+        "geometries": 1142,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "elapsed": 10791,
+      "meters": 176625
+    },
+    {
+      "lap": 2,
+      "leg": 0,
+      "frames": 555,
+      "peak": {
+        "geometries": 1150,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 38,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "end": {
+        "geometries": 1120,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "elapsed": 12456,
+      "meters": 204001
+    },
+    {
+      "lap": 2,
+      "leg": 1,
+      "frames": 59,
+      "peak": {
+        "geometries": 1120,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "end": {
+        "geometries": 1120,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "elapsed": 12633,
+      "meters": 207239
+    },
+    {
+      "lap": 2,
+      "leg": 2,
+      "frames": 302,
+      "peak": {
+        "geometries": 1120,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 1
+      },
+      "end": {
+        "geometries": 1120,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 1
+      },
+      "elapsed": 13539,
+      "meters": 223106
+    },
+    {
+      "lap": 2,
+      "leg": 3,
+      "frames": 140,
+      "peak": {
+        "geometries": 1128,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 2
+      },
+      "end": {
+        "geometries": 1116,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 1
+      },
+      "elapsed": 13959,
+      "meters": 230303
+    },
+    {
+      "lap": 2,
+      "leg": 4,
+      "frames": 145,
+      "peak": {
+        "geometries": 1127,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "end": {
+        "geometries": 1120,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "elapsed": 14394,
+      "meters": 237533
+    },
+    {
+      "lap": 2,
+      "leg": 5,
+      "frames": 115,
+      "peak": {
+        "geometries": 1120,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 1
+      },
+      "end": {
+        "geometries": 1120,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 1
+      },
+      "elapsed": 14739,
+      "meters": 244149
+    },
+    {
+      "lap": 2,
+      "leg": 6,
+      "frames": 474,
+      "peak": {
+        "geometries": 1145,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "end": {
+        "geometries": 1141,
+        "textures": 57,
+        "programs": 77,
+        "coastChunks": 27,
+        "parkChunks": 17,
+        "staged": 0
+      },
+      "elapsed": 16161,
+      "meters": 265103
+    }
+  ]
+}

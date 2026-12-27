@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the four standalone Pelagic skills. Existing edits are preserved."""
+"""Install the five standalone Pelagic skills. Existing edits are preserved."""
 import argparse
 from pathlib import Path
 import filecmp
@@ -7,7 +7,7 @@ import os
 import shutil
 import sys
 
-names = ('x-reference-lab','ride-worlds','webgl-motion-review','indoor-trainer-game')
+names = ('ride-studio','x-reference-lab','ride-worlds','webgl-motion-review','indoor-trainer-game')
 here=Path(__file__).resolve().parent
 
 

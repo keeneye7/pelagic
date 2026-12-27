@@ -1,0 +1,157 @@
+{
+  "passed": true,
+  "clips": [
+    {
+      "i": 0,
+      "mode": "powder",
+      "station": 7198.11105418732,
+      "view": 1,
+      "sky": 0,
+      "distanceExempt": 20.11105418731825
+    },
+    {
+      "i": 1,
+      "mode": "bernard",
+      "station": 510.95801153399486,
+      "view": 1,
+      "sky": 0,
+      "distanceExempt": 20.95801153399487
+    },
+    {
+      "i": 2,
+      "mode": "bernard",
+      "station": 694.8813734367199,
+      "view": 1,
+      "sky": 0,
+      "distanceExempt": 21.881373436719933
+    },
+    {
+      "i": 3,
+      "mode": "bernard",
+      "station": 3941.366503885072,
+      "view": 1,
+      "sky": 0,
+      "distanceExempt": 16.366503885071197
+    },
+    {
+      "i": 4,
+      "mode": "bernard",
+      "station": 6551.946479298231,
+      "view": 1,
+      "sky": 0,
+      "distanceExempt": 23.94647929823638
+    },
+    {
+      "i": 5,
+      "mode": "bernard",
+      "station": 7902.78297491102,
+      "view": 0,
+      "sky": 0,
+      "distanceExempt": 22.782974911021466
+    },
+    {
+      "i": 6,
+      "mode": "winter",
+      "station": 4677.57878667335,
+      "view": 0,
+      "sky": 0,
+      "distanceExempt": 17.578786673351786
+    },
+    {
+      "i": 7,
+      "mode": "freeride",
+      "station": 469.9061795942226,
+      "view": 0,
+      "sky": 0,
+      "distanceExempt": 21.906179594222777
+    },
+    {
+      "i": 8,
+      "mode": "snowpark",
+      "station": 1686.3267903746405,
+      "view": 1,
+      "sky": 0,
+      "distanceExempt": 24.326790374640563
+    },
+    {
+      "i": 9,
+      "mode": "voyage",
+      "station": 119.51247018080791,
+      "view": 0,
+      "sky": 0,
+      "distanceExempt": 23.470692217190958
+    },
+    {
+      "i": 10,
+      "mode": "voyage",
+      "station": 724.5852357964446,
+      "view": 1,
+      "sky": 1,
+      "distanceExempt": 18.073716982437116
+    },
+    {
+      "i": 11,
+      "mode": "voyage",
+      "station": 10769.726569226123,
+      "view": 0,
+      "sky": 0,
+      "distanceExempt": 17.773644619230417
+    },
+    {
+      "i": 12,
+      "mode": "surf",
+      "station": 716.4070018627002,
+      "view": 0,
+      "sky": 1,
+      "distanceExempt": 18.40718216266407
+    },
+    {
+      "i": 13,
+      "mode": "surf",
+      "station": 929.1706786243442,
+      "view": 2,
+      "sky": 2,
+      "distanceExempt": 19.21230910804202
+    },
+    {
+      "i": 14,
+      "mode": "surf",
+      "station": 783.4404682171788,
+      "view": 2,
+      "sky": 0,
+      "distanceExempt": 18.50145065046126
+    },
+    {
+      "i": 15,
+      "mode": "voyage",
+      "station": 16730.291042676807,
+      "view": 0,
+      "sky": 0,
+      "distanceExempt": 21.494183285485718
+    },
+    {
+      "i": 16,
+      "mode": "voyage",
+      "station": 17342.647204896373,
+      "view": 0,
+      "sky": 0,
+      "distanceExempt": 23.842170893402105
+    },
+    {
+      "i": 17,
+      "mode": "voyage",
+      "station": 19620.377755187834,
+      "view": 2,
+      "sky": 3,
+      "distanceExempt": 22.994125339550255
+    },
+    {
+      "i": 18,
+      "mode": "voyage",
+      "station": 24584.843626021768,
+      "view": 0,
+      "sky": 0,
+      "distanceExempt": 27.83420105468446
+    }
+  ]
+}
