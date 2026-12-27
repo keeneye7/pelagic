@@ -1,5 +1,5 @@
 import {roadside,galvanized,exposedEdge} from './roadEdge.js'
-import {viaduct} from './viaduct.js'
+import {viaduct,bridgeMaterials} from './viaduct.js'
 import {villageModels,village} from './lookout.js'
 import {botany,vegetation} from './grove.js'
 import {coastX,haze} from './tropic.js'
@@ -222,6 +222,7 @@ export class Garden {
       g.userData.shared=true
       this.prototypes[name]={g,mat:mat??solid,cast,range}
     }
+    this.bridges=bridgeMaterials(art,light)
     this.galvanized=galvanized(art)
     this.leaf=botany(register,art,light)
     for(let i=0;i<3;i++){
@@ -254,7 +255,7 @@ export class Garden {
     if(!sea){
       village(path,surface,put,rand)
       vegetation(chunk,path,route,this.leaf,put,surface)
-      viaduct(chunk,path)
+      viaduct(chunk,path,this.bridges)
       roadside(chunk,path,this.galvanized)
       outcrops(path,surface,put,rand)
     }
