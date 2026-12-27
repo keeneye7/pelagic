@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {mergeVertices,mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+import {standMaterial,shadeCrowns} from './woodland.js'
 import {passHamlets} from './cabins.js'
 import {PassSurvey,cragMaterial,fragment,roadCuts,shelter} from './passRock.js'
 import {V,Foliage,paint} from './models.js'
@@ -139,11 +140,12 @@ export class Forest{
     const survey=this.survey=new PassSurvey(tiles,route)
     this.villages=passHamlets(tiles,root,season,route)
     const firMat=needles(art.fir,season,art.solar)
+    const crown=standMaterial(needles(art.fir,season,art.solar))
     const stone=cragMaterial(art,season)
     roadCuts(survey,stone,root,this.sets)
     const shapes={
-      trees:[fir(),firMat,1690,0,510],
-      near:[fir(true),firMat,392,110,144],
+      trees:[fir(),crown,1690,0,510],
+      near:[fir(true),crown,392,110,144],
       shrub:[shrub(),firMat,241,72,110],
       outcrop:[fragment(217,3),stone,506,101,132],
       scree:[fragment(451,2),stone,288,79,126],
@@ -218,15 +220,16 @@ export class Forest{
         }
       }
     }
+    shadeCrowns(groups)
     const o=new T.Object3D(),tone=new T.Color()
     for(const {kind,records} of groups.values()){
       const [geo,mat,range,shadow]=shapes[kind]
       const mesh=new T.InstancedMesh(geo,mat,records.length)
       let idx=0
-      for(const [x,y,z,w,h,d,c,tilt,yaw,f] of records){
+      for(const [x,y,z,w,h,d,c,tilt,yaw,f,shade,cover] of records){
         o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(0,yaw,tilt,'YXZ');o.updateMatrix()
         mesh.setMatrixAt(idx,o.matrix)
-        mesh.setColorAt(idx,tone.setRGB(c*(1.+f*.64),c*(1.+f*.077),c*(1.-f*.351)))
+        mesh.setColorAt(idx,mat===crown?tone.setRGB(c,shade,cover):tone.setRGB(c*(1.+f*.64),c*(1.+f*.077),c*(1.-f*.351)))
         idx++
       }
       mesh.computeBoundingSphere()

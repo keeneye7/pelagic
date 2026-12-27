@@ -14,7 +14,7 @@ const powder=new Powder(bytes('verbier/arcs.bin'))
 function* samples(route,from,to){
   for(let s=from;s<=to;s++){
     const r=route.sample(s,true,true)
-    yield {s,x:r.x,y:r.y,z:r.z??-s,reset:r.powder&&s>from&&r.progress===0}
+    yield {s,x:r.x,y:r.y,z:r.z??-s,reset:!!r.powder&&s>from&&r.progress===0}
   }
 }
 const round=n=>Math.round(n*100)/100

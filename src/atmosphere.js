@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {TyreContact,tyreShader} from './tyres.js'
+import {CameraFlow,projection} from './shutter.js'
 import {contactPass,contactResolve} from './occlusion.js'
 import {lutBytes,lutSize,lutGain,projectionGLSL} from './sunScatter.js'
 import {max,min,clamp,mix,smooth,sin,cos} from './route.js'
@@ -332,7 +334,7 @@ void main(){
   gl_FragColor=mix(daytime,flight,air)*hazeVisibility;
   if(storm>.001)gl_FragColor=mix(gl_FragColor,stratus(d,depth),storm);
 }`
-const composite=skyGLSL+basis+contactResolve+`
+const composite=skyGLSL+basis+contactResolve+projection+tyreShader+`
 uniform sampler2D sceneTex;
 uniform sampler2D cloudsTex;
 uniform vec2 sunScreen;
@@ -362,27 +364,33 @@ void main(){
   vec3 color=base(uv);
   if(depth<11.)color=texture2D(sceneTex,uv).rgb;
   vec2 asp=vec2(screen.x/screen.y,1.);
-  // An approximation of the shutter's optical flow over one exposure.
-  // Nearby terrain streaks past the camera. The distant mountains and
-  // subject stay in focus, even during a sprint or a sharp bank.
-  float perimeter=smoothstep(.168,.709,length(p*vec2(1.316,.84)));
+  // Keep the frame centre sharp. Preserve the direction of travel
+  // through an apex even as the driver's eyes look into the bend.
+  float perimeter=smoothstep(.151,.69,length(p*vec2(1.323,.98)));
   float scale=1./max(1.92,depth);
-  float nearFade=smoothstep(.89,1.76,depth);
+  float nearFade=smoothstep(.94,1.78,depth);
   float distant=1.-smoothstep(15.,115.,depth);
-  float strength=(velo*(.003+.018*distant+.458*scale)+boost*(.016+.035*distant+.092*scale))*perimeter*nearFade*optics*motion;
-  strength*=mix(.16,1.,distant);
-  if(air>.001)strength*=1.-.93*air*(1.-smoothstep(4.92,5.17,depth));
-  if(strength>.002){
-    vec2 stepUV=(uv-focal)*min(.158,strength);
-    float shift=hash12(gl_FragCoord.xy)*.085;
+  float vignette=perimeter*nearFade*optics*motion;
+  if(air>.001)vignette*=1.-.93*air*(1.-smoothstep(4.92,5.17,depth));
+  vec2 zoom=(uv-focal)*((velo*(.003+.018*distant)+boost*(.016+.035*distant+.03*scale))*mix(.16,1.,distant));
+  vec2 advance=(uv-focal)*velo*.458*scale;
+  vec2 stepUV=zoom+mix(advance,opticalFlow(p,depth,boost),.931*measured);
+  stepUV*=vignette;
+  float pixels=length(screen*stepUV);
+  if(pixels>.84){
+    stepUV*=min(1.,screen.y*.112/pixels);
+    int taps=pixels<5.?4:(pixels<12.?7:10);
+    float stride=.94/float(taps);
+    float shift=(hash12(gl_FragCoord.xy)-.5)*.9;
     vec3 streak=color*1.57;
     for(int i=0;i<10;i++){
-      vec2 v=uv+stepUV*(float(i)*.094+shift-.51);
+      if(i>=taps)break;
+      vec2 v=uv+stepUV*((float(i)+.5+shift)*stride-.47);
       vec3 sampleRGB=texture2D(sceneTex,v).rgb;
       if(depth>11.)sampleRGB=base(v);
       streak+=sampleRGB;
     }
-    color=streak/11.57;
+    color=streak/(float(taps)+1.57);
   }
   vec2 toward=sunScreen-uv;
   float radial=length(toward*asp);
@@ -411,6 +419,11 @@ void main(){
     }
   }
   color*=1.-ambientContact(uv,depth);
+  if(depth<25.){
+    vec3 pos=eye+sight(uv)*depth;
+    float tyre=max(contactShadow(pos,tread[0],tread[1]),contactShadow(pos,tread[2],tread[3]));
+    color*=1.-tyre*(1.-smoothstep(18.,25.,depth));
+  }
   color+=bloom*.011+halo*flare;
   if(marine>.002&&air<.998){
     // Low sea haze gets denser toward the horizon. The same fog leaves the
@@ -540,6 +553,8 @@ export function environment(l,key,fill,world,cam,r,time,base,snow=0){
 
 export class Optics {
   constructor(renderer,cam,world,light,airData){
+    this.tyres=[new TyreContact(),new TyreContact()]
+    this.cameraFlow=new CameraFlow()
     this.motion=1;this.forward=new T.Vector3();this.ren=renderer;this.cam=cam;this.world=world;this.light=light
     const half=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float')
     const type=half?T.HalfFloatType:T.UnsignedByteType
@@ -557,6 +572,8 @@ export class Optics {
       lens:uniform(new T.Vector2()),clipRange:uniform(new T.Vector2(cam.near,cam.far)),screen:uniform(new T.Vector2()),
       zbuf:uniform(this.main.depthTexture),sceneTex:uniform(this.main.texture),cloudsTex:uniform(this.haze.texture),
       cloudSize:uniform(new T.Vector2()),sunScreen:uniform(new T.Vector2()),flare:uniform(0),boost:uniform(0),
+      tread:uniform(this.tyres.flatMap(t=>[t.rear,t.front])),
+      angularRate:uniform(this.cameraFlow.angle),travelRate:uniform(this.cameraFlow.travel),measured:uniform(0),
       focal:uniform(new T.Vector2(.5,.5)),motion:uniform(1),grain:uniform(1),velo:uniform(0),fidelity:uniform(37),optics:uniform(1)}
     const sky=new T.Mesh(new T.SphereGeometry(2600,24,20),new T.ShaderMaterial({
       uniforms:light,side:T.BackSide,depthWrite:false,vertexShader:`varying vec3 dir;
@@ -590,9 +607,12 @@ export class Optics {
       this.main.samples=samples
     }
   }
-  render(speed,boost,optics){
+  render(speed,boost,optics,origin=0){
     const {ren,main,haze,cam,U,light,world}=this
     cam.updateMatrixWorld()
+    this.tyres[0].set(this.hero)
+    this.tyres[1].set(this.friend)
+    U.measured.value=Number(this.cameraFlow.sample(cam,light.now.value,speed,this.view,origin))
     this.sky.position.copy(cam.position)
     U.viewToWorld.value.setFromMatrix4(cam.matrixWorld)
     const f=Math.tan(cam.fov*Math.PI/360)

@@ -54,7 +54,7 @@ export const ko={
   tour:'일곱 구간, 약 88km · 해안에서 알프스까지 끝없이',
   tourHelp:'N으로 다음 풍경을 미리 만나세요. 바다와 산을 넘는 동안 주행 기록은 계속 이어집니다.',
   changeCourse:'기록 유지하고 코스 변경',mixed:'이어 달린 코스',
-  coastKey:'페달 멈추기 / 다시 밟기',credits:'자료 및 라이선스',
+  coastKey:'페달 멈추기 / 다시 밟기',sceneTap:'풍경을 누르면 계기판을 숨기거나 다시 표시합니다.',powerTap:'체험 중에는 W 표시를 눌러 페달을 멈추거나 다시 밟을 수 있습니다.',credits:'자료 및 라이선스',
   powder:'베르비에 · 깊은 눈을 가르며 전나무 숲에서 마을까지',
   snowLegs:['눈구름 고개','바람 골짜기','전나무 숲','베르비에 마을'],
   snowHelp:'Space 브레이크  ·  V 날씨 전환  ·  N 구간 이동  ·  H 계기판',
@@ -106,7 +106,7 @@ export const en={
   tour:'Seven legs · about 88 km from the sea to the Alps and back',
   tourHelp:'Press N for the next landscape. Your ride log continues through each region.',
   changeCourse:'Switch course and keep log',mixed:'Mixed ride',
-  coastKey:'Coast / restore demo power',credits:'Data and licences',
+  coastKey:'Coast / restore demo power',sceneTap:'Tap the scenery to hide or restore the gauges.',powerTap:'In the demo, tap the watt reading to coast or restore power.',credits:'Data and licences',
   powder:'Verbier · From the snow-covered firs to the village below',
   snowLegs:['White saddle','Wind bowl','Fir forest','Verbier village'],
   snowHelp:'Space Brake  ·  V Weather  ·  N Section  ·  H Gauges',
@@ -168,6 +168,7 @@ export const menuHTML=(t,mode,connected,top)=>`
 export const hudHTML=(t,hardware,top,alpine=false)=>`
   <section id="hud">
     <div class="gauges">
+      ${hardware?'':'<button class="coast" title="'+t.coastKey+' (0)" aria-label="'+t.coastKey+'" data-action="coast"></button>'}
       <div class="power"><strong id="watts">0</strong><b>W</b></div>
       <div class="meter"><i id="effort"></i></div>
       <div class="below"><span><b id="rpm">—</b> RPM</span><span><b id="speed">0.0</b> KM/H</span></div>

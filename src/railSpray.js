@@ -68,6 +68,7 @@ const vertex=traceShader+`
 `
 const fragment=`
   uniform sampler2D waterMap;
+  uniform float gold,marine;
   varying vec4 state;
   varying vec3 streak;
   void main(){
@@ -86,6 +87,7 @@ const fragment=`
     a*=1.-smoothstep(.11,.499,d);
     if(a<.005)discard;
     vec3 ice=mix(vec3(.34,.553,.72),vec3(1.32,1.447,1.57),.27+.73*state.z);
+    ice*=mix(vec3(1.),vec3(1.11,.608,.387),gold)*(1.-.33*marine);
     gl_FragColor=vec4(ice,a);
   }
 `

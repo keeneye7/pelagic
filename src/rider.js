@@ -11,6 +11,14 @@ const group=parent=>{const obj=new T.Group();parent.add(obj);return obj}
 const material=(opt={})=>new T.MeshStandardMaterial({vertexColors:true,roughness:.69,...opt})
 const frameMat=material({roughness:.33,metalness:.32}),tyreMat=material({roughness:.63,metalness:.19})
 const cloth=material(),shell=material({roughness:.22,metalness:.11})
+// Keep the full cyclist in the light's depth pass when the lens is at
+// eye height. Clip these meshes in the main view without altering materials
+// shared by other riders.
+const shadowOnly=new T.ShaderMaterial({
+  vertexShader:'void main(){gl_Position=vec4(2.,2.,2.,1.);}',
+  fragmentShader:'void main(){gl_FragColor=vec4(0.);}',
+  depthWrite:false,colorWrite:false
+})
 function attach(parent,geo,mat=frameMat){
   const mesh=new T.Mesh(geo,mat)
   mesh.castShadow=true;mesh.receiveShadow=true
@@ -284,7 +292,16 @@ function outfit(root,guide,powder,road=false){
     const {foot,hand}=ends(kit,side,powder,guide)
     return {side,thigh,calf,upper,forearm,link,foot,hand}
   })
-  return {kit,torso,head,pack,limbs,powder,racing:road}
+  const hidden=[torso,head,...limbs.flatMap(l=>[l.upper,l.thigh,l.calf,l.foot])]
+  const solids=[]
+  for(const item of hidden)item.traverse(mesh=>{if(mesh.isMesh)solids.push([mesh,mesh.material])})
+  let pov=false
+  function eyes(first){
+    if(first===pov)return
+    pov=first
+    for(const [mesh,material] of solids)mesh.material=first?shadowOnly:material
+  }
+  return {kit,torso,head,pack,limbs,powder,racing:road,eyes}
 }
 const up=V(0,1,0)
 function bone(mesh,a,b){
@@ -371,7 +388,8 @@ export class Cyclist {
     this.torso.rotation.set(tilt,.038*sin(crank)+.214*carve-.081*corner,.032*sin(crank)-lean*.13-.21*carve+.071*corner,'XZY')
     this.head.position.copy(hip).add(V(0,powder?.692:.675,-.085).applyQuaternion(this.torso.quaternion))
     this.head.rotation.set(-.125-.083*tuck,lean*.43+.22*carve-.11*corner,.064*sin(crank)-lean*.22-.235*carve)
-    this.torso.visible=this.head.visible=!first
+    this.eyes(first)
+    this.grounded=!powder&&w<.028&&a<.024&&flying<.038
     for(const {side,thigh,calf,upper,forearm,link,foot,hand} of this.limbs){
       const t=crank+(side>0?PI:0)
       link.rotation.x=-t
@@ -399,7 +417,6 @@ export class Cyclist {
       const sleeve=first?V(side*(r.alpine?.428:powder?.648:.564)+.031*lean,
         (r.alpine?.877:.96)+.008*sin(crank+side),.083):elbow
       bone(forearm,sleeve,wrist)
-      upper.visible=thigh.visible=calf.visible=foot.visible=!first
     }
     return root
   }

@@ -28,10 +28,10 @@ export class Engine{
     this.ren.shadowMap.type=T.PCFShadowMap
     this.ren.info.autoReset=false
     this.sun.castShadow=true
-    Object.assign(this.sun.shadow.camera,{left:-46,right:46,top:46,bottom:-46,near:2,far:290})
+    Object.assign(this.sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:2,far:290})
     this.sun.shadow.camera.updateProjectionMatrix()
-    this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.bias=-.000075;this.sun.shadow.normalBias=.036
-    this.sun.shadow.radius=1.35
+    this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.bias=-.000044;this.sun.shadow.normalBias=.019
+    this.sun.shadow.radius=.926
     const [art]=await Promise.all([loadArt(),prepareOcean()])
     this.optics=new Optics(this.ren,this.cam,this.scene,this.light,art.air)
     this.art=art
@@ -41,6 +41,7 @@ export class Engine{
     this.scene.add(this.fantasy,this.peak,this.ridge,this.powderGroup)
     this.world=new World(this.fantasy,this.light,art)
     this.hero=new Cyclist(this.scene);this.friend=new Cyclist(this.scene,true)
+    this.optics.hero=this.hero;this.optics.friend=this.friend
     this.effects=new Effects(this.fantasy)
     this.level=2;this.pov=0;this.reduced=false
     this.resize();this.clock=0
@@ -78,6 +79,7 @@ export class Engine{
     const {cam,world}=this,{s,route,lane,r}=ride,base=floor(s/72)*72
     updateWeather(this.light,ride.skyMode,r,dt)
     this.optics.transition=menu?0:ride.fade||0
+    this.optics.view=menu?-1:this.pov
     this.optics.motion=this.pov===2&&!menu?.51:1
     this.fantasy.visible=!ride.mountain;this.peak.visible=ride.alpine;this.ridge.visible=ride.extreme&&!ride.powder
     this.powderGroup.visible=ride.powder
@@ -150,7 +152,7 @@ export class Engine{
     this.effects.update(ride,base,this.clock,menu,this.ren.domElement.height,this.hero)
     world.update(s,route,cam,this.clock,ride)
     environment(this.light,this.sun,this.sky,this.scene,cam,r,this.clock,base)
-    this.optics.render(ride.speed,boost,!this.reduced)
+    this.optics.render(ride.speed,boost,!this.reduced,-base)
   }
   downhill(ride,dt,menu){
     const {r,lane,route,s,guide,speed}=ride,{cam}=this

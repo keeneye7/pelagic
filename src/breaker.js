@@ -305,6 +305,23 @@ void main(){
   vec3 whitewater=mix(vec3(.227,.477,.617),vec3(1.53,1.56,1.54),
     clamp(.43*white+.63*fine+.28*beads,0.,1.));
   whitewater*=mix(vec3(1.058,1.074,1.061),vec3(.643,.765,.863),shade*.72+hollow*interior*.179);
+  // Low sun penetrates a thin rim, while the face reflects a muted sky.
+  // Preserve the green-blue transmission under the curling overhang.
+  float lowSun=gold*(1.-.52*air);
+  if(lowSun+marine>.001){
+    float flank=clamp(.56*height+.24*fillet+.35*crestRun-.13,0.,1.);
+    float lit=smoothstep(-.54,.81,dot(normalize(normalOf),sun))*(1.-.72*shade);
+    float rimLight=.14+.86*lit;
+    vec3 rose=vec3(1.61,.551,.235);
+    vec3 inky=face*vec3(.644,.427,.592);
+    inky+=rose*(.009+.106*flank*flank)*rimLight*(.28+.9*streamers);
+    inky+=above*(.073+.16*fresnel)*(.61+.39*lit);
+    face=mix(face,inky,lowSun);
+    vec3 steel=face*vec3(.676,.616,.692)+vec3(.021,.041,.074)*(.15+.63*fresnel);
+    face=mix(face,steel,marine*.72);
+    whitewater*=mix(vec3(1.),mix(vec3(.541,.383,.472),vec3(1.431,.712,.364),rimLight),lowSun);
+    whitewater*=1.-.27*marine;
+  }
   vec3 color=mix(face,whitewater,clamp(foam,0.,1.));
   color*=1.-min(.867,1.04*shadow)*(1.-.56*swash);
   color=mix(color,horizon,1.-exp(-dist*.00165*(1.+.76*smoothstep(23.,142.,dist))));
@@ -375,6 +392,7 @@ void main(){
 }`
 const sprayF=`
 uniform sampler2D waterMap;
+uniform float gold,marine;
 varying vec4 data;
 varying vec2 offset;
 void main(){
@@ -388,7 +406,9 @@ void main(){
     alpha=data.x*falloff*falloff*smoothstep(.17,.721,.66*foam+.34*strand);
   }
   if(alpha<.006)discard;
-  gl_FragColor=vec4(mix(vec3(.63,.92,1.11),vec3(2.26,2.33,2.39),.63*data.z+.36*foam),alpha);
+  vec3 scatter=mix(vec3(.63,.92,1.11),vec3(2.26,2.33,2.39),.63*data.z+.36*foam);
+  scatter*=mix(vec3(1.),vec3(1.17,.62,.37),gold)*(1.-.32*marine);
+  gl_FragColor=vec4(scatter,alpha);
 }`
 // The nearest 65 m get twice the longitudinal samples. Further rows
 // step down at powers of two on the same world grid. Retain the far

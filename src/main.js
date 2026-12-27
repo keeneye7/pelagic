@@ -153,7 +153,10 @@ function notify(text,dur=1.5){
 function pause(reason=''){
   if(screen!=='ride')return
   aud.stop();screen='paused';sourceError=reason;resetInput()
-  if(hardware)trainer.control?.stop()
+  if(hardware){
+    if(reason==='stale'&&!trainer.read().valid)trainer.control?.disable()
+    else trainer.control?.stop()
+  }
   show('pause')
 }
 function resume(){
@@ -287,6 +290,7 @@ function show(next){
   }else if(panel==='help'){
     heading=t.help
     html='<p>'+(mode===10?t.tourHelp:ride.mountain?t.descent:t.tips)+'</p><p>'+(ride.powder?t.snowHelp:ride.mountain?t.descendHelp:t.auto)+'</p>'+
+      '<p>'+t.sceneTap+(!hardware?' '+t.powerTap:'')+'</p>'+
       topRow(ride.powder?t.skyChange:ride.mountain?t.weather:t.lightMode,'','<kbd>V</kbd>')+
       t.keys.map((v,i)=>i===4&&mode!==0&&mode!==10&&!ride.mountain?'':topRow(i===2&&ride.mountain?t.brake:v,'',`<kbd>${['↑ / ↓','← / →','Space','C','N','H','Esc'][i]}</kbd>`)).join('')+(!hardware?topRow(t.coastKey,'','<kbd>0</kbd>'):'')+large('close',t.back,'right','primary')+`<a class="data-link" href="${asset('credits.html')}" target="_blank" rel="noopener">${t.credits} ↗</a>`
   }else if(panel==='device'){
@@ -388,6 +392,16 @@ function fullscreen(){
   const f=document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.()
   f?.catch(()=>{})
 }
+function toggleHUD(){
+  if(screen!=='ride'||panel)return
+  hidden=!hidden
+  byId('hud').classList.toggle('hidden',hidden)
+}
+function coast(){
+  if(hardware||screen!=='ride'||panel)return
+  if(demo){lastPedal=demo;demo=0}else demo=lastPedal||156
+  readings()
+}
 function action(id){
   if(id.startsWith('route')&&id!=='routes'){setMode(Number(id.slice(5)));return}
   switch(id){
@@ -406,6 +420,7 @@ function action(id){
     case 'home':home();break
     case 'close':closePanel();break
     case 'camera':changeView();break
+    case 'coast':coast();break
     case 'skip':skip();break
     case 'jump':ride.jump();break
     case 'season':season();break
@@ -425,7 +440,7 @@ document.addEventListener('click',e=>{
     else if(!e.detail)adjust(id==='up'?15:id==='down'?-15:0)
     if(button.isConnected&&e.detail)button.blur()
   }else if(e.target.classList.contains('veil'))closePanel()
-  else if(screen==='ride'&&hidden){hidden=false;byId('hud').classList.remove('hidden')}
+  else if(e.target===canvas&&!pointers.size)toggleHUD()
 })
 style.addEventListener('change',e=>{
   const el=e.target,key=el.dataset.option
@@ -493,13 +508,13 @@ addEventListener('keydown',e=>{
   if(code==='ArrowLeft'||code==='KeyA')pressed.add('left')
   if(code==='ArrowRight'||code==='KeyD')pressed.add('right')
   if(code==='Space'){if(ride.mountain)pressed.add('brake');else ride.jump()}
-  if(code==='Digit0'&&!hardware){if(demo){lastPedal=demo;demo=0}else demo=lastPedal||156}
+  if(code==='Digit0'||code==='Numpad0')coast()
   if(code==='KeyV')season()
   if(code==='KeyC')changeView()
   if(code==='KeyN')skip()
   if(code==='KeyM')action('sound')
   if(code==='KeyP')pause()
-  if(code==='KeyH'){hidden=!hidden;byId('hud').classList.toggle('hidden',hidden)}
+  if(code==='KeyH')toggleHUD()
 })
 addEventListener('keyup',e=>{
   if(e.code==='Space')pressed.delete('brake')
@@ -521,7 +536,7 @@ addEventListener('resize',()=>{
 function playing(dt){
   if(hardware&&!trainer.connected){pause('disconnected');return}
   const input=hardware?trainer.read():{watts:demo,cadence:null}
-  if(input.lost||hardware&&!input.valid&&trainer.control?.engaged){pause('stale');return}
+  if(hardware&&!input.valid){pause('stale');return}
   if(hardware)trainer.control?.update(ride)
   uiTime+=dt
   ride.step(dt,{...input,brake:pressed.has('brake'),steer:Number(pressed.has('right'))-Number(pressed.has('left'))})
@@ -583,7 +598,7 @@ async function start(){
   ready=true;home()
   if(shaderError)throw Error(shaderError)
   if(import.meta.env.DEV){
-    window.lab={g,fixed:false,get ride(){return ride},trainer,get screen(){return screen},get shaderError(){return shaderError},
+    window.lab={g,RideSound,fixed:false,get ride(){return ride},trainer,get screen(){return screen},get shaderError(){return shaderError},
       view:(s)=>{ride.seek(s);g.render(ride,0,!!window.menu);return g.ren.info.render}}
   }
   requestAnimationFrame(frame)

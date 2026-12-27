@@ -89,10 +89,11 @@ export class RideSound {
       this.events.add(type)
     }
   }
-  update(ride,worldTime=ride.time){
+  update(ride,worldTime=ride.time,schedule=0){
     const c=this.ctx
     if(!c||!this.enabled||this.paused||!this.fx||(this.owned&&c.state!=='running'))return
-    const t=c.currentTime,dt=t-this.last,f=this.fx,events=this.events
+    // The optional offline recorder can schedule ahead of the audio thread.
+    const t=this.owned?c.currentTime:max(c.currentTime,number(schedule)),dt=t-this.last,f=this.fx,events=this.events
     const v=clamp(number(ride.speed),0,44)
     if(v<.051){
       f.quiet(t);events.clear();this.last=-1;return

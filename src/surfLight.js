@@ -31,6 +31,10 @@ vec3 surfWater(vec2 st,vec3 V,float dist,vec3 facing,float heightY){
   float relief=.7+.34*dot(N,sun);
   vec3 base=mix(deep,shallow,aqua*(1.-smoothstep(150.,1100.,dist)))*relief;
   base*=1.-evening*.33;
+  if(gold+marine>.001){
+    base*=mix(vec3(1.),vec3(.716,.437,.585),gold*(1.-.49*air));
+    base*=mix(vec3(1.),vec3(.741,.619,.712),marine*(1.-.58*air));
+  }
   vec3 sea=mix(base,R*vec3(.42,.62,.9),.025+(.44+.228*distant)*grazing);
 
   sea+=lightTint*(2.1*cap+6.4*glimmer)*(1.-.67*distant);

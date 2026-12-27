@@ -170,6 +170,6 @@ export class FreerideWorld {
     const sample={...shifted(r,origin),snow:this.season.value}
     environment(light,engine.sun,engine.sky,scene,cam,sample,time,0,this.season.value)
     light.drift.value.x+=origin.x;light.drift.value.y+=origin.z
-    engine.optics.render(speed,0,!engine.reduced)
+    engine.optics.render(speed,0,!engine.reduced,origin)
   }
 }
