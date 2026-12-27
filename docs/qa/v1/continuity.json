@@ -1,0 +1,14 @@
+{
+  "origins": {
+    "checked": 118,
+    "upperMax": 0.4351,
+    "wholeMax": 0.3098,
+    "warnings": []
+  },
+  "session": {
+    "laps": 3,
+    "growth": 0.1,
+    "warnings": []
+  },
+  "passed": true
+}

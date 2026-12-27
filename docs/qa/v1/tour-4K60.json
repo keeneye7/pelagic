@@ -1,0 +1,94 @@
+{
+  "file": "Pelagic-1.0-4K60.mp4",
+  "stream": {
+    "width": 3840,
+    "height": 2160,
+    "r_frame_rate": "60/1",
+    "avg_frame_rate": "60/1",
+    "duration": "120.000000",
+    "nb_frames": "7200"
+  },
+  "decoded_frames": 7200,
+  "roi": [
+    0,
+    0,
+    1,
+    1
+  ],
+  "time_basis": "frame / average FPS, approximate for VFR",
+  "median_delta": 6.44553,
+  "p95_delta": 15.10851,
+  "still_threshold": 0.18,
+  "longest_still_runs": [],
+  "largest_changes": [
+    {
+      "frame": 6570,
+      "seconds": 109.5,
+      "delta": 86.5893
+    },
+    {
+      "frame": 2370,
+      "seconds": 39.5,
+      "delta": 85.25846
+    },
+    {
+      "frame": 2820,
+      "seconds": 47.0,
+      "delta": 83.3482
+    },
+    {
+      "frame": 6210,
+      "seconds": 103.5,
+      "delta": 71.39095
+    },
+    {
+      "frame": 6840,
+      "seconds": 114.0,
+      "delta": 69.49566
+    },
+    {
+      "frame": 2550,
+      "seconds": 42.5,
+      "delta": 68.57227
+    },
+    {
+      "frame": 2160,
+      "seconds": 36.0,
+      "delta": 63.47407
+    },
+    {
+      "frame": 3720,
+      "seconds": 62.0,
+      "delta": 62.23448
+    }
+  ],
+  "nearly_black": [],
+  "nearly_white": [],
+  "start_frame": 0,
+  "end_frame_exclusive": 7200,
+  "sheet_frames": [
+    0,
+    654,
+    1309,
+    1963,
+    2618,
+    3272,
+    3927,
+    4581,
+    5236,
+    5890,
+    6545,
+    7199
+  ],
+  "focus_frames": [
+    6566,
+    6567,
+    6568,
+    6569,
+    6570,
+    6571,
+    6572,
+    6573,
+    6574
+  ]
+}

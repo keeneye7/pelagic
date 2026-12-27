@@ -6,6 +6,10 @@
 
 ![파도를 타는 자전거, 구름 사이의 글라이더, 한여름 고갯길과 베르비에 설산에서 캡처한 네 게임 화면](docs/preview.jpg)
 
+[2분 주행 영상](https://keeneye7.github.io/?lang=ko#film) · [4K60](https://github.com/keeneye7/pelagic/releases/download/v1.0.0/Pelagic-1.0-4K60.mp4) · [1080p60](https://github.com/keeneye7/pelagic/releases/download/v1.0.0/Pelagic-1.0-1080p60.mp4) · [Astra Games](https://astra-games.ycombinator.com/g/pelagic-25a)
+
+실제 게임 엔진으로 렌더링한 19개 장면에 게임의 주행음을 담았습니다. [헤어핀](https://keeneye7.github.io/?lang=ko#film-3), [파도 안쪽](https://keeneye7.github.io/?lang=ko#film-15), [구름 사이](https://keeneye7.github.io/?lang=ko#film-17)에서 바로 볼 수도 있습니다. 영상은 한 프레임씩 계산해 녹화했고, 실시간 주행의 화면 속도는 기기에 따라 다릅니다.
+
 [한국어로 시작하기](PLAY.ko.md) · [English guide](PLAY.md) · [X와 영상 연구](docs/RESEARCH.md) · [오픈소스 대안](docs/ALTERNATIVES.md) · [재사용 스킬](skills/README.ko.md) · [기술 검증](docs/VERIFY.md) · [영상 제작 노트 만들기](docs/VERIFY-0.9.ko.md#오프라인-영상-제작-노트)
 
 Pelagic은 WebGL 2에서 실시간으로 그리는 1인용 실내 사이클링 게임입니다. 영상을 재생하지 않습니다. 입력, 120Hz 물리 계산, 동료 라이더의 페이스 학습, 오디오 합성, 기록 저장이 모두 기기에서 이루어집니다. 계정이나 구독은 필요 없습니다.

@@ -21,7 +21,7 @@ npm run verify
 npm run portable -- "$stage/Pelagic.html"
 git archive --prefix=Pelagic/ --format=zip -o "$stage/Pelagic-source.zip" HEAD
 git archive --prefix=Pelagic-skill-pack/ --format=zip -o "$stage/Pelagic-skills.zip" HEAD \
-  skills LICENSE docs/RESEARCH.md docs/sources.csv docs/qa
+  skills LICENSE docs/RESEARCH.md docs/RESEARCH.en.md docs/sources.csv docs/qa
 mkdir -p "$game/tools"
 cp -R dist "$game/"
 cp tools/serve.js "$game/tools/"

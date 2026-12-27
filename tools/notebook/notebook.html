@@ -166,7 +166,7 @@ footer b{color:var(--paper)}
 </head>
 <body>
 <header class="flex">
-  <div class="flex"><a id="word" href="#top"><i id="mark"></i>PELAGIC</a><h1>제작 노트</h1></div>
+  <div class="flex"><a id="word" href="#top"><i id="mark"></i>PELAGIC</a><h1>1.0 제작 노트</h1></div>
   <nav class="flex" aria-label="바로가기">
     <a href="#reuse">스킬 사용법<small>05</small></a>
     <a id="allNotes" href="#sources">출처와 실험<small id="num"></small></a>
@@ -189,7 +189,7 @@ footer b{color:var(--paper)}
       <h3>확인한 범위</h3><p id="evidence"></p>
       <div id="storyLinks">
         <a id="sourceLink" href="#sources"></a>
-        <a id="game" target="_blank" rel="noreferrer noopener" title="이 컴퓨터에서 Pelagic 서버가 실행 중이면 해당 코스가 열립니다">로컬 코스 열기<span class="arrow">↗</span></a>
+        <a id="game" target="_blank" rel="noreferrer noopener" title="Pelagic 공개 게임에서 해당 코스가 열립니다">온라인 코스 열기<span class="arrow">↗</span></a>
       </div>
     </div>
   </section>
@@ -223,9 +223,9 @@ footer b{color:var(--paper)}
   <noscript>동영상과 조사 기록은 JavaScript를 켜고 이 파일을 Chrome에서 열면 보실 수 있습니다.</noscript>
 </main>
 <footer>
-  <div><b>Pelagic 0.9.0</b> · 2026.12.27 · 게임에서 직접 녹화한 무음 발췌본 960 × 540 · 30fps<br>
-  로컬 코스는 Pelagic 서버가 127.0.0.1의 4865 포트에서 실행 중일 때 열립니다. 영상과 시작 위치는 다를 수 있습니다.</div>
-  <div>© 2026 Pelagic contributors · Derived from © swisstopo<br>Three.js · Poly Haven CC0 · 실제 지역에 가상 코스와 사물을 더했습니다.</div>
+  <div><b>Pelagic 1.0.0</b> · 2026.12.27 · 게임에서 직접 녹화한 무음 발췌본 960 × 540 · 30fps<br>
+  코스는 온라인 게임으로 열립니다. 영상과 시작 위치는 다를 수 있습니다. <a href="https://keeneye7.github.io/?lang=ko" target="_blank" rel="noopener noreferrer">0.9 → 1.0 비교하기 ↗</a></div>
+  <div>© 2026 Pelagic contributors · Derived from © swisstopo · USGS 3DEP<br>Contains modified Copernicus Sentinel data 2021, 2023, 2025.<br>Three.js · Poly Haven CC0 · 실제 지역에 가상 코스와 사물을 더했습니다.</div>
 </footer>
 <script type="application/json" id="manifest">%%DATA%%</script>
 <script>
@@ -322,7 +322,7 @@ function choose(s,index){
   by('heading').textContent=s.title
   by('place').textContent=fmt(index+1)+'  /  '+s.place
   for(const id of ['lead','how','evidence'])by(id).textContent=s[id]
-  by('game').href='http://127.0.0.1:4865/?route='+encodeURIComponent(s.route)
+  by('game').href='https://keeneye7.github.io/pelagic/?lang=ko&route='+encodeURIComponent(s.route)
   by('sourceLink').textContent=s.nav+' 출처 '+s.sources.length+'건 ↓'
   by('cues').replaceChildren()
   for(const [start,label] of s.cues){

@@ -1,6 +1,6 @@
 # Pelagic production workflows
 
-[한국어](README.ko.md) · [Research log](../docs/RESEARCH.md) · [Game](https://keeneye7.github.io/pelagic/)
+[한국어](README.ko.md) · [Research log](../docs/RESEARCH.en.md) · [Game](https://keeneye7.github.io/pelagic/)
 
 These five reusable Codex skills came out of building and testing Pelagic. Start with `$ride-studio` and a reference or use the smaller tools individually. A sample request for an agent follows.
 

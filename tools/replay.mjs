@@ -20,7 +20,7 @@ if(args.help){
   process.exit()
 }
 const fps=Number(args.fps),width=Number(args.width),height=width*9/16,port=Number(args.port)
-if(![24,30,60].includes(fps)||!Number.isInteger(width/32)||width<640||width>2560||!Number.isInteger(port)||port<1||port>65535)throw Error('Use 24/30/60 fps and 640..2560 pixels in steps of 32')
+if(![24,30,60].includes(fps)||!Number.isInteger(width/32)||width<640||width>3840||!Number.isInteger(port)||port<1||port>65535)throw Error('Use 24/30/60 fps and 640..3840 pixels in steps of 32')
 const base='http://127.0.0.1:'+port+'/'
 const destination=resolve(args.out)
 const cli=process.env.NABITAB_BIN||resolve(homedir(),'.nabitab','nabitab')

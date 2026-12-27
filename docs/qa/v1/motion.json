@@ -1,0 +1,883 @@
+{
+  "width": 1920,
+  "level": 3,
+  "frames": 180,
+  "report": [
+    {
+      "route": "bernard",
+      "start": 614,
+      "pov": 1,
+      "calls": {
+        "max": 526,
+        "median": 522,
+        "n": 180,
+        "p95": 526,
+        "p99": 526
+      },
+      "cpuMs": {
+        "max": 2.5,
+        "median": 1.7,
+        "n": 180,
+        "p95": 2.1,
+        "p99": 2.2
+      },
+      "delays": [],
+      "disjoint": false,
+      "frames": 180,
+      "gpuMs": {
+        "max": 17.289,
+        "median": 4.334,
+        "n": 180,
+        "p95": 7.241,
+        "p99": 9.28
+      },
+      "hidden": 0,
+      "level": 3,
+      "over25": 0,
+      "over50": 0,
+      "rafMs": {
+        "max": 9.3,
+        "median": 8.3,
+        "n": 179,
+        "p95": 8.9,
+        "p99": 9.2
+      },
+      "spikes": [],
+      "stations": [
+        614,
+        680.47
+      ],
+      "triangles": {
+        "max": 2310534,
+        "median": 2289496,
+        "n": 180,
+        "p95": 2310390,
+        "p99": 2310390
+      },
+      "viewport": [
+        1920,
+        1080
+      ],
+      "visible": true
+    },
+    {
+      "route": "bernard",
+      "start": 6692,
+      "pov": 1,
+      "calls": {
+        "max": 439,
+        "median": 422,
+        "n": 180,
+        "p95": 435,
+        "p99": 438
+      },
+      "cpuMs": {
+        "max": 7.2,
+        "median": 1.6,
+        "n": 180,
+        "p95": 1.9,
+        "p99": 2.2
+      },
+      "delays": [],
+      "disjoint": false,
+      "frames": 180,
+      "gpuMs": {
+        "max": 8.243,
+        "median": 3.219,
+        "n": 180,
+        "p95": 5.123,
+        "p99": 6.022
+      },
+      "hidden": 0,
+      "level": 3,
+      "over25": 0,
+      "over50": 0,
+      "rafMs": {
+        "max": 9.2,
+        "median": 8.3,
+        "n": 179,
+        "p95": 9.1,
+        "p99": 9.1
+      },
+      "spikes": [],
+      "stations": [
+        6692,
+        6750.4
+      ],
+      "triangles": {
+        "max": 1626276,
+        "median": 1575975,
+        "n": 180,
+        "p95": 1615172,
+        "p99": 1626276
+      },
+      "viewport": [
+        1920,
+        1080
+      ],
+      "visible": true
+    },
+    {
+      "route": "winter",
+      "start": 3927,
+      "pov": 1,
+      "calls": {
+        "max": 395,
+        "median": 328,
+        "n": 180,
+        "p95": 362,
+        "p99": 384
+      },
+      "cpuMs": {
+        "max": 1.9,
+        "median": 1.3,
+        "n": 180,
+        "p95": 1.6,
+        "p99": 1.7
+      },
+      "delays": [],
+      "disjoint": false,
+      "frames": 180,
+      "gpuMs": {
+        "max": 4.337,
+        "median": 2.294,
+        "n": 180,
+        "p95": 3.577,
+        "p99": 4.155
+      },
+      "hidden": 0,
+      "level": 3,
+      "over25": 0,
+      "over50": 0,
+      "rafMs": {
+        "max": 9.4,
+        "median": 8.3,
+        "n": 179,
+        "p95": 9.3,
+        "p99": 9.4
+      },
+      "spikes": [],
+      "stations": [
+        3927,
+        3960.61
+      ],
+      "triangles": {
+        "max": 2029266,
+        "median": 1337036,
+        "n": 180,
+        "p95": 1575616,
+        "p99": 1964282
+      },
+      "viewport": [
+        1920,
+        1080
+      ],
+      "visible": true
+    },
+    {
+      "route": "snowpark",
+      "start": 1662,
+      "pov": 0,
+      "calls": {
+        "max": 290,
+        "median": 257,
+        "n": 180,
+        "p95": 260,
+        "p99": 261
+      },
+      "cpuMs": {
+        "max": 4.1,
+        "median": 1,
+        "n": 180,
+        "p95": 1.1,
+        "p99": 1.2
+      },
+      "delays": [],
+      "disjoint": false,
+      "frames": 180,
+      "gpuMs": {
+        "max": 4.822,
+        "median": 2.568,
+        "n": 180,
+        "p95": 3.848,
+        "p99": 4.737
+      },
+      "hidden": 0,
+      "level": 3,
+      "over25": 0,
+      "over50": 0,
+      "rafMs": {
+        "max": 9.4,
+        "median": 8.3,
+        "n": 179,
+        "p95": 8.9,
+        "p99": 9.2
+      },
+      "spikes": [],
+      "stations": [
+        1662,
+        1727.79
+      ],
+      "triangles": {
+        "max": 1274562,
+        "median": 1041470,
+        "n": 180,
+        "p95": 1048400,
+        "p99": 1049624
+      },
+      "viewport": [
+        1920,
+        1080
+      ],
+      "visible": true
+    },
+    {
+      "route": "powder",
+      "start": 7178,
+      "pov": 1,
+      "calls": {
+        "max": 395,
+        "median": 391,
+        "n": 180,
+        "p95": 395,
+        "p99": 395
+      },
+      "cpuMs": {
+        "max": 2,
+        "median": 1.3,
+        "n": 180,
+        "p95": 1.6,
+        "p99": 1.8
+      },
+      "delays": [],
+      "disjoint": false,
+      "frames": 180,
+      "gpuMs": {
+        "max": 8.251,
+        "median": 4.11,
+        "n": 180,
+        "p95": 5.352,
+        "p99": 7.35
+      },
+      "hidden": 0,
+      "level": 3,
+      "over25": 0,
+      "over50": 0,
+      "rafMs": {
+        "max": 9.3,
+        "median": 8.3,
+        "n": 179,
+        "p95": 8.7,
+        "p99": 9.1
+      },
+      "spikes": [],
+      "stations": [
+        7178,
+        7248.86
+      ],
+      "triangles": {
+        "max": 1410370,
+        "median": 1375660,
+        "n": 180,
+        "p95": 1408834,
+        "p99": 1410370
+      },
+      "viewport": [
+        1920,
+        1080
+      ],
+      "visible": true
+    },
+    {
+      "route": "freeride",
+      "start": 448,
+      "pov": 0,
+      "calls": {
+        "max": 279,
+        "median": 275,
+        "n": 180,
+        "p95": 278,
+        "p99": 279
+      },
+      "cpuMs": {
+        "max": 1.4,
+        "median": 1,
+        "n": 180,
+        "p95": 1.2,
+        "p99": 1.3
+      },
+      "delays": [],
+      "disjoint": false,
+      "frames": 180,
+      "gpuMs": {
+        "max": 4.403,
+        "median": 2.463,
+        "n": 180,
+        "p95": 3.548,
+        "p99": 4.189
+      },
+      "hidden": 0,
+      "level": 3,
+      "over25": 0,
+      "over50": 0,
+      "rafMs": {
+        "max": 9.3,
+        "median": 8.3,
+        "n": 179,
+        "p95": 8.4,
+        "p99": 8.8
+      },
+      "spikes": [],
+      "stations": [
+        448,
+        518.93
+      ],
+      "triangles": {
+        "max": 1128808,
+        "median": 1094164,
+        "n": 180,
+        "p95": 1127860,
+        "p99": 1128808
+      },
+      "viewport": [
+        1920,
+        1080
+      ],
+      "visible": true
+    },
+    {
+      "route": "voyage",
+      "start": 124,
+      "pov": 0,
+      "calls": {
+        "max": 414,
+        "median": 398,
+        "n": 180,
+        "p95": 412,
+        "p99": 414
+      },
+      "cpuMs": {
+        "max": 9.3,
+        "median": 1.2,
+        "n": 180,
+        "p95": 1.4,
+        "p99": 1.5
+      },
+      "delays": [],
+      "disjoint": false,
+      "frames": 180,
+      "gpuMs": {
+        "max": 7.172,
+        "median": 4.527,
+        "n": 180,
+        "p95": 5.854,
+        "p99": 6.538
+      },
+      "hidden": 0,
+      "level": 3,
+      "over25": 0,
+      "over50": 0,
+      "rafMs": {
+        "max": 9.2,
+        "median": 8.3,
+        "n": 179,
+        "p95": 8.7,
+        "p99": 9.1
+      },
+      "spikes": [],
+      "stations": [
+        124,
+        177.09
+      ],
+      "triangles": {
+        "max": 2020031,
+        "median": 1868471,
+        "n": 180,
+        "p95": 2012475,
+        "p99": 2020031
+      },
+      "viewport": [
+        1920,
+        1080
+      ],
+      "visible": true
+    },
+    {
+      "route": "voyage",
+      "start": 695,
+      "pov": 1,
+      "calls": {
+        "max": 421,
+        "median": 402,
+        "n": 180,
+        "p95": 420,
+        "p99": 420
+      },
+      "cpuMs": {
+        "max": 8.1,
+        "median": 1,
+        "n": 180,
+        "p95": 1.2,
+        "p99": 1.7
+      },
+      "delays": [],
+      "disjoint": false,
+      "frames": 180,
+      "gpuMs": {
+        "max": 7.994,
+        "median": 4.274,
+        "n": 180,
+        "p95": 7.022,
+        "p99": 7.584
+      },
+      "hidden": 0,
+      "level": 3,
+      "over25": 0,
+      "over50": 0,
+      "rafMs": {
+        "max": 9.3,
+        "median": 8.3,
+        "n": 179,
+        "p95": 8.9,
+        "p99": 9.3
+      },
+      "spikes": [],
+      "stations": [
+        695,
+        751.35
+      ],
+      "triangles": {
+        "max": 2758077,
+        "median": 2116290,
+        "n": 180,
+        "p95": 2756669,
+        "p99": 2757933
+      },
+      "viewport": [
+        1920,
+        1080
+      ],
+      "visible": true
+    },
+    {
+      "route": "voyage",
+      "start": 1983,
+      "pov": 0,
+      "calls": {
+        "max": 455,
+        "median": 449,
+        "n": 180,
+        "p95": 453,
+        "p99": 454
+      },
+      "cpuMs": {
+        "max": 7.3,
+        "median": 1.2,
+        "n": 180,
+        "p95": 1.4,
+        "p99": 1.5
+      },
+      "delays": [],
+      "disjoint": false,
+      "frames": 180,
+      "gpuMs": {
+        "max": 9.459,
+        "median": 4.339,
+        "n": 180,
+        "p95": 6.428,
+        "p99": 8.054
+      },
+      "hidden": 0,
+      "level": 3,
+      "over25": 0,
+      "over50": 0,
+      "rafMs": {
+        "max": 9.3,
+        "median": 8.3,
+        "n": 179,
+        "p95": 9,
+        "p99": 9.2
+      },
+      "spikes": [],
+      "stations": [
+        1983,
+        2022.71
+      ],
+      "triangles": {
+        "max": 5304219,
+        "median": 5000577,
+        "n": 180,
+        "p95": 5304111,
+        "p99": 5304215
+      },
+      "viewport": [
+        1920,
+        1080
+      ],
+      "visible": true
+    },
+    {
+      "route": "voyage",
+      "start": 2733,
+      "pov": 1,
+      "calls": {
+        "max": 420,
+        "median": 415,
+        "n": 180,
+        "p95": 418,
+        "p99": 418
+      },
+      "cpuMs": {
+        "max": 1.6,
+        "median": 1.1,
+        "n": 180,
+        "p95": 1.3,
+        "p99": 1.4
+      },
+      "delays": [],
+      "disjoint": false,
+      "frames": 180,
+      "gpuMs": {
+        "max": 8.497,
+        "median": 3.075,
+        "n": 180,
+        "p95": 5.286,
+        "p99": 6.605
+      },
+      "hidden": 0,
+      "level": 3,
+      "over25": 0,
+      "over50": 0,
+      "rafMs": {
+        "max": 9.4,
+        "median": 8.3,
+        "n": 179,
+        "p95": 8.8,
+        "p99": 9.2
+      },
+      "spikes": [],
+      "stations": [
+        2733,
+        2777.68
+      ],
+      "triangles": {
+        "max": 2283837,
+        "median": 2273173,
+        "n": 180,
+        "p95": 2280243,
+        "p99": 2282791
+      },
+      "viewport": [
+        1920,
+        1080
+      ],
+      "visible": true
+    },
+    {
+      "route": "voyage",
+      "start": 10753,
+      "pov": 0,
+      "calls": {
+        "max": 170,
+        "median": 163,
+        "n": 180,
+        "p95": 170,
+        "p99": 170
+      },
+      "cpuMs": {
+        "max": 35.1,
+        "median": 1,
+        "n": 180,
+        "p95": 1.2,
+        "p99": 1.6
+      },
+      "delays": [
+        {
+          "frame": 101,
+          "interval": 41.6,
+          "priorCPU": 35.099999994039536,
+          "programs": 55,
+          "s": 10785.91
+        }
+      ],
+      "disjoint": false,
+      "frames": 180,
+      "gpuMs": {
+        "max": 16.146,
+        "median": 6.406,
+        "n": 180,
+        "p95": 12.741,
+        "p99": 15.822
+      },
+      "hidden": 0,
+      "level": 3,
+      "over25": 1,
+      "over50": 0,
+      "rafMs": {
+        "max": 41.6,
+        "median": 8.3,
+        "n": 179,
+        "p95": 16.7,
+        "p99": 17.3
+      },
+      "spikes": [
+        {
+          "frame": 100,
+          "ms": 35.1,
+          "programs": 55,
+          "s": 10785.68
+        },
+        {
+          "frame": 109,
+          "ms": 24.6,
+          "programs": 57,
+          "s": 10787.75
+        }
+      ],
+      "stations": [
+        10753,
+        10803.89
+      ],
+      "triangles": {
+        "max": 1446688,
+        "median": 1245593,
+        "n": 180,
+        "p95": 1434768,
+        "p99": 1446688
+      },
+      "viewport": [
+        1920,
+        1080
+      ],
+      "visible": true
+    },
+    {
+      "route": "surf",
+      "start": 810,
+      "pov": 2,
+      "calls": {
+        "max": 145,
+        "median": 144,
+        "n": 180,
+        "p95": 145,
+        "p99": 145
+      },
+      "cpuMs": {
+        "max": 2.2,
+        "median": 1,
+        "n": 180,
+        "p95": 1.1,
+        "p99": 1.2
+      },
+      "delays": [],
+      "disjoint": false,
+      "frames": 180,
+      "gpuMs": {
+        "max": 7.37,
+        "median": 4.572,
+        "n": 180,
+        "p95": 5.65,
+        "p99": 6.282
+      },
+      "hidden": 0,
+      "level": 3,
+      "over25": 0,
+      "over50": 0,
+      "rafMs": {
+        "max": 9.3,
+        "median": 8.3,
+        "n": 179,
+        "p95": 8.8,
+        "p99": 9.2
+      },
+      "spikes": [],
+      "stations": [
+        810,
+        867.11
+      ],
+      "triangles": {
+        "max": 926945,
+        "median": 926941,
+        "n": 180,
+        "p95": 926945,
+        "p99": 926945
+      },
+      "viewport": [
+        1920,
+        1080
+      ],
+      "visible": true
+    },
+    {
+      "route": "surf",
+      "start": 736,
+      "pov": 1,
+      "calls": {
+        "max": 145,
+        "median": 141,
+        "n": 180,
+        "p95": 144,
+        "p99": 145
+      },
+      "cpuMs": {
+        "max": 1.1,
+        "median": 0.8,
+        "n": 180,
+        "p95": 1,
+        "p99": 1.1
+      },
+      "delays": [],
+      "disjoint": false,
+      "frames": 180,
+      "gpuMs": {
+        "max": 11.892,
+        "median": 5.498,
+        "n": 180,
+        "p95": 8.117,
+        "p99": 9.168
+      },
+      "hidden": 0,
+      "level": 3,
+      "over25": 0,
+      "over50": 0,
+      "rafMs": {
+        "max": 16.7,
+        "median": 8.3,
+        "n": 179,
+        "p95": 8.7,
+        "p99": 16.6
+      },
+      "spikes": [],
+      "stations": [
+        736,
+        790.11
+      ],
+      "triangles": {
+        "max": 847772,
+        "median": 845692,
+        "n": 180,
+        "p95": 847664,
+        "p99": 847772
+      },
+      "viewport": [
+        1920,
+        1080
+      ],
+      "visible": true
+    },
+    {
+      "route": "sky",
+      "start": 19600,
+      "pov": 2,
+      "calls": {
+        "max": 145,
+        "median": 137,
+        "n": 180,
+        "p95": 145,
+        "p99": 145
+      },
+      "cpuMs": {
+        "max": 1.2,
+        "median": 0.6,
+        "n": 180,
+        "p95": 0.7,
+        "p99": 0.8
+      },
+      "delays": [],
+      "disjoint": false,
+      "frames": 180,
+      "gpuMs": {
+        "max": 7.463,
+        "median": 4.732,
+        "n": 180,
+        "p95": 6.234,
+        "p99": 6.482
+      },
+      "hidden": 0,
+      "level": 3,
+      "over25": 0,
+      "over50": 0,
+      "rafMs": {
+        "max": 9.2,
+        "median": 8.3,
+        "n": 179,
+        "p95": 8.5,
+        "p99": 8.8
+      },
+      "spikes": [],
+      "stations": [
+        19600,
+        19665.8
+      ],
+      "triangles": {
+        "max": 399232,
+        "median": 397760,
+        "n": 180,
+        "p95": 399132,
+        "p99": 399232
+      },
+      "viewport": [
+        1920,
+        1080
+      ],
+      "visible": true
+    },
+    {
+      "route": "sky",
+      "start": 17360,
+      "pov": 1,
+      "calls": {
+        "max": 229,
+        "median": 225,
+        "n": 180,
+        "p95": 228,
+        "p99": 229
+      },
+      "cpuMs": {
+        "max": 0.9,
+        "median": 0.7,
+        "n": 180,
+        "p95": 0.8,
+        "p99": 0.8
+      },
+      "delays": [],
+      "disjoint": false,
+      "frames": 180,
+      "gpuMs": {
+        "max": 7.614,
+        "median": 5.433,
+        "n": 180,
+        "p95": 6.626,
+        "p99": 7.18
+      },
+      "hidden": 0,
+      "level": 3,
+      "over25": 0,
+      "over50": 0,
+      "rafMs": {
+        "max": 9.3,
+        "median": 8.3,
+        "n": 179,
+        "p95": 8.8,
+        "p99": 9.2
+      },
+      "spikes": [],
+      "stations": [
+        17360,
+        17419.58
+      ],
+      "triangles": {
+        "max": 633670,
+        "median": 632154,
+        "n": 180,
+        "p95": 633562,
+        "p99": 633670
+      },
+      "viewport": [
+        1920,
+        1080
+      ],
+      "visible": true
+    }
+  ]
+}

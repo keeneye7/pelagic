@@ -8,6 +8,10 @@ Take a bike down a Swiss mountain pass, lean into a breaking wave and unfold a p
 
 Play for free in a WebGL 2 browser. A keyboard or the on-screen controls are enough. You can also connect a Bluetooth power meter or compatible smart trainer. The game draws each frame on your device. No account, video stream or remote AI service is required.
 
+[Watch the two-minute ride](https://keeneye7.github.io/#film) · [4K60](https://github.com/keeneye7/pelagic/releases/download/v1.0.0/Pelagic-1.0-4K60.mp4) · [1080p60](https://github.com/keeneye7/pelagic/releases/download/v1.0.0/Pelagic-1.0-1080p60.mp4) · [Astra Games](https://astra-games.ycombinator.com/g/pelagic-25a)
+
+The film uses the game engine, with 19 scenes and original ride sounds. Jump to the [hairpin](https://keeneye7.github.io/#film-3), the [inside of the wave](https://keeneye7.github.io/#film-15) or the [flight through the clouds](https://keeneye7.github.io/#film-17). The capture advances one frame at a time. Live frame rates depend on your device.
+
 ## Your first minute
 
 1. Choose **Try without a trainer**. Auto steer is on. Adjust the simulated 156 W with `↑` and `↓`. Press `0` to coast and again to pedal.
@@ -78,7 +82,7 @@ Press `R` to request release before quitting. Pausing or finishing also requests
 
 Run `npm run verify` for unit tests, a virtual trainer, route checks and a production build. Run `npm run portable` to generate `releases/Pelagic.html`. From a clean Git checkout with `zip` installed, `npm run release` assembles the four download files and checksums.
 
-[Verification](docs/VERIFY.md) · [Research log](docs/RESEARCH.md) · [Reference data](docs/sources.csv) · [Workflow guide](skills/README.md) · [Contributing](CONTRIBUTING.md)
+[Verification](docs/VERIFY.md) · [Research log](docs/RESEARCH.en.md) · [Reference data](docs/sources.csv) · [Workflow guide](skills/README.md) · [Contributing](CONTRIBUTING.md)
 
 ## Credits and licence
 
