@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {asset} from './assets.js'
 import {Breaker} from './breaker.js'
-import {skyGLSL} from './atmosphere.js'
+import {skyGLSL,cloudShadow} from './atmosphere.js'
 import {smooth} from './route.js'
 import {Seabed} from './seabed.js'
 import {seaLight} from './seaLight.js'
@@ -9,20 +9,29 @@ import {surfLight,waterOrigin,waterTime} from './surfLight.js'
 
 const ripples=`
 uniform vec4 waterClock;
-uniform float zTravel,coastal;
+uniform float zTravel;
+attribute float stepMetres;
 uniform vec3 waterPhase;
-vec3 swell(vec2 p){
-  vec3 o=vec3(0.);
+// Project only waves the stretched ocean grid can resolve. Analytic
+// derivatives keep their normals synchronised as the grid recentres.
+vec3 swell(vec2 p,out vec3 normal){
+  vec3 o=vec3(0.),tx=vec3(1.,0.,0.),tz=vec3(0.,0.,1.);
   for(int i=0;i<5;i++){
     float f=float(i);
     float a=f*1.73-.6;
     vec2 d=vec2(cos(a),sin(a));
     float k=.29*pow(1.79,f), w=sqrt(9.8*k);
     // Anchor wave angle to whole milliradians per metre and per second.
-    float phase=k*p.x*d.x+.001*dot(round(vec2(k*d.y,w)*1000.),vec2(p.y,waterClock.x));
-    float amp=.175*pow(.57,f);
-    o+=amp*vec3(cos(phase)*d.x*.56,sin(phase),cos(phase)*d.y*.56);
+    vec2 wave=vec2(k*d.x,.001*round(1000.*k*d.y));
+    float phase=dot(p,wave)+.001*round(w*1000.)*waterClock.x;
+    float amp=.175*pow(.57,f)*(1.-smoothstep(.69,2.08,k*stepMetres));
+    float c=cos(phase),s=sin(phase);
+    o+=amp*vec3(c*d.x*.56,s,c*d.y*.56);
+    vec3 slope=amp*vec3(-s*d.x*.56,c,-s*d.y*.56);
+    tx+=slope*wave.x;
+    tz+=slope*wave.y;
   }
+  normal=normalize(cross(tz,tx));
   return o;
 }
 `
@@ -30,8 +39,6 @@ const seaFrag=skyGLSL+`
 varying vec3 at;
 varying vec3 mapped;
 uniform vec3 horizon;
-uniform float tube;
-varying vec3 detail;
 varying vec3 oceanNormal;
 uniform sampler2D waterMap;
 ${surfLight}
@@ -40,69 +47,70 @@ void main(){
   float d=length(cameraPosition-at);
   vec3 V=normalize(cameraPosition-at);
   vec3 water=vec3(0.);
-  if(coastal<1.)water=surfWater(mapped.xy,V,d,oceanNormal,at.y);
-  if(coastal>0.)water=mix(water,islandWater(mapped.xz,V,d),coastal);
+  // Keep the distant reef and its shore break in the water chapter too.
+  float chart=max(coastal,smoothstep(282.,537.,d));
+  if(chart<1.)water=surfWater(mapped.xy,V,d,oceanNormal,at.y);
+  if(chart>0.)water=mix(water,islandWater(mapped.xz,V,d),chart);
   gl_FragColor=vec4(water,1.);
 }`
 
 // Cached, tileable slopes generated offline by tools/spectrum.cpp.
-let map
-export async function prepareOcean(){
-  if(map)return map
-  const resp=await fetch(asset('art/swell.bin'))
-  if(!resp.ok)throw Error('Missing ocean texture')
+let map,polar
+async function waterTile(name){
+  const resp=await fetch(asset('art/'+name+'.bin'))
+  if(!resp.ok)throw Error('Missing ocean tile '+name)
   const data=new Uint8Array(await resp.arrayBuffer())
-  if(data.length!==1024*1024*4)throw Error('Invalid ocean texture')
-  map=new T.DataTexture(data,1024,1024,T.RGBAFormat)
-  map.wrapS=map.wrapT=T.RepeatWrapping;map.generateMipmaps=true
-  map.minFilter=T.LinearMipMapLinearFilter;map.magFilter=T.LinearFilter;map.needsUpdate=true
-  map.anisotropy=4
+  if(data.length!==1024*1024*4)throw Error('Invalid ocean tile '+name)
+  const tile=new T.DataTexture(data,1024,1024,T.RGBAFormat)
+  tile.wrapS=tile.wrapT=T.RepeatWrapping;tile.generateMipmaps=true
+  tile.minFilter=T.LinearMipmapLinearFilter;tile.magFilter=T.LinearFilter
+  tile.anisotropy=4;tile.needsUpdate=true
+  return tile
+}
+export async function prepareOcean(){
+  if(!map)[map,polar]=await Promise.all([waterTile('swell'),waterTile('polarSea')])
   return map
 }
 export class Ocean {
   constructor(scene,light) {
     this.phase=new T.Vector3()
     this.clock=new T.Vector4()
+    this.detail={value:1}
     const U={...light,waterPhase:{value:this.phase},waterClock:{value:this.clock},
-      waterMap:{value:map},horizon:{value:scene.fog.color},tube:{value:0}}
+      polarMap:{value:polar},seaDetail:this.detail,waterMap:{value:map},horizon:{value:scene.fog.color}}
     this.bed=new Seabed()
     this.coastal={value:0}
     const mat=new T.ShaderMaterial({uniforms:{...U,bed:{value:this.bed.texture},coastal:this.coastal},side:T.DoubleSide,
-      vertexShader:ripples+`varying vec3 at,mapped,detail,oceanNormal;
+      vertexShader:ripples+`varying vec3 at,mapped,oceanNormal;
         void main(){
           vec3 pos=(modelMatrix*vec4(position,1.)).xyz;
           vec2 uvw=pos.xz+vec2(0.,waterPhase.x);
-          vec3 m=swell(uvw);
           mapped=vec3(uvw.x,pos.z+waterPhase.y,pos.z+zTravel);
-          float stepSize=.18;
-          vec3 tx=vec3(stepSize,0,0)+swell(uvw+vec2(stepSize,0.))-m;
-          vec3 tz=vec3(0,0,stepSize)+swell(uvw+vec2(0.,stepSize))-m;
-          oceanNormal=normalize(cross(tz,tx));detail=vec3(0.);
-          // The distant grid is too sparse for metre-scale waves. Keeping
-          // it level avoids a shimmer each time it recentres under a rider.
-          float flatSea=coastal*smoothstep(91.,310.,length(cameraPosition-pos));
-          at=pos+m*(1.-flatSea);
+          at=pos+swell(uvw,oceanNormal);
           gl_Position=projectionMatrix*viewMatrix*vec4(at,1.);
         }`,fragmentShader:seaFrag})
     const geo=new T.PlaneGeometry(2,2,232,268)
-    const p=geo.attributes.position
+    const p=geo.attributes.position,steps=new Float32Array(p.count)
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),z=p.getY(i), u=Math.abs(z)
       p.setXYZ(i,x*(18+14400*x**6),-.23,-z*(24+14400*u**6))
+      steps[i]=Math.max((18+100800*x**6)/116,(24+100800*u**6)/134)
     }
+    geo.setAttribute('stepMetres',new T.BufferAttribute(steps,1))
     this.water=new T.Mesh(geo,mat);this.water.frustumCulled=false
     scene.add(this.water)
 
-    this.train=new Breaker(scene,U,skyGLSL)
+    this.train=new Breaker(scene,U,skyGLSL+cloudShadow)
   }
   prepare(cam,s,route,base,time,ride){
+    this.detail.value=cam.userData.low?0:1
     waterOrigin(this.phase,base)
     waterTime(this.clock,time)
     this.train.update(cam,s,route,base,time,ride)
     this.water.position.set(Math.round(cam.position.x/6)*6,-1.32*ride.r.surf,Math.round(cam.position.z/6)*6)
   }
   update(cam,s,route,base,time,ride){
-    // Hand the entire surface to the original breaker before take-off.
+    // Leave the inner water to the moving breaker as the road submerges.
     const r=ride.r
     this.coastal.value=smooth(1.33,3.2,r.y)*(1-smooth(0,.78,r.water))
   }
