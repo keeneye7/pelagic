@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {Staging} from './staging.js'
 import {prepareOcean} from './ocean.js'
 import {surfCamera} from './surfCamera.js'
 import {updateWeather} from './weather.js'
@@ -41,11 +42,18 @@ export class Engine{
     this.ridge=new T.Group();this.powderGroup=new T.Group()
     this.scene.add(this.fantasy,this.peak,this.ridge,this.powderGroup)
     this.world=new World(this.fantasy,this.light,art)
+    this.staging=this.world.queue=new Staging()
     this.hero=new Cyclist(this.scene);this.friend=new Cyclist(this.scene,true)
     this.optics.hero=this.hero;this.optics.friend=this.friend
     this.effects=new Effects(this.fantasy)
     this.level=2;this.pov=0;this.reduced=false
     this.resize();this.clock=0
+  }
+  preload(route,s){
+    this.staging.clear()
+    if(!route||route.powder||route.alpine)return
+    if(route.extreme)this.freeride?.stage(route,s)
+    else this.world.stage(route,s)
   }
   async snowField(){
     if(!this.snowReady)this.snowReady=loadPowder(this.powderGroup,this.art,this.light)
@@ -87,6 +95,7 @@ export class Engine{
     if(ride.powder){this.powder.render(this,ride,dt,menu);return}
     if(ride.extreme){
       this.freeride??=new FreerideWorld(this.ridge,this.light,this.art,ride.route)
+      this.freeride.queue=this.staging
       this.freeride.render(this,ride,dt,menu)
       return
     }

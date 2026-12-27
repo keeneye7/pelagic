@@ -30,14 +30,23 @@ export class FreerideWorld {
     this.particles=new TrailParticles(this.root,this.season,this.light)
     this.ready=true
   }
-  build(id,route){
+  stage(route,s){
+    if(!this.ready)return
+    const b=floor(s/BLOCK)
+    this.queue.plan('park',b-2,b+14,id=>this.parts.has(id)?null:this.make(id,route))
+  }
+  make(id,route){
     const start=id*BLOCK
     const rows=Array.from({length:BLOCK*2+1},(_,j)=>trailSample(route,start+.5*j))
-    const group=new T.Group();this.root.add(group)
+    const group=new T.Group()
     const land=fieldBlock(rows,start,this.mats)
     group.add(...land)
     this.props.dress(group,rows,route,start)
-    const block={group,first:rows[0],land}
+    return {group,first:rows[0],land}
+  }
+  build(id,route){
+    const block=this.queue?.take('park',id)??this.make(id,route)
+    this.root.add(block.group)
     this.parts.set(id,block)
     return block
   }

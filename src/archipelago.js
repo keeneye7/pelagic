@@ -87,7 +87,7 @@ export class Archipelago{
     this.fade.value=1-smooth(10176,10727,r.p)*(1-smooth(24112,24598,r.p))
     // In the surfing chapter the camera can overtake the rider. Slide the
     // same eight coarse strips aft while preserving the forward surf view.
-    this.rear.value=smooth(10536,10727,r.p)*(1-smooth(16536,16804,r.p))
+    this.rear.value=smooth(10536,10727,r.p)*(1-smooth(16773,16804,r.p))
     // Skip this pass entirely when no corner of the surfing camera can
     // see behind the rider, including narrow screens and first person.
     const q=cam.quaternion,z=1-2*(q.x*q.x+q.y*q.y)

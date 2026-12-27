@@ -56,7 +56,10 @@ const vertex=traceShader+`
     vec4 r=randoms;
     float intensity=smoothstep(.43,12.,speed);
     float life=.224+.276*r.y+.163*mist;
-    float u=fract(now/life+fract(186.3*r.z+97.23*r.w));
+    // Round the number of flights per clock interval, preserving the
+    // spread of lifetimes without losing sub-frame precision after hours.
+    float rate=round(1000./life)*.001;
+    float u=fract(waterClock.y*rate+fract(186.3*r.z+97.23*r.w));
     float t=u*life;
     float aft=smoothstep(.052,.77,r.z);
     float offset=mix(-.916,.976,aft);

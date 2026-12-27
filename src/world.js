@@ -7,7 +7,8 @@ import {Garden} from './scenery.js'
 import {Archipelago} from './archipelago.js'
 import {reefDistance} from './seabed.js'
 
-const CHUNK=72
+const CHUNK=72,WAKE=11
+const identity=r=>r.mode+":"+r.seed+":"+r.offset
 const tile=(m,n=4)=>{m.wrapS=m.wrapT=T.RepeatWrapping;m.anisotropy=n;return m}
 export async function loadArt(){
   const loader=new T.TextureLoader()
@@ -41,14 +42,26 @@ export class World {
     this.garden=new Garden(scene,art,light)
     this.chunks=new Map();this.base=0
   }
-  add(id,route){
+  stage(route,s){
+    const here=floor(s/CHUNK),key=identity(route)
+    this.queue.plan(key,here-2,here+24,id=>{
+      if(this.key===key&&this.chunks.has(id))return
+      const chunk=this.make(id,route)
+      chunk.userData.strip=this.ocean.bed.raster(chunk.children[0].geometry)
+      return chunk
+    })
+  }
+  make(id,route){
     const start=id*CHUNK,chunk=new T.Group()
     const {meshes,path,sea,surface}=land(start,route,this.mats,this.field,CHUNK)
-    this.ocean.bed.add(start,meshes[0].geometry)
     const wave=this.ocean.breaker?.(start,CHUNK,route)
     if(wave)meshes.push(wave)
     if(meshes.length)chunk.add(...meshes)
     this.garden.populate(chunk,start,CHUNK,route,path,sea,surface)
+    return chunk
+  }
+  add(id,route){
+    const chunk=this.queue?.take(this.key,id)??this.make(id,route)
     this.chunks.set(id,chunk);this.scene.add(chunk)
   }
   drop(id,chunk) {
@@ -61,23 +74,50 @@ export class World {
   }
   update(s,route,cam,time,ride){
     const here=floor(s/CHUNK)
-    const first=here-2,last=here+24
+    // The surfing camera can turn nearly 150 degrees. Give it enough
+    // history for palms, sailboats and beacons to leave view at their
+    // normal distance, instead of disappearing at the 144 m back edge.
+    const aft=WAKE*smooth(0,.25,cam.userData.surfDolly||0)
+    const first=here-2-Math.ceil(aft),last=here+24
+    // Leave 16.8 m between the interleaved terrain and the last tile.
+    this.mats.earth.userData.aftRange.value=(2+aft)*CHUNK-16.8
+    // Retain already generated land as we leave it. If a chapter jump
+    // skipped this coast, prepare at most one hidden tile per frame.
+    const p=ride.r.p
+    const keep=p>9920&&p<11760?here-2-WAKE:first
     this.base=here*CHUNK
+    const key=identity(route)
     for(const [id,chunk] of this.chunks){
-      if(this.route!==route||id<first||id>last)this.drop(id,chunk)
+      if(this.key!==key||id<keep||id>last)this.drop(id,chunk)
+      else if(id<first){chunk.visible=false;chunk.userData.charted=false}
     }
-    this.route=route
+    if(this.key!==key)this.route=route
+    this.key=key
+    if(p>10690)for(let id=first-1;id>=keep;id--){
+      if(this.chunks.has(id))continue
+      this.add(id,route)
+      this.chunks.get(id).visible=false
+      break
+    }
     for(let id=first;id<=last;id++){
       if(!this.chunks.has(id))this.add(id,route)
       const chunk=this.chunks.get(id)
+      // Rear-only geometry must never overwrite the 32-slot seabed atlas.
+      const charted=id>=here-2
+      if(charted&&!chunk.userData.charted){
+        this.ocean.bed.add(id*CHUNK,chunk.children[0].geometry,chunk.userData.strip)
+        chunk.userData.strip=null
+      }
+      chunk.userData.charted=charted
+      chunk.visible=true
       chunk.position.z=this.base-id*CHUNK
-      const delta=id*CHUNK-s
+      const delta=id*CHUNK-s,gap=aft>0?max(delta,-delta-CHUNK):delta
       for(const mesh of chunk.children){
-        mesh.visible=delta<(mesh.userData.range||Infinity)&&delta>=(mesh.userData.near??-Infinity)
+        mesh.visible=gap<(mesh.userData.range||Infinity)&&gap>=(mesh.userData.near??-Infinity)
       }
     }
     this.reefOrigin.value=mod(this.base,8192)
-    this.archipelago.update(this.base,s,ride.r,route,cam)
+    this.archipelago.update(this.base,s,ride.r,this.route,cam)
     this.ocean.update(cam,s,route,this.base,time,ride)
     this.garden.update(time,s,this.base,route,cam)
   }

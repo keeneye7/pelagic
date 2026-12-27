@@ -165,7 +165,7 @@ const vista=`
 const horizon=`
   float range=distance(cameraPosition,worldPos);
   float aft=worldPos.z-cameraPosition.z;
-  float reach=max(range,aft*12.5);
+  float reach=max(range,aft*1590./aftRange);
   float wide=max(archipelago,rearCoast*smoothstep(4.,84.,aft));
   float limit=mix(smoothstep(1380.,1720.,range),smoothstep(1260.,1590.,reach),wide);
   if(coast.y<0.){
@@ -208,8 +208,9 @@ function shading(mat,art,light,type,fragment){
     if(fragment===gradeRock){
       shader.uniforms.archipelago=mat.userData.archipelago
       shader.uniforms.rearCoast=mat.userData.rearCoast
+      shader.uniforms.aftRange=mat.userData.aftRange
     }
-    shader.vertexShader='uniform float archipelago,rearCoast;varying vec3 worldPos,at,layer,normalWorld;attribute vec3 coast;\n'+shader.vertexShader
+    shader.vertexShader='uniform float archipelago,rearCoast,aftRange;varying vec3 worldPos,at,layer,normalWorld;attribute vec3 coast;\n'+shader.vertexShader
       .replace('#include <begin_vertex>',`
         #include <begin_vertex>
         worldPos=(modelMatrix*vec4(position,1.)).xyz;
@@ -386,6 +387,7 @@ export function materials(art,light){
     roughness:.938,vertexColors:true}),art,light,'coast hill',gradeRock)
   earth.userData.archipelago={value:0}
   earth.userData.rearCoast={value:0}
+  earth.userData.aftRange={value:127.2}
   return {road,earth}
 }
 

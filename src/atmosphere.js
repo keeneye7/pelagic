@@ -136,7 +136,10 @@ float solarBounce(vec4 cell,vec3 p,vec4 angles){
 
 float jitter(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 vec4 march(vec3 d, float limit, bool sunset){
-  vec3 size=sunset?vec3(914.,744.,1280.):vec3(1470.,593.,1280.)*fieldSize;
+  // The ocean resets its coordinates every 72 x 1280 m. Keep the axis of
+  // travel stationary through the fog blend as well. The alpine field
+  // uses independent world coordinates and can scale in every direction.
+  vec3 size=sunset?vec3(914.,744.,1280.):vec3(1470.*fieldSize,593.*fieldSize,1280.*mix(1.,fieldSize,alps));
   vec3 origin=sunset?vec3(0.,67.,0.):vec3(0.,fieldY,0.);
   vec3 entry=(eye+vec3(drift.x,0.,drift.y)-origin)/size+vec3(.5,0.,.036);
   if(sunset)entry.x=(eye.x+16.*sin(.019*now))/size.x+.5;
@@ -209,7 +212,9 @@ vec4 march(vec3 d, float limit, bool sunset){
       t+=leap;
       continue;
     }
-    vec3 detail=q*vec3(1.97,1.71,2.5);
+    // Rotation maps that wrap to 34 X and 64 Z periods. The erosion
+    // noise must cover whole periods too, including all higher octaves.
+    vec3 detail=q*vec3(sunset||alps>.5?1.97:67./34.,1.71,2.5);
     vec4 n=texture(erosion,detail+vec3(0.,now*.00072,.04));
     vec4 tuft=texture(erosion,detail*4.+n.gba*.052+vec3(.32,now*.0018,.59));
     float fleck=texture(erosion,detail*11.+tuft.bga*.062+vec3(now*.0025,0.,.43)).r;

@@ -21,8 +21,10 @@ function leaves(art,light){
           v=instanceMatrix*v;
         #endif
         pos=(modelMatrix*v).xyz;
-        float gust=.75*sin(tide*1.7+(pos.z+advance)*.74+pos.x*.515)+
-                     .37*sin(tide*2.22+.5*(pos.z+advance)+pos.y*.74);
+        // Accumulate an integer number of gusts in 92,160 m.
+        float phase=(pos.z+advance)*(6.28318530718/92160.);
+        float gust=.75*sin(tide*1.7+10854.*phase+pos.x*.515)+
+                     .37*sin(tide*2.22+7334.*phase+pos.y*.74);
         transformed.x+=.036*fract(uv.y*4.)*gust;
         #ifndef USE_INSTANCING
           float dist=distance(cameraPosition,pos);

@@ -30,7 +30,9 @@ export function onWater(r,time,lane,state){
   const b=clamp(bank,-.22,.746)
   // A ripple shifts both the height and the sideways position of the water.
   // Remove its lateral component along the sloping face at the contact.
-  const z=-mod(r.s,92160)
+  // JS retains the full station in double precision. The water vertex
+  // shader folds only after an integer number of cycles of every ripple.
+  const z=-r.s
   const ripple=.055*sin(z*1.25+time*2.75+y*.93)+.009*sin(4.4*z+time*4.45-lane*2.35)
   const chop=(.12*sin(.64*lane+z*.27+time*2.16)+.066*cos(.91*z-.39*lane+time*1.9))*smooth(1,13,Math.abs(lane))
   const wet=y+.37*clamp(.5*(front+rear)-y,-.089,.089)+(.31-.2*Math.tan(b))*ripple+chop-.049
@@ -52,8 +54,8 @@ export function onWater(r,time,lane,state){
 // while a breaker passes. The exterior folds over the translucent face.
 const guide=`
 uniform sampler2D trainTex;
-uniform float now;
-uniform float zTravel;
+uniform vec3 waterPhase;
+uniform vec4 waterClock;
 struct Cross{
   float x;float z;float front;float radius;
   float width;float shift;float span;float tide;
@@ -69,11 +71,12 @@ vec2 arc(Cross r,float phi){
   return vec2(r.front+r.width*sin(phi)+r.shift*(1.-cos(phi)),r.tide+r.radius*(1.-cos(phi)));
 }
 float wobble(float z,float x,float y){
+  float now=waterClock.x;
   return .084*sin(z*1.25+now*2.75+y*.93)+.041*sin(4.4*z+now*4.45-x*2.35)
     +.021*cos(7.09*z-y*4.+now*7.6);
 }
 vec3 shape(Cross r,float u){
-  float t=r.z+zTravel;
+  float t=r.z+waterPhase.x,now=waterClock.x;
   float phi=clamp(u,0.,1.)*r.span;
   vec2 p=arc(r,phi);
   float lip=0.;
@@ -137,7 +140,7 @@ void main(){
   vec3 z=shape(readRow(i+1),u)-shape(readRow(i-1),u);
   normalOf=normalize(cross(x,z));
   waterAt=p;
-  float along=p.z+zTravel;
+  float along=p.z+waterPhase.y;
   state=vec4(u,r.span,r.crash,r.surf);
   wave=vec4(arc(r,r.span).x+r.x,r.radius,r.curl,along);
   away=r.x;
@@ -159,10 +162,10 @@ uniform float showGuide;
 uniform vec2 currentLane;
 ${surfLight}
 vec4 sampleWater(vec2 p){return texture2D(waterMap,p);}
-float crestNoise(vec2 v){
-  vec3 a=sampleWater(v*.42).zxy;
-  float b=sampleWater(v*.728+a.xy*.115).z;
-  return .65*a.x+.35*b;
+vec2 reef(vec2 bed,vec2 low,vec2 ripple){
+  float shelf=smoothstep(.071,.567,noise(bed*.019+.107*low)+.17*noise(bed*.023)-.24);
+  float sand=fbm(bed*.251+.27*ripple);
+  return vec2(shelf,smoothstep(.36,.61,sand-.08*noise(bed*.72)));
 }
 void main(){
   vec3 V=normalize(cameraPosition-waterAt);
@@ -176,12 +179,13 @@ void main(){
   // Advect in arc length. Interpolating unbounded time offsets on either
   // side of the fold stretches the transition into stripes on long rides.
   float sheet=u<0.?u:phi*mix(7.7,wave.y,.61);
-  float drift=(.38*sin(s*.23+.79*now)+.13*sin(s*1.19))*(.3+.7*interior);
-  vec2 coord=vec2(sheet+drift-now*2.43,s+now*.376);
+  float t=waterAt.z+waterPhase.x,scroll=waterClock.y;
+  float drift=(.38*sin(t*.23+.79*waterClock.x)+.13*sin(t*1.19))*(.3+.7*interior);
+  vec2 coord=vec2(sheet+drift,s)+waterClock.zw;
   // Two oppositely advected slope spectra plus short capillary ripples.
-  vec4 low=sampleWater(coord*vec2(.019,.029)+now*vec2(.014,.006));
-  vec4 mid=sampleWater(coord.yx*vec2(.061,.043)+vec2(now*-.019,.01*now));
-  vec4 high=sampleWater(coord*vec2(.21,.276)+vec2(.04,-.068)*now);
+  vec4 low=sampleWater(coord*vec2(.019,.029)+scroll*vec2(.014,.006));
+  vec4 mid=sampleWater(coord.yx*vec2(.061,.043)+vec2(scroll*-.019,.01*scroll));
+  vec4 high=sampleWater(coord*vec2(.21,.276)+vec2(.04,-.068)*scroll);
   vec2 ripple=(low.xy-.5)*.65+(mid.yx-.5)*.43+(high.rg-.5)*.34;
   vec2 uv=coord+low.b*.276+mid.b*.122+.14*ripple;
   vec3 N=normalize(normalOf);
@@ -196,10 +200,12 @@ void main(){
   float loopHeight=1.07+.88*smoothstep(1.54,2.91,state.y);
   float height=clamp(waterAt.y/max(.16,wave.y*loopHeight),0.,1.);
   float wrap=smoothstep(.67,2.75,phi);
-  vec2 diagonal=uv*vec2(.048,.095);
-  diagonal.x+=.061*uv.y;
-  float tendrils=sampleWater(diagonal*.66+vec2(-.03*now,0.)).b;
-  float stream=sampleWater(diagonal*1.7+mid.ba*.016).b;
+  // Preserve the diagonal flow. Both axes of the drifting field must
+  // land on whole texture turns over the 2,000 m interval.
+  vec2 strands=vec2(uv.x*.0315+uv.y*.0405,uv.y*.0625);
+  vec2 streaks=vec2(uv.x*.0815+uv.y*.1035,uv.y*.1615);
+  float tendrils=sampleWater(strands+vec2(-.03*scroll,0.)).b;
+  float stream=sampleWater(streaks+mid.ba*.016).b;
   float windripples=sampleWater(vec2(uv.x*.064,uv.y*.43+uv.x*.063)).b;
   float fine=high.b*.18+high.a*.21+mid.b*.31+.30*windripples;
   float fluid=.3*low.b+.2*mid.b+.22*tendrils+.171*stream+.109*fine;
@@ -226,12 +232,13 @@ void main(){
   vec3 face=mix(ocean,volume,interior);
   // Refracted view of submerged shelves. Shoreward sand pockets and
   // darker basalt are visible through the transparent face at low tide.
-  vec2 bed=vec2(waterAt.x,s)+N.xz*1.64+low.rg*.66;
-  float shelf=smoothstep(.071,.567,noise(bed*.019+.107*low.xy)+.17*noise(bed*.023)-.24);
+  vec2 bed=seaFloor(vec2(waterAt.x,s)+N.xz*1.64+low.rg*.66);
+  vec2 rock=reef(bed,low.xy,ripple);
+  float fade=overlap(bed);
+  if(fade>0.)rock=mix(rock,reef(opposite(bed),low.xy,ripple),fade);
+  float shelf=rock.x,stones=rock.y;
   float trough=1.-smoothstep(.098,.58,height+.217*interior);
   float depth=mix(12.4,3.12,shelf);
-  float sand=fbm(bed*.251+.27*ripple);
-  float stones=smoothstep(.36,.61,sand-.08*noise(bed*.72));
   vec3 iron=mix(vec3(.346,.578,.441),vec3(.023,.077,.099),stones);
   float glint=1.-smoothstep(.012,.069,abs(.52-(low.y*.69+.31*mid.x)));
   vec3 seabed=iron*exp(-vec3(.582,.186,.107)*depth);
@@ -360,12 +367,14 @@ void main(){
   int i=int(position.y);
   Cross r=readRow(i);
   float scale=seed.w;
-  float world=r.z+zTravel;
+  float world=r.z+waterPhase.y;
+  float t=r.z+waterPhase.x,now=waterClock.x;
   float group=seed.z;
   float plume=step(.72,group);
   float wind=1.-step(.23,group);
   float mist=wind*step(.739,seed.y);
-  float u=fract(seed.x+now*(.61+scale*1.45)+world*.237);
+  // Each random speed spans whole cycles of the 1,000 second clock.
+  float u=fract(seed.x+waterClock.y*(.61+round(scale*1450.)*.001)+world*.237);
   float a=6.283185*fract(seed.y+world*.151);
   float f=sin(a);
   vec3 start=shape(r,mix(1.,min(1.,3.15/r.span),wind));
@@ -374,7 +383,7 @@ void main(){
   p.x+=speed*(u*(.31-2.*scale)+u*f*1.36)+.257*f;
   p.z+=.48*cos(a)+1.48*u*sin(3.11*a);
   p.y+=u*(2.47+wind*1.61+f*1.06+plume*.8)-u*u*(3.87+r.curl*2.3)+.27*cos(a+now);
-  p.y+=.136*cos(6.*world-7.*now);
+  p.y+=.136*cos(6.*t-7.*now);
   float thick=smoothstep(.28,.91,r.curl)+r.crash*.49;
   float base=smoothstep(.26,.755,r.surf);
   float rise=(.3+.7*smoothstep(0.,.27,u))*(1.-smoothstep(.4,1.,u));
@@ -388,8 +397,8 @@ void main(){
   if(mist>.5){
     // A sustained offshore gust shears a separate, much slower veil of mist
     // off the crest. Particle IDs are stable in world space across chunks.
-    float flight=fract(seed.x+now*(.468+.513*scale)+world*.091+.091*sin(world*.92));
-    float gust=.63+.23*sin(world*.34+now*1.19)+.14*sin(world*.92-now*.71);
+    float flight=fract(seed.x+waterClock.y*(.468+round(513.*scale)*.001)+world*.091+.091*sin(t*.92));
+    float gust=.63+.23*sin(t*.34+now*1.19)+.14*sin(t*.92-now*.71);
     float pulse=smoothstep(.0,.23,flight)*(1.-smoothstep(.21,1.,flight));
     p=start;
     p.x+=(.93+1.35*scale+1.32*gust)*flight;
@@ -416,7 +425,8 @@ void main(){
   float r=1.-smoothstep(.07,.495,v+data.y*.12*(.5-foam));
   float alpha=data.x*r*mix(.836,.36*foam,data.y)*(1.-smoothstep(.401,.5,v));
   if(data.w>.5){
-    float strand=texture2D(waterMap,offset*.36+gl_PointCoord*vec2(.133,.235)).b;
+    // The offset covers .19 * 2000 = 380 texture turns per interval.
+    float strand=texture2D(waterMap,offset*(137./380.)+gl_PointCoord*vec2(.133,.235)).b;
     float falloff=1.-smoothstep(.03,.495,v);
     alpha=data.x*falloff*falloff*smoothstep(.17,.721,.66*foam+.34*strand);
   }

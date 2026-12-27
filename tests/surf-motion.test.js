@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Breaker,swellAt,contact,onWater} from '../src/breaker.js'
+import {Vector3,Vector4} from 'three'
+import {waterOrigin,waterTime} from '../src/surfLight.js'
 import {Ride} from '../src/ride.js'
 import {Route} from '../src/route.js'
 
@@ -79,6 +81,45 @@ test('Sustained effort takes a higher line without boosting through the barrel r
   const easy=measure(80),hard=measure(229)
   assert.ok(hard.high-easy.high>600)
   assert.ok(hard.jumps>easy.jumps)
+})
+
+test('Water detail and board support survive long rides through independent origin changes',()=>{
+  const route=new Route('surf'),phase=new Vector3()
+  // First texture, ripple, reef and sky wraps, then very distant sky wraps.
+  for(const s of [1008,3168,16416,92160,184320,9216000,921600000]){
+    for(const base of [s-72,s]){
+      waterOrigin(phase,base)
+      assert.ok(Math.abs(phase.x)<=Math.PI*1000&&Math.abs(phase.y)<=1000&&Math.abs(phase.z)<=16384)
+      for(const k of [.27,1.25,4.4,7.09]){
+        const gl=Math.fround(Math.fround(base-s+Math.fround(phase.x))*Math.fround(k))
+        assert.ok(Math.abs(Math.sin(gl)-Math.sin(-s*k))<.003,'ripple phase at '+s)
+      }
+      assert.equal((base+phase.y)%2000,0)
+      assert.equal((base+phase.z)%32768,0)
+    }
+    for(const lane of [-2.66,0,2.66])for(const t of [0,.77,2.98,10.71,11443]){
+      const height=d=>{
+        const q=onWater(route.sample(s+d),t,lane)
+        return q.y+lane*q.bank
+      }
+      assert.ok(Math.abs(height(.001)-height(-.001))<.001,'board support at '+s)
+    }
+  }
+})
+
+test('Water animation keeps its phase through hours of continuous running',()=>{
+  const clock=new Vector4()
+  for(const t of [500,Math.PI*1000,1000/2.43,1000/.376,11520.0005,86400.004,576000.031]){
+    for(const d of [-.0001,.0001]){
+      const s=t+d
+      waterTime(clock,s)
+      assert.ok(Math.abs(clock.x)<=Math.PI*1000&&Math.abs(clock.y)<=500)
+      assert.ok(Math.abs(clock.z)<=1000&&Math.abs(clock.w)<=1000)
+      assert.ok(Math.abs(Math.sin(clock.x*1.949)-Math.sin(s*1.949))<1e-8)
+      for(const turns of [(s-clock.y)*.019,(-2.43*s-clock.z)*.0315,(.376*s-clock.w)*.43])
+        assert.ok(Math.abs(turns-Math.round(turns))<1e-8,'scroll phase at '+s)
+    }
+  }
 })
 
 test('The breaker grid stays anchored as the origin changes and the near and far sample spacing changes',()=>{

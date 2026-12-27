@@ -22,7 +22,7 @@ vec3 islandWater(vec2 p,vec3 V,float d){
   vec2 swell=(w.rg-.5)*.35+(crossSea.gr-.5)*vec2(-.142,.23);
   vec2 slope=(swell+(chopSea.rg-.5)*.373)*(.67+.49*breeze)*(.74+.26*broad);
   float nearWater=1.-smoothstep(18.,188.,d);
-  if(nearWater>0.)slope+=nearWater*(chop(p)*.43+oceanNormal.xz);
+  if(nearWater>0.)slope+=nearWater*(chop(mapped.xy)*.43+oceanNormal.xz);
   vec3 n=normalize(vec3(slope.x,1.,slope.y));
   vec3 refl=reflect(-V,n);
   refl.y=abs(refl.y);

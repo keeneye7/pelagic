@@ -20,10 +20,14 @@ export class Seabed {
 
   // Rasterize the actual graded coast, including the irregular cliff and
   // bridge profiles. Only a newly streamed strip ever needs resampling.
-  add(start,geometry){
-    const p=geometry.attributes.position.array,index=geometry.index.array
+  add(start,geometry,strip){
     const offset=((start/72)&(slots-1))*width*rows
-    const data=this.data
+    if(strip)this.data.set(strip,offset*2)
+    else this.raster(geometry,this.data,offset)
+    this.texture.needsUpdate=true
+  }
+  raster(geometry,data=new Uint8Array(2*width*rows),offset=0){
+    const p=geometry.attributes.position.array,index=geometry.index.array
     data.fill(0,2*offset,2*(offset+width*rows))
     for(let i=0;i<index.length;i+=3){
       const a=index[i]*3,b=index[i+1]*3,c=index[i+2]*3
@@ -50,8 +54,7 @@ export class Seabed {
         }
       }
     }
-    // Multiple additions on a seek coalesce to one GPU upload at draw time.
-    this.texture.needsUpdate=true
+    return data
   }
 }
 
