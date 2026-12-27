@@ -291,8 +291,8 @@ input[type=checkbox]:checked:after{transform:translateX(17px);background:#143132
   #home .credit{bottom:9px}
 }
 @media(max-width:380px) and (orientation:portrait){
-  #hud .stage{top:96px;left:50%}
-  #hud .gradient{top:159px}
+  #hud .stage{top:110px;left:50%}
+  #hud .gradient{top:168px}
   #home .course b{font-size:14px}
   #hud #moment{top:35%}
 }
@@ -300,4 +300,15 @@ input[type=checkbox]:checked:after{transform:translateX(17px);background:#143132
   #home nav{gap:4px}
   #home .locale{left:8px;padding:0 9px}
   #home nav .preview-open{padding:0 8px}
+}
+html:lang(ko) .lead p{text-wrap:balance;word-break:keep-all}
+@media(max-width:380px) and (orientation:portrait){
+  #home .lead{top:13.3vh}
+  #home .lead p{font-size:14px}
+  #home .actions button{font-size:12px;padding:0 13px}
+  #home .actions{gap:8px;margin-top:16px}
+}
+@media(min-width:381px) and (max-width:428px) and (orientation:portrait){
+  #hud .stage{left:55%;max-width:calc(100vw - 236px)}
+  #hud .course-label b{text-wrap:balance}
 }
