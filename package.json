@@ -1,14 +1,26 @@
 {
   "name": "pelagic-ride",
-  "version": "0.1.0",
-  "description": "An endless coastal cycling game for Bluetooth power meters, smart trainers and keyboards",
+  "version": "0.9.0",
+  "description": "Pelagic, a local WebGL cycling game through the Alps, surf and clouds with optional Bluetooth power and FTMS terrain feedback",
   "type": "module",
   "license": "MIT",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
+    "test": "node --test tests/*.test.js",
     "build": "vite build --base=./",
     "start": "node tools/serve.js",
-    "test": "node --test tests/*.test.js"
+    "play": "node tools/serve.js --play",
+    "portable": "node tools/portable.mjs",
+    "audit:worlds": "node tools/audit-worlds.mjs",
+    "audit:trainer": "node tools/audit-trainer.mjs",
+    "audit:verge": "node tools/audit-verge.mjs",
+    "cards": "node tools/cards.mjs",
+    "audit:preview": "node tools/audit-preview.mjs",
+    "audit:origins": "node tools/audit-origins.mjs",
+    "audit:session": "node tools/audit-session.mjs",
+    "audit:surf": "node tools/audit-surf.mjs",
+    "verify": "npm test && npm run audit:trainer && npm run audit:worlds && npm run build",
+    "release": "sh tools/release.sh"
   },
   "dependencies": {
     "@fontsource-variable/space-grotesk": "5.2.9",
@@ -17,5 +29,8 @@
   },
   "devDependencies": {
     "vite": "7.3.8"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   }
 }
