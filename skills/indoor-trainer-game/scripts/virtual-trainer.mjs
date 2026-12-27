@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // In-memory FTMS and Cycling Power fixtures. No radio or global patches.
 // The app under test receives {requestDevice} and a monotonic clock explicitly.
-import {resolve} from 'node:path'
-import {pathToFileURL} from 'node:url'
+import {realpathSync,existsSync} from 'node:fs'
+import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 
 const notification='characteristicvaluechanged'
@@ -96,7 +96,10 @@ export function virtualTrainer({cps=true,ftms=true,simulation=true}={}){
   return rig
 }
 
-if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
+// Older Node versions can retain a symlink in argv while resolving the module.
+const main=import.meta.main??(process.argv[1]&&existsSync(process.argv[1])&&
+  realpathSync(process.argv[1])===fileURLToPath(import.meta.url))
+if(main){
   const fake=virtualTrainer()
   const device=await fake.bluetooth.requestDevice()
   const server=await device.gatt.connect()

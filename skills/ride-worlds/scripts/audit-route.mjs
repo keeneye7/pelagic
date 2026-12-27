@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 // Centreline metrics. All distances are metres and angles in radians unless
 // the field name specifies degrees. A reset row starts a new interval.
-import {readFileSync} from 'node:fs'
-import {resolve} from 'node:path'
-import {pathToFileURL} from 'node:url'
+import {readFileSync,realpathSync,existsSync} from 'node:fs'
+import {fileURLToPath} from 'node:url'
 import {parseArgs} from 'node:util'
 
 export function audit(rows,{maxStretch=4,maxTurn=24,minCamera=.12,maxContact=.08}={}){
@@ -64,7 +63,10 @@ export function audit(rows,{maxStretch=4,maxTurn=24,minCamera=.12,maxContact=.08
   return stats
 }
 
-if(process.argv[1]&&import.meta.url===pathToFileURL(resolve(process.argv[1])).href){
+// Older Node versions can retain a symlink in argv while resolving the module.
+const main=import.meta.main??(process.argv[1]&&existsSync(process.argv[1])&&
+  realpathSync(process.argv[1])===fileURLToPath(import.meta.url))
+if(main){
   const {values,positionals}=parseArgs({allowPositionals:true,options:{
     'max-stretch':{type:'string',default:'4'},'max-turn':{type:'string',default:'24'},
     'min-camera':{type:'string',default:'.12'},'max-contact':{type:'string',default:'.08'}

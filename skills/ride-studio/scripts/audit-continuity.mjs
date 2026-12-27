@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Offline, dependency-free triage of paired boundary samples and loop peaks.
-import {readFileSync,realpathSync} from 'node:fs'
+import {readFileSync,realpathSync,existsSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {parseArgs} from 'node:util'
 const positive=n=>Number.isFinite(n)&&n>0
@@ -41,7 +41,10 @@ export function endurance(loops,growth=.10){
   }
   return {laps:loops.length,growth,warnings}
 }
-if(process.argv[1]&&realpathSync(process.argv[1])===fileURLToPath(import.meta.url)){
+// Older Node versions can retain a symlink in argv while resolving the module.
+const main=import.meta.main??(process.argv[1]&&existsSync(process.argv[1])&&
+  realpathSync(process.argv[1])===fileURLToPath(import.meta.url))
+if(main){
   try{
     const {values:a}=parseArgs({options:{origins:{type:'string'},session:{type:'string'},
       growth:{type:'string',default:'0.10'},help:{type:'boolean'}}})
