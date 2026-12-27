@@ -5,9 +5,9 @@ import {skyGLSL,cloudShadow} from './atmosphere.js'
 import {smooth} from './route.js'
 import {Seabed} from './seabed.js'
 import {seaLight} from './seaLight.js'
-import {surfLight,waterOrigin,waterTime} from './surfLight.js'
+import {surfLight,longSea,waterOrigin,waterTime} from './surfLight.js'
 
-const ripples=`
+const ripples=longSea+`
 uniform vec4 waterClock;
 uniform float zTravel;
 attribute float stepMetres;
@@ -30,6 +30,15 @@ vec3 swell(vec2 p,out vec3 normal){
     vec3 slope=amp*vec3(-s*d.x*.56,c,-s*d.y*.56);
     tx+=slope*wave.x;
     tz+=slope*wave.y;
+  }
+  // Where the camera is low keep the board and shoreline contact on
+  // the high-resolution strip. Long swells reappear beyond that strip.
+  float range=distance(cameraPosition.xz,p-vec2(0.,waterPhase.x));
+  if(stepMetres<21.){
+    vec3 swell=crossSwell(p,waterClock.x,stepMetres)*smoothstep(27.,91.,range);
+    o.y+=swell.x;
+    tx.y+=swell.y;
+    tz.y+=swell.z;
   }
   normal=normalize(cross(tz,tx));
   return o;

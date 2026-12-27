@@ -1,12 +1,15 @@
 import {traceShader} from './traces.js'
-import {surfLight} from './surfLight.js'
+import {surfLight,pitchAngle} from './surfLight.js'
+import {jetMaterial} from './polarSeaMist.js'
 
 // The wave is a folded sheet, with its own tangents and material distance.
 // Separate advection in metres from transport in cycles so a film can
 // stretch through the curl and still flow after the board stops.
-export const polarFace=traceShader+`
+export const polarFace=traceShader+pitchAngle+`
 varying vec3 waterAt,normalOf,tangentOf;
 varying vec3 arcBasis;
+varying vec4 section;
+varying vec2 incoming;
 varying vec4 state,wave,film;
 uniform sampler2D waterMap;
 uniform vec3 horizon;
@@ -14,8 +17,9 @@ uniform float zTravel,velocity;
 uniform vec4 entry,splash;
 uniform vec3 board,pacer;
 uniform float showGuide;
-uniform vec2 currentLane,hullLoad;
+uniform vec2 currentLane,hullLoad,pressure,railWidth,crab;
 ${surfLight}
+${jetMaterial}
 
 vec2 reef(vec2 bed,vec2 low,vec2 ripple){
   float shelf=smoothstep(.13,.81,noise(bed*.016+.083*low)+.23*noise(bed*.039)-.14);
@@ -23,28 +27,156 @@ vec2 reef(vec2 bed,vec2 low,vec2 ripple){
   return vec2(shelf,smoothstep(.35,.608,sand-.08*noise(bed*.76)));
 }
 
-// The reflected ray can see another part of the tube, daylight through
-// the open end or the sea just beyond the falling curtain. Undo the shear,
-// intersect the ellipse in its unit circle and reject the unrolled sector.
+// The first ray test fits the ellipse under the eye. A reflected ray
+// inclined to its axis actually sees a different section of the wave.
+// Refine its hit with that row of the simulation, including its own
+// centre, rising tide, opening angle and foam. Interpolate in metres to
+// avoid glints jumping between rows as a wave overtakes the observer.
+uniform sampler2D trainTex;
+uniform float firstZ;
+vec4 reflectedRow(int column,int row,float blend){
+  return mix(texelFetch(trainTex,ivec2(column,row),0),
+             texelFetch(trainTex,ivec2(column,row+1),0),blend);
+}
 vec4 tubeBounce(vec3 R,float x,float y,float cloud){
   float r=max(wave.y,.125),w=max(arcBasis.y,.125);
   vec2 point=vec2((x-arcBasis.x-arcBasis.z*y/r)/w,y/r-1.);
   vec2 ray=vec2((R.x-arcBasis.z*R.y/r)/w,R.y/r);
-  float lengthRay=-2.*dot(point,ray)/max(.00002,dot(ray,ray));
-  vec2 hit=point+max(0.,lengthRay)*ray;
+  float reach=-2.*dot(point,ray)/max(.00017,dot(ray,ray));
+  float travel=clamp(reach,0.,31.);
+  vec2 hit=point+travel*ray;
+  float angle=state.y;
+  float visibility=1.;
+  float distanceAlong=wave.w+travel*R.z;
+  float span=clamp(.153+.046*travel,.16,1.);
+  float grain=cloud;
+  if(seaDetail>.5&&travel>.068&&abs(x)<23.){
+    vec3 target=waterAt+travel*R;
+    float address=clamp((firstZ-target.z)/.17,1.,382.99);
+    int i=int(address)+BREAK_START;
+    vec4 a=reflectedRow(0,i,fract(address));
+    vec4 b=reflectedRow(1,i,fract(address));
+    float h=max(.16,a.w),width=max(.16,b.x);
+    float offset=(target.y-b.w)/h;
+    vec2 arrival=vec2((target.x-a.x-a.z-b.y*offset)/width,offset-1.);
+    float gap=length(arrival)-1.;
+    vec2 stepAlong=vec2((R.x-b.y*R.y/h)/width,R.y/h);
+    float correction=clamp(-gap/max(.064,dot(arrival,stepAlong)),-3.1,4.6);
+    float influence=smoothstep(.7,3.4,travel)*(1.-smoothstep(17.,23.,abs(x)));
+    hit=mix(hit,arrival+.71*correction*stepAlong,influence);
+    angle=mix(angle,plungingAngle(b.z),influence);
+    visibility=1.-influence*(1.-smoothstep(-.64,-.13,gap));
+    distanceAlong+=R.z*correction*influence;
+    vec2 textureUV=vec2(.088*distanceAlong,.297*hit.y+.035*target.x)
+                 +vec2(-.017,-.106)*waterClock.y;
+    vec4 foam=textureLod(polarMap,textureUV,3.11+.078*travel);
+    grain=.26*cloud+.51*foam.g+.23*foam.a;
+  }
+  hit*=inversesqrt(max(.017,dot(hit,hit)));
   float h=sat(.5+.5*hit.y);
-  float hinge=hit.y+cos(state.y);
-  float lid=smoothstep(-.05,.05,state.y-3.141593);
+  float hinge=hit.y+cos(angle);
+  float lid=smoothstep(-.16,.16,angle-3.141593);
   float region=mix(min(hit.x,-hinge),max(hit.x,hinge),lid);
-  float spread=clamp(.065*abs(lengthRay)+.14*fwidth(lengthRay),.16,1.);
-  float extent=smoothstep(.14,1.81+2.9*spread,lengthRay)*(1.-smoothstep(4.,31.,lengthRay));
-  float coverage=extent*smoothstep(-.14-.49*spread,.22+.61*spread,region);
-  coverage*=1.-.28*spread;
-  vec3 shade=mix(vec3(.012,.045,.069),vec3(.041,.236,.216),h*h);
-  float fringe=1.-smoothstep(.0,.171+.12*spread,abs(hinge));
-  shade+=vec3(.19,.246,.237)*fringe*sat(.4+cloud)*smoothstep(-.18,.66,(1.-2.*lid)*hit.x);
-  shade*=.67+.52*cloud;
-  return vec4(shade,coverage);
+  float extent=smoothstep(.111,1.31+2.4*span,reach)*(1.-smoothstep(13.,34.,reach));
+  float coverage=extent*visibility*smoothstep(-.12-.43*span,.16+.47*span,region);
+  float back=smoothstep(-.27,.69,dot(hit,sun.xy));
+  float light=h*h*(.69+.67*back)*(.35+1.14*grain);
+  vec3 shade=mix(vec3(.003,.029,.062),vec3(.038,.341,.287),light);
+  float crest=1.-smoothstep(.0,.19+.412*span,abs(hinge));
+  crest*=smoothstep(-.243,.51,(1.-2.*lid)*hit.x);
+  vec3 spray=mix(vec3(.171,.31,.34),vec3(1.21,1.39,1.43),grain*grain);
+  shade=mix(shade,spray,crest*(.221+.71*grain));
+  shade*=mix(vec3(1.),vec3(.93,.58,.517),gold)*(1.-.22*marine);
+  return vec4(shade,.884*coverage);
+}
+// Intersect an oblique ray with the second side of the sheet. Removing
+// the shear maps the local cross section to a unit circle. A parcel
+// carries its own outer radius, so the optical path changes as it folds.
+vec2 flatten(vec2 ray,vec2 inv){
+  float y=ray.y*inv.y;
+  return vec2((ray.x-arcBasis.z*y)*inv.x,y);
+}
+vec2 outward(vec2 point,vec2 inv){
+  float x=point.x*inv.x;
+  return vec2(x,(point.y-arcBasis.z*x)*inv.y);
+}
+float through(vec2 point,vec2 dir,float radius){
+  float a=max(.00024,dot(dir,dir));
+  float b=dot(point,dir);
+  return min(19.,(sqrt(b*b+a*radius)-b)/a);
+}
+vec3 transmission(vec3 V,vec3 N,vec3 normal,float air,float thread,float grain,float light){
+  vec2 inv=1./max(vec2(.1),vec2(arcBasis.y,wave.y));
+  vec2 p=normalize(section.xy);
+  vec2 gradient=outward(p,inv);
+  float t=waterClock.y;
+  vec2 st=vec2(film.x,wave.w)+waterClock.zw;
+  vec4 mass=polar(st*vec2(.009,.019)+vec2(.016,-.004)*t);
+  float density=smoothstep(.214,.791,.56*mass.a+.29*mass.g+.15*thread);
+  float shell=section.z*length(gradient)*(.82+.536*density);
+  float radius=shell*(2.+shell);
+  vec3 ray=refract(-V,N,.7502);
+  vec2 ndc=flatten(ray.xy,inv);
+  float path=through(p,ndc,radius);
+  // Outside wavelength packets are not painted onto the inner surface.
+  // Follow the refracted view, then sample the second interface there.
+  vec3 hit=vec3(waterAt.x-wave.z,waterAt.y-film.z,wave.w)+ray*path;
+  vec2 sheet=vec2(hit.x+.68*hit.y,hit.z-.32*hit.y);
+  vec4 crest=seaNoise(sheet*vec2(.031,.055)+vec2(.037,.021)*t);
+  vec4 volume=polar(sheet*vec2(.047,.098)+vec2(.093,.019)*t+.031*(crest.rg-.5));
+  vec4 bubbles=polar(sheet.yx*vec2(.112,.054)+vec2(-.016,.089)*t+.046*(volume.ga-.5));
+  vec2 outer=normalize(outward(p+ndc*path,inv));
+  float agitation=.21*section.w+.43*(crest.g-.5)+.28*(volume.g-.5)-.36*normal.z;
+  vec3 up=normalize(vec3(outer.x+.16*(crest.b-.5),outer.y+.11*(volume.a-.5),agitation));
+  // Total internal reflection at the outer surface changes the view
+  // from sky to suspended air below. Avoid a binary transition as the
+  // normal varies within the footprint of one pixel.
+  float cosine=sat(dot(ray,up));
+  float eta=1.333;
+  float k=1.-eta*eta*(1.-cosine*cosine);
+  vec3 outRay=normalize(eta*ray+(sqrt(max(.0,k))-eta*cosine)*up);
+  float width=.171+.146*p.x*p.x;
+  float window=smoothstep(-width,width,k)*smoothstep(-.162,.318,outRay.y);
+  float focused=smoothstep(.146,.751,.49*volume.b+.39*bubbles.b+.12*crest.b);
+  float pockets=smoothstep(.303,.716,.39*volume.g+.26*volume.a+.23*bubbles.g+.12*grain);
+  float foam=smoothstep(.362,.853,.53*volume.r+.31*bubbles.r+.16*crest.a);
+  vec3 loss=vec3(1.317,.376,.394)+vec3(.121,.208,.196)*pockets;
+  loss.x*=1.-.26*gold;
+  vec3 clear=exp(-loss*path*(.73+.31*pockets+.42*foam));
+  vec3 outside=cloudCeiling(vec3(outRay.x,max(.002,outRay.y),outRay.z),4.87);
+  float mu=sat(dot(outRay,sun));
+  float spot=.46*pow(mu,18.)+2.91*pow(mu,162.)+7.13*pow(mu,1094.);
+  vec3 tint=mix(lightTint,vec3(1.),.235+.151*gold);
+  vec3 backlight=min(vec3(1.71),outside)*vec3(.854,.92,.812);
+  backlight+=tint*spot*light*(.383+1.14*focused)*(1.-.92*marine);
+  float open=window*(1.-.47*pockets-.24*foam);
+  // The sun has its own entry path to the film. Diffuse light from
+  // suspended bubbles is visible even along a trapped camera ray.
+  vec3 towards=normalize(.75*sun+.32*up);
+  float travel=through(p,flatten(towards.xy,inv),radius);
+  float exposure=smoothstep(-.24,.49,dot(up,sun));
+  float glint=sat(dot(-V,sun));
+  // Track the sun towards a different exit on the broken skin.
+  // Ribbons of microbubbles shade clear water deeper in the wave.
+  vec2 sunSlope=vec2(-p.y*towards.x+p.x*towards.y,towards.z);
+  vec2 sunAt=st+sunSlope*travel;
+  vec4 concentration=polar(sunAt*vec2(.015,.037)+vec2(-.026,.004)*t+.037*(mass.ga-.5));
+  vec4 caustic=polar(sunAt*vec2(.089,.139)+vec2(-.182,.013)*t+.053*(concentration.ag-.5));
+  float lace=.67*concentration.a+.33*concentration.g;
+  float airyness=smoothstep(.183,.743,.39*air+.21*thread+.236*lace+.164*mass.g);
+  float concentrated=smoothstep(.132,.82,.64*caustic.b+.23*concentration.b+.13*focused);
+  float obscured=smoothstep(.233,.724,.173*volume.g+.227*mass.a+.451*lace+.149*foam);
+  float beam=1.-.764*obscured;
+  float boost=1.19*pow(glint,3.)+.183;
+  vec3 lobe=vec3(.201,.471,.452)*exp(-loss*(.551+.21*density)*travel);
+  float direct=light*(.236+.764*exposure)*(.283+.64*focused+.32*boost+
+                                           .694*concentrated)*beam;
+  vec3 diffuse=lobe*(vec3(.132,.157,.166)+tint*direct*(.39+.86*airyness)*(1.-.77*marine));
+  float spume=smoothstep(.418,.871,.43*caustic.r+.32*bubbles.r+.25*air);
+  vec3 sparkle=exp(-loss*path*.433)*vec3(.386,.511,.47)*spume*(.21+.88*foam)*airyness;
+  vec3 water=mix(vec3(.0008,.012,.033),vec3(.006,.07,.129),air);
+  water+=sparkle+vec3(.029,.107,.134)*pockets*foam*exp(-.349*path);
+  return water+diffuse+clear*backlight*open;
 }
 void main(){
   vec3 V=normalize(cameraPosition-waterAt);
@@ -93,14 +225,46 @@ void main(){
   float wavelets=smoothstep(.22,.791,.62*comb.b+.22*stream.g+.16*high.g);
   ripple+=vec2(comb.r-.5,comb.g-.5)*vec2(.104,.221)*(.38+.62*sidewall);
 
+  vec4 rails=contactAt(-back);
+  vec2 gap=vec2(back,waterAt.z-pacer.z);
+  vec2 side=vec2(across)-mix(currentLane,rails.rb,smoothstep(vec2(.09),vec2(1.21),gap));
+  side-=crab*clamp(gap,-1.42,1.22)*(1.-smoothstep(vec2(.0),vec2(.69),gap));
+  vec2 behind=max(vec2(0.),gap);
+  vec4 wash=polar(vec2(across*.179,s*.054)+vec2(-.015,.013)*scroll+warp);
+  vec2 ridge=.341*railWidth+.181*behind+(wash.a-.48)*(.26+.119*behind);
+  ridge+=.072*sin(2.02*behind+13.5*wash.g);
+  vec2 edge=abs(abs(side)-ridge);
+  vec2 breaker=1.-smoothstep(vec2(.011),.18+.132*behind,edge);
+  vec2 eddy=1.-smoothstep(vec2(.018),.301+.145*behind,abs(side+(.51-wash.g)*.46));
+  vec2 trail=smoothstep(vec2(-.41),vec2(.61),gap)*(1.-smoothstep(vec2(1.17),vec2(17.7),gap));
+  vec2 wet=mix(hullLoad,rails.ga,smoothstep(vec2(.0),vec2(.29),gap));
+  vec2 weight=wet*trail*velocity*vec2(1.,showGuide)*smoothstep(.42,.76,state.w);
+  // The V-shaped pressure wave under the foam displaces reflected
+  // highlights even where the water between successive bubbles is clear.
+  vec2 slopeMark=(abs(side)-ridge)/(.146+.122*behind);
+  vec2 facetsAtWake=weight*slopeMark*exp(-.787*slopeMark*slopeMark);
+  ripple+=vec2(-.321*dot(facetsAtWake,sign(side)),.116*(facetsAtWake.x+facetsAtWake.y));
+
   // View-dependent reflection, small directional glints and self shade.
   vec3 normal=normalize(normalOf);
   vec3 along=normalize(tangentOf);
   if(dot(normal,V)<0.)normal=-normal;
   vec3 sideways=normalize(cross(along,normal));
-  vec3 N=normalize(normal+along*ripple.x*(.41-.25*sidewall+.32*rim)
-              +sideways*(ripple.y*(.43-.22*wall)+.074*(thread-.5)));
-  float fresnel=.0204+.977*pow(1.-sat(dot(V,N)),5.);
+  // A capillary train crosses the longer ripples. Sample it diagonally,
+  // so the trough does not inherit one set of straight parallel glints.
+  vec2 ripples=vec2(.167*coord.x+.141*coord.y,.129*coord.y-.148*coord.x);
+  vec4 small=seaNoise(ripples+.047*(mid.gr-.5)+vec2(.126,.029)*scroll);
+  vec2 roughness=(small.rg-.5)*(.173+.149*thread);
+  vec3 N=normalize(normal+along*(ripple.x*(.437-.248*sidewall+.26*rim)+roughness.x)
+              +sideways*(ripple.y*(.47-.22*wall)+.074*(thread-.5)+roughness.y));
+  // Micro-facets turned away at grazing incidence are masked by the
+  // next ripple. Keep a soft visibility term instead of inverting them.
+  float visible=sat(dot(normal,V));
+  float slopeWidth=.062+.037*airLoad+.033*rim;
+  float smith=2.*visible/max(.0001,visible+sqrt(visible*visible+
+               slopeWidth*slopeWidth*(1.-visible*visible)));
+  N=normalize(N+max(.0,.046-dot(N,V))*.86*V);
+  float fresnel=.0204+.962*pow(1.-sat(dot(V,N)),5.)*(.32+.68*smith);
   vec3 reflected=reflect(-V,N);
   vec3 above=min(vec3(1.68),skyBase(vec3(reflected.x,abs(reflected.y),reflected.z)));
   float sunlight=cloudShade(waterAt,now,zTravel);
@@ -138,6 +302,12 @@ void main(){
   face+=vec3(.036,.189,.157)*focus*(.48+.68*lean)*lift;
   face+=vec3(.057,.087,.114)*smoothstep(.61,.83,.52*low.b+.31*mid.x+.17*high.b);
 
+  float skin=smoothstep(.62,1.74,phi)*(1.-smoothstep(.993,1.16,u));
+  if(seaDetail>.5&&skin>.001){
+    vec3 filtered=transmission(V,N,normal,volumeAir,thread,grain,sunlight);
+    face=mix(face,filtered,.845*skin);
+  }
+
   // Refract the view towards the sea floor. A preintegrated sun focus
   // pattern follows the reef below the surface, not the face texture.
   if(shallow>0.&&seaDetail>.5){
@@ -161,7 +331,7 @@ void main(){
   vec3 returnLight=mix(seaReturn,bounce.xyz,block);
   // A frosted reflection under the roll sees much less daylight than
   // the flat sea. The lower face is shaded by the water rising above it.
-  float skyView=1.-.47*wall-.34*shade-.14*cover;
+  float skyView=1.-.18*wall-.36*shade-.13*cover;
   returnLight*=mix(vec3(.159,.231,.314),vec3(1.),max(.02,skyView));
   // In the trough the reflected ray often meets the turbulent impact
   // line first. Trace its height and fade the reflection with distance.
@@ -174,7 +344,7 @@ void main(){
   crossing*=(1.-smoothstep(.57,sprayTop,hitY))*smoothstep(-.21,.17,hitY);
   returnLight=mix(returnLight,vec3(.43,.577,.62)*(.48+.73*grain),crossing);
   float aperture=sat((1.-.21*wall)*(1.-.87*block)*(1.-.76*shade));
-  face=mix(face,returnLight,fresnel*(.81-.26*wall));
+  face=mix(face,returnLight,fresnel*(.837+.142*wall));
   face+=.043*pow(sat(dot(N,V)),.8)*smoothstep(.41,.74,stream.r)*vec3(.113,.23,.27);
   // Tiny deviations in the reflection cone bring out the short wind sea.
   float facets=smoothstep(.13,.73,.42*high.r+.38*mid.g+.21*low.b);
@@ -182,7 +352,8 @@ void main(){
   face+=vec3(.038,.063,.099)*smoothstep(.616,.84,.67*mid.g+.33*high.r)*(.31+.69*window);
   float glint=sat(dot(sun,reflected));
   float speckle=.46+.54*smoothstep(.32,.72,.57*comb.r+.43*high.g);
-  float spark=.231*pow(glint,97.)+6.22*pow(glint,1930.)*speckle;
+  float sharp=smoothstep(.24,.77,.53*small.r+.27*comb.b+.2*high.g);
+  float spark=.245*pow(glint,88.)+(4.47+7.89*sharp)*pow(glint,1965.)*speckle;
   face+=lightTint*spark*aperture*sunlight*(.19+.91*grain)*(1.-.86*marine);
 
   // The narrowing edge drains into uneven channels. Keep much of the
@@ -203,8 +374,25 @@ void main(){
   float streak=smoothstep(.4,.96,.49*stream.r+.29*spray+.22*high.a);
   foam+=leftover*(.011+.061*pores+.067*streak);
   foam+=.118*smoothstep(.67,.87,.56*lace.r+.28*lace.g+.16*column.a)*bubbles;
-  float cap=smoothstep(.28,.62,waterAt.y-film.z)*smoothstep(8.,25.,abs(across));
-  foam+=cap*(.033+.48*pores)*smoothstep(.39,.72,airLoad);
+  float openWater=smoothstep(9.,26.,abs(across));
+  float peak=waterAt.y-film.z+.54*(lace.g-.5)+.36*(mid.g-.5);
+  float cap=smoothstep(.86,1.81,peak)*openWater;
+  float slope=smoothstep(-.3,.37,-N.x+.37*(grain-.5));
+  float blowing=smoothstep(.164,.73,.48*stream.a+.52*foamTex.r);
+  float patchy=smoothstep(.33,.766,airLoad+.127*grain);
+  foam+=cap*(.14+.51*pores+.43*blowing)*(.21+.49*slope+.43*patchy);
+  float over=smoothstep(-.48,1.43,peak);
+  face*=1.+openWater*(.264*(over-.53)-.37*(slope-.5));
+  face+=openWater*vec3(.026,.162,.116)*over*over*(.26+.74*thread);
+  // The train crossing the trough has its own pitching face. Bubbles
+  // disperse in the lee, behind the advancing line of broken water.
+  float approach=incoming.x+.41*(lace.g-.5)+.43*(foamTex.a-.5);
+  float crestLoad=smoothstep(.601,1.19,approach);
+  float remnants=smoothstep(.61,.923,incoming.y)*smoothstep(.412,.778,.51*airLoad+.49*pores);
+  float tint=smoothstep(.11,1.12,incoming.x);
+  vec3 wallLight=mix(vec3(.005,.121,.137),vec3(.112,.467,.383),blowing);
+  face=mix(face,wallLight,tint*(.34+.53*grain));
+  foam+=crestLoad*(.214+.59*pores+.37*bubbles)+.43*remnants;
   float footprint=abs(fromFall+.32*drift)+.62*(column.a-.5)+.53*(foamTex.g-.5);
   float breakerLoad=smoothstep(.04,.91,state.z)*(1.-smoothstep(.16,.39,height));
   float impact=(1.-smoothstep(.87,3.87,footprint))*breakerLoad;
@@ -216,18 +404,6 @@ void main(){
 
   // Trace the two rails at the station that actually cut this part of
   // the wake. Airborne sections carry no load and leave a clean gap.
-  vec4 rails=contactAt(-back);
-  vec2 gap=vec2(back,waterAt.z-pacer.z);
-  vec2 side=vec2(across)-mix(currentLane,rails.rb,smoothstep(vec2(.09),vec2(1.21),gap));
-  vec2 behind=max(vec2(0.),gap);
-  vec4 wash=polar(vec2(across*.179,s*.054)+vec2(-.015,.013)*scroll+warp);
-  vec2 ridge=.31+.163*behind+(wash.a-.48)*(.26+.119*behind);
-  ridge+=.072*sin(2.02*behind+13.5*wash.g);
-  vec2 edge=abs(abs(side)-ridge);
-  vec2 breaker=1.-smoothstep(vec2(.011),.18+.132*behind,edge);
-  vec2 eddy=1.-smoothstep(vec2(.018),.301+.145*behind,abs(side+(.51-wash.g)*.46));
-  vec2 trail=smoothstep(vec2(-.41),vec2(.61),gap)*(1.-smoothstep(vec2(1.17),vec2(17.7),gap));
-  vec2 weight=rails.ga*trail*velocity*vec2(1.,showGuide)*smoothstep(.42,.76,state.w);
   float outflow=dot(weight,breaker),turbulence=dot(weight,eddy);
   float froth=smoothstep(.16,.74,.28*airLoad+.28*wash.g+.44*wash.r);
   float wake=(.71*outflow+.72*turbulence)*froth;
@@ -235,9 +411,15 @@ void main(){
   vec2 immersed=(1.-smoothstep(vec2(.047),vec2(.399),depthToBoard))*vec2(1.,showGuide);
   vec2 ellipse=side*side*5.83+gap*gap*.792;
   vec2 hull=exp(-.863*ellipse)*immersed;
-  vec2 wetRim=abs(ellipse-1.11+(.51-wash.g)*1.28+(.5-high.z)*.48);
-  vec2 laceRim=1.-smoothstep(vec2(.037),vec2(.367)+.71*vec2(spray),wetRim);
-  float swash=dot(laceRim,immersed*hullLoad)*(.073+.53*wash.r+.26*high.b);
+  // Contact water follows the pointed bow and the square tail.
+  vec2 station=clamp((gap+1.415)/2.596,0.,1.);
+  vec2 q=1.-station;
+  vec2 width=.407*sqrt(1.-q*q*q)*(.974-.25*station*station*station*station*station)*railWidth;
+  vec2 root=abs(side)-width-.031+(.47-wash.g)*.136+(.5-high.z)*.104;
+  vec2 laceRim=1.-smoothstep(vec2(.011),vec2(.061)+.092*spray,abs(root));
+  vec2 lengthwise=smoothstep(vec2(-1.374),vec2(-.991),gap)*(1.-smoothstep(vec2(.87),vec2(1.27),gap));
+  vec2 loaded=immersed*hullLoad*lengthwise*(.58+.42*pressure);
+  float swash=dot(laceRim,loaded)*(.102+.63*wash.r+.39*high.b);
   float shadow=dot(hull,vec2(1.,showGuide));
   // Light lost beneath the rider falls towards the real solar azimuth.
   vec2 shadowRay=sun.xz/max(sun.y,.32);
@@ -271,7 +453,8 @@ void main(){
     float lit=smoothstep(-.42,.76,dot(normal,sun))*(1.-.78*shade);
     float rimLight=.18+.82*lit;
     vec3 amber=vec3(1.11,.493,.247);
-    vec3 warm=face*vec3(.73,.64,.77)+amber*(.005+.083*bright*bright)*rimLight;
+    vec3 warm=face*vec3(.734,.45,.695)+amber*(.005+.083*bright*bright)*rimLight;
+    warm+=face.g*vec3(.128,.057,.086);
     warm+=above*(.059+.19*fresnel)*(.53+.47*lit);
     face=mix(face,warm,lowSun);
     vec3 steel=face*vec3(.718,.736,.826)+vec3(.021,.047,.083)*(.15+.63*fresnel);
@@ -281,9 +464,15 @@ void main(){
   }
   vec3 color=mix(face,whitewater,sat(foam*water));
   color*=1.-min(.87,1.04*shadow)*(1.-.56*swash);
+  float release=(1.-smoothstep(.0,.531+2.86*lace.a,lip))*smoothstep(1.54,2.62,state.y);
+  if(release>.001){
+    vec3 jet=jetFilm(s,-.128*lip,-.117*lip,state.z,V).rgb;
+    color=mix(color,sprayLight(jet,V,1.),release);
+  }
   color=mix(color,horizon,1.-exp(-dist*.00165*(1.+.76*smoothstep(23.,142.,dist))));
   float joinSea=max(1.-smoothstep(.34,.835,state.w),smoothstep(52.,116.,abs(across)));
   joinSea=max(joinSea,smoothstep(43.,112.,back));
+  joinSea*=1.-.61*crestLoad;
   if(joinSea>0.){
     vec3 distant=surfWater(vec2(waterAt.x,s),V,dist,vec3(0.,1.,0.),-.23);
     float aboveRoll=smoothstep(.184,.71,height)*wall*smoothstep(.41,.72,state.w);

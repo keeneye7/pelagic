@@ -5,7 +5,7 @@ import {traceShader} from './traces.js'
 // Both the separating lamina and the droplets use the same support height.
 export const railContact=traceShader+`
 uniform float pixels,showGuide,firstZ;
-uniform vec2 boardSpeed,lean,currentLane;
+uniform vec2 boardSpeed,lean,currentLane,pressure,railWidth,crab;
 uniform vec3 board,pacer;
 float waterY(Cross p,float off){
   float u=clamp((off-p.front-p.shift)/length(vec2(p.width,p.shift)),-.99,.925);
@@ -23,6 +23,7 @@ vec2 loadAt(vec3 rider,float z,float other){
   float live=mix(currentLane.x,currentLane.y,other);
   return vec2(mix(live,lane,smoothstep(.04,.62,path)),pressure);
 }
+// The board tapers from its nose to a square stern in foil().
 float boardWidth(float distance){
   float u=clamp((distance+1.415)/2.596,0.,1.);
   float q=1.-u;
@@ -35,21 +36,49 @@ float boardWidth(float distance){
 // nearby contacts determines where it can actually carry water.
 const fanV=railContact+`
 attribute float guide;
+uniform vec4 entry,splash;
 varying vec3 positionWS;
 varying vec4 wake;
+// The first impact sends a pair of sheets outwards from the landing
+// point. They leave the hull behind, tear apart, then fall under gravity.
+void landingFan(float start,float f,float side){
+  float z=entry.z+waterPhase.x;
+  float signal=1.743*z+1.4*side;
+  float tremor=sin(signal+6.77*start+1.62*f)+.43*sin(2.71*z+14.19*start-2.21*f);
+  float chop=sin(.717*z-2.86*start+1.19*side);
+  float launch=.046*(1.-f)+.037*(1.+start);
+  float age=max(.0,entry.w-launch);
+  float struck=smoothstep(.0,.047,age)*(1.-smoothstep(.142,.447,age));
+  float load=splash.w*(.56+.51*smoothstep(4.,17.,splash.x));
+  float force=load*(1.+.11*chop+.121*tremor);
+  vec3 startAt=vec3(side*boardWidth(start),.016,start-.717*launch*splash.x);
+  vec3 speed=vec3(side*(.871+3.78*f)*force,
+                  (.683+3.62*f+.624*tremor)*force,
+                  -splash.x*(.249+.317*f)+1.73*start+.286*tremor);
+  vec3 p=startAt+age*speed;
+  float a=splash.z;
+  p.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xy;
+  p.y-=4.905*age*age;
+  positionWS=entry.xyz+p;
+  float edges=smoothstep(-1.14,-.71,start)*(1.-smoothstep(.54,1.1,start));
+  wake=vec4(struck*edges*load*1.29,start+side*1.39,f*.861,age+.214*f);
+  gl_Position=projectionMatrix*viewMatrix*vec4(positionWS,1.);
+}
 void main(){
   float start=position.x,f=position.y,side=position.z;
+  if(guide>1.5){landingFan(start,f,side);return;}
   vec3 rider=mix(board,pacer,guide);
   float turn=mix(lean.x,lean.y,guide);
   float speed=mix(boardSpeed.x,boardSpeed.y,guide);
   float stern=smoothstep(-1.08,1.04,start);
   float intensity=smoothstep(.46,13.,speed);
-  float force=(.27+.73*intensity)*clamp(.836+.91*turn*side,.32,1.32);
+  float load=mix(pressure.x,pressure.y,guide);
+  float force=(.23+.77*intensity)*clamp(.961-.773*turn*side,.46,1.38)*(.56+.44*load);
   float clock=waterClock.x;
   float origin=rider.z+waterPhase.x+start;
-  float chop=.52+.31*sin(4.71*origin+1.92*side-clock*2.64)
-                  +.17*sin(9.37*origin-4.49*clock+side);
-  float duration=.051+.076*stern;
+  float chop=.49+.294*sin(1.36*origin+1.91*side-clock*1.76)
+                  +.19*sin(3.81*origin-2.65*clock+side);
+  float duration=.064+.096*stern;
   float age=f*duration;
   float path=start+age*speed*(.648+.23*stern);
   float z=rider.z+path;
@@ -59,17 +88,19 @@ void main(){
   int i=int(row)+BREAK_START;
   Cross a=readRow(i),b=readRow(i+1);
   float h=fract(row);
-  float spread=(.122+.29*chop+.19*stern)*force;
-  float x=lane+side*(boardWidth(start)+spread*f*(1.24-.26*f));
+  float spread=(.153+.307*chop+.294*stern)*force;
+  float trim=mix(crab.x,crab.y,guide)*start*(1.-smoothstep(.0,.69,path));
+  float width=mix(railWidth.x,railWidth.y,guide)*boardWidth(start);
+  float x=lane+trim+side*(width+spread*f*(1.24-.26*f));
   float y=mix(waterY(a,x),waterY(b,x),h);
-  float lift=(.83+.96*stern+1.11*chop)*force;
+  float lift=(1.12+1.43*stern+1.13*chop)*force;
   float turbulence=sin(3.76*origin+3.82*f-2.41*clock+1.26*side)
-            +.57*sin(11.17*origin+6.39*f-3.73*clock);
-  y+=-.016+age*(lift+.63*turbulence-4.905*age);
-  x+=.053*turbulence*f;
+            +.57*sin(9.17*origin+6.39*f-3.73*clock);
+  y+=-.008+age*(lift+.74*turbulence-4.905*age);
+  x+=.093*turbulence*f;
   float root=.62+.38*stern;
-  float edges=smoothstep(-1.15,-.86,start)*(1.-smoothstep(.14,1.09,start));
-  float local=weight*intensity*edges*root*smoothstep(.53,.75,mix(a.surf,b.surf,h));
+  float edges=smoothstep(-1.15,-.774,start)*(1.-smoothstep(.32,1.09,start));
+  float local=(.62+.47*load)*weight*intensity*edges*root*smoothstep(.53,.75,mix(a.surf,b.surf,h));
   positionWS=vec3(mix(a.x,b.x,h)+x,y,z);
   wake=vec4(local,start+side*1.86,f,age);
   gl_Position=projectionMatrix*viewMatrix*vec4(positionWS,1.);
@@ -89,24 +120,27 @@ void main(){
   vec2 uv=vec2(.264*wake.y,.98*wake.w+.17*wake.z)+t*vec2(-.014,-1.126);
   vec4 mass=texture2D(polarMap,uv);
   vec4 bubbles=texture2D(polarMap,1.5*uv+.051*(mass.ga-.5)+t*vec2(.042,.112));
-  float spray=.37*mass.r+.29*mass.g+.34*bubbles.r;
+  vec4 drops=texture2D(polarMap,uv.yx*vec2(3.,2.)+.071*(bubbles.ag-.5));
+  float spray=.29*mass.r+.21*mass.g+.32*bubbles.r+.18*drops.r;
   float air=.51*mass.a+.31*mass.g+.18*bubbles.a;
-  float torn=.67*spray+.33*air-.42*f*f;
-  float alpha=smoothstep(.258,.63,torn)*wake.x;
-  alpha*=1.-smoothstep(.68,.992,f);
+  float torn=.71*spray+.29*air-.339*f*f;
+  float alpha=smoothstep(.206,.621,torn)*wake.x;
+  alpha*=1.-smoothstep(.356,.99,f);
+  alpha*=.86+.27*drops.g;
   if(alpha<.002)discard;
   float glint=max(dot(reflect(-V,N),sun),0.);
   float lit=smoothstep(.26,.73,spray+.091*air);
-  vec3 ice=mix(vec3(.035,.165,.217),vec3(.851,.999,1.12),.18+.81*lit);
-  ice+=lightTint*(.043*max(0.,N.y)+1.13*pow(glint,112.));
+  float band=smoothstep(.317,.759,.6*bubbles.b+.28*mass.b+.12*air);
+  vec3 ice=mix(vec3(.021,.161,.214),vec3(1.14,1.24,1.29),.096+.812*lit);
+  ice+=lightTint*(.036*max(0.,N.y)+1.83*pow(glint,134.)+.29*band);
   ice*=mix(vec3(1.),vec3(1.11,.608,.387),gold)*(1.-.33*marine);
-  gl_FragColor=vec4(ice,.652*alpha);
+  gl_FragColor=vec4(ice,min(.957,.766*alpha));
 }`
 
 export function pressureFans(source,uniforms,tail){
-  const rows=52,n=12
+  const rows=59,n=14
   const positions=[],guide=[],indices=[]
-  for(const other of [0,1])for(const side of [-1,1]){
+  for(const other of [0,1,2])for(const side of [-1,1]){
     for(let i=0;i<=rows;i++)for(let j=0;j<=n;j++){
       const id=guide.length
       if(i&&j)indices.push(id-n-2,id-n-1,id-1,id-1,id-n-1,id)
@@ -121,6 +155,8 @@ export function pressureFans(source,uniforms,tail){
   const m=new T.ShaderMaterial({uniforms,defines:{BREAK_START:tail},transparent:true,depthWrite:false,
     side:T.DoubleSide,forceSinglePass:true,vertexShader:source+fanV,fragmentShader:fanF})
   const fans=new T.Mesh(g,m)
+  const stride=rows*n*6*2
+  fans.userData.stride=stride
   fans.frustumCulled=false
   fans.renderOrder=6
   return fans

@@ -39,11 +39,11 @@ const vertex=railContact+`
     vec3 velocity=mat3(viewMatrix)*(v-vec3(0.,9.81*t,0.));
     vec2 direction=velocity.xy+velocity.z*p.xy/d;
     streak=vec3(normalize(direction+vec2(.0001)),1.+min(2.73,.28*length(direction)));
-    float radius=mix((.0027+.011*r.z)*(1.-.41*bow),.071+.191*r.x+.14*phase,mist);
+    float radius=mix((.0034+.0112*r.z)*(1.-.47*bow),.039+.082*r.x+.063*phase,mist);
     gl_PointSize=clamp(pixels*radius*mix(streak.z,1.,mist)/d,1.,128.);
     gl_Position=projectionMatrix*p;
     float alpha=smoothstep(0.,.065,phase)*(1.-smoothstep(.18,.99,phase))*smoothstep(.32,1.18,d);
-    state=vec4(alpha*(.94+.548*mist),mist,r.w,phase);
+    state=vec4(alpha*(.93+.134*mist),mist,r.w,phase);
   }
   void main(){
     if(position.x>1.5){impact();return;}
@@ -72,15 +72,19 @@ const vertex=railContact+`
     float f=fract(row);
     float x=mix(a.x,b.x,f);
     // The outside rail sheds a wider fan when the rider loads a turn.
-    float spread=clamp(.84+.86*turn*side,.386,1.287);
-    float force=spread*(.42+.68*intensity);
-    float across=side*(boardWidth(offset)+.017*(r.y-.5));
-    float path=lane+across;
+    float load=mix(pressure.x,pressure.y,other);
+    float spread=clamp(.987-.79*turn*side,.477,1.41);
+    float force=spread*(.306+.747*intensity)*(.506+.494*load);
+    float trim=offset*mix(crab.x,crab.y,other)*(1.-smoothstep(.0,.69,swept));
+    float width=mix(railWidth.x,railWidth.y,other);
+    float across=side*(width*boardWidth(offset)+.041*(r.y-.5));
+    float path=lane+trim+across;
     float outward=side*(1.16+2.47*r.x+1.29*r.w)*force;
     float y=mix(waterY(a,path),waterY(b,path),f);
     // Short droplets fan off the nose. A finer and higher spray follows
     // the tail. The slot directly behind the rider is kept free.
-    float vy=(.911+2.61*r.w-.31*mist)*(.543+.44*aft)*force;
+    float jet=smoothstep(.63,.962,r.x)*smoothstep(.46,.98,r.y);
+    float vy=(1.07+2.61*r.w-.396*mist+1.426*jet)*(.612+.422*aft)*force;
     float pathY=mix(waterY(a,path+t*outward),waterY(b,path+t*outward),f);
     vec3 p=vec3(x+path+t*outward,mix(y,pathY,.76)+.019+t*(vy-4.905*t),z);
     float mass=smoothstep(-.022,.082,p.y-pathY+.04)*smoothstep(.0,.026,u);
@@ -91,12 +95,12 @@ const vertex=railContact+`
     vec2 direction=velocity.xy+velocity.z*view.xy/d;
     float extent=length(direction);
     streak=vec3(normalize(direction+vec2(.0001)),1.+min(3.54,.262*extent));
-    float radius=mix(.00192+.00619*r.y*r.y,.026+.082*r.y+.061*u,mist);
+    float radius=mix(.00277+.00663*r.y*r.y,.027+.092*r.y+.071*u,mist);
     float pointSize=pixels*radius*mix(streak.z,1.,mist)/d;
     gl_PointSize=clamp(pointSize,1.,119.);
     gl_Position=projectionMatrix*view;
     alpha*=smoothstep(.28,.93,pointSize);
-    state=vec4(alpha*smoothstep(.23,1.03,d)*(1.-smoothstep(32.,59.,d)),mist,r.w,u);
+    state=vec4(alpha*smoothstep(.23,1.03,d)*(1.-smoothstep(32.,59.,d)),mist,.82*r.w+.18*r.x,u);
   }
 `
 const fragment=`
@@ -114,8 +118,8 @@ const fragment=`
     if(state.y>.5){
       vec4 air=texture2D(polarMap,q*vec2(.233,.127)+state.z+state.w*.176);
       float haze=.43*air.r+.37*air.g+.2*air.a;
-      d=length(q*vec2(1.,1.927));
-      a*=.247*smoothstep(.29,.651,haze-.146*d);
+      d=length(q*vec2(.92,1.71))+(.51-air.r)*.13;
+      a*=.289*smoothstep(.267,.661,haze-.146*d);
       light=.72*haze+.12*light;
     }else{
       d=length(q*vec2(1.,streak.z));
@@ -143,7 +147,8 @@ export function railSpray(source,uniforms,tail=0){
   const m=new T.ShaderMaterial({uniforms,defines:{BREAK_START:tail},transparent:true,depthWrite:false,
     vertexShader:source+vertex,fragmentShader:fragment})
   const points=new T.Points(geo,m)
-  points.add(pressureFans(source,uniforms,tail))
+  points.userData.fans=pressureFans(source,uniforms,tail)
+  points.add(points.userData.fans)
   points.userData.count={rider,two,num}
   points.frustumCulled=false;points.renderOrder=7
   return points

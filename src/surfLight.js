@@ -16,6 +16,41 @@ export function waterTime(target,time){
     centred(-time*2.43,2000),centred(time*.376,2000))
 }
 
+// Three long-crested wave trains continue from the surf strip into
+// open water. The packet travels at half the phase speed. A second
+// harmonic pinches the top. Return height and both horizontal slopes.
+export const longSea=`
+vec3 packetWave(vec2 p,float t,float grid,vec2 k,float omega,vec2 envelope,
+                float beat,float offset,float amplitude){
+  float wave=length(k)*grid;
+  float cut=1.-smoothstep(.58,1.63,wave);
+  float sharp=.246*(1.-smoothstep(.24,.86,wave));
+  float a=dot(p,k)+omega*t+offset;
+  float b=dot(p,envelope)+beat*t;
+  float shape=sin(a)-sharp*cos(2.*a);
+  float height=.761+.242*cos(b);
+  vec2 slope=k*(cos(a)+sharp*2.*sin(2.*a))*height-.242*envelope*sin(b)*shape;
+  return vec3(height*shape,slope)*(amplitude*cut);
+}
+vec3 crossSwell(vec2 point,float clock,float grid){
+  vec3 wave=packetWave(point,clock,grid,vec2(.078,.034),.913,
+                       vec2(.028,.019),.176,1.87,.83);
+  wave+=packetWave(point,clock,grid,vec2(.142,-.063),1.234,
+                   vec2(.069,-.041),.316,.93,.779);
+  wave+=packetWave(point,clock,grid,vec2(.161,.163),1.499,
+                   vec2(.039,.083),.271,3.28,.411);
+  return wave;
+}`
+
+// Once the unsupported edge accelerates past vertical it deepens
+// rapidly, then separates. Keep the derivative continuous at release.
+export const pitchAngle=`
+float plungingAngle(float angle){
+  float x=max(0.,angle-2.49);
+  float fall=1.612*(1.-exp(-x*(.62035+1.725*x)));
+  return angle-x+fall+.331*smoothstep(3.65,5.88,angle);
+}`
+
 // The outer ocean and the tessellated face meet on the same water.
 // Share spectrum, sun and reef colours on both sides of that boundary.
 export const surfLight=`

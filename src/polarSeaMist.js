@@ -10,6 +10,8 @@ struct Throw{
   float duration;
   float splash;
   float wind;
+  vec2 lag;
+  float impactX;
 };
 Throw release(Cross r,vec3 start){
   float z=r.z+waterPhase.x,t=waterClock.x;
@@ -18,12 +20,26 @@ Throw release(Cross r,vec3 start){
                                   max(.01,r.radius)*sin(r.span)));
   float lip=smoothstep(2.13,3.68,r.span);
   vec2 speed=vec2(-.69-7.51*lip*max(.03,-tangent.x),-.33-5.95*max(.0,-tangent.y));
+  float spent=smoothstep(3.15,4.42,r.span);
+  speed.y-=spent*(.64+.54*r.packet.z);
   float deep=smoothstep(2.81,3.67,r.span);
   float height=max(.04,start.y-r.tide);
   float rain=mix(.113+.782*wind*wind,height+.31,deep);
   float duration=(sqrt(speed.y*speed.y+19.62*rain)+speed.y)/9.81;
-  float splash=smoothstep(3.25,4.01,r.span);
-  return Throw(start,speed,duration,splash,wind);
+  // A pitching lip overtakes the trough. Bound its run-out by the
+  // height of the set to keep the plunging edge over open water.
+  float runout=13.87+.67*r.packet.x+.517*r.packet.y+.318*r.packet.z;
+  float along=(r.x-runout-start.x)*(.536+1./max(.49,duration));
+  float releaseSpeed=.5*(along+speed.x-length(vec2(.71,along-speed.x)));
+  speed.x=mix(speed.x,max(-16.8,releaseSpeed),smoothstep(2.88,3.42,r.span));
+  float entering=smoothstep(3.11,3.79,r.span);
+  float landed=smoothstep(3.02,3.79,r.prior);
+  float splash=mix(entering,landed,.641);
+  vec2 lag=arc(r,r.prior)-arc(r,r.span);
+  lag=lag/(1.+abs(lag)*vec2(.24,.36));
+  float reached=start.x+speed.x*duration/(1.+.536*duration);
+  float impact=mix(r.x-runout,reached,smoothstep(3.26,3.71,r.span));
+  return Throw(start,speed,duration,splash,wind,lag,impact);
 }
 // Smooth footprint on the trough. The small-scale folds of an
 // airborne sheet do not survive the shock at the foot of the fall.
@@ -31,13 +47,16 @@ Throw bulkRelease(Cross r){
   return release(r,vec3(arc(r,r.span)+vec2(r.x,0.),r.z));
 }
 float landX(Throw c){
-  return c.start.x+c.speed.x*c.duration/(1.+.536*c.duration)+.36*(c.wind-.5);
+  return c.impactX+.36*(c.wind-.5);
 }
 vec3 curtain(Throw c,float f){
   float time=c.duration*f;
   vec2 delta=c.speed*time-vec2(0.,4.905*time*time);
   // The pitching edge slows laterally as it breaks up in the wind.
   delta.x/=1.+.536*time;
+  // Water partway through its fall left a different crest position.
+  // The impact line already contains the final displacement.
+  delta+=c.lag*(min(1.,time/.79)*(1.-f)*1.12);
   #ifdef SHEET_DEPTH
   return c.start+vec3(delta,0.);
   #else
@@ -77,17 +96,36 @@ void main(){
     #endif
     p=curtain(c,f);
     flight=c.duration*f;
-    alpha*=smoothstep(1.51,2.61,r.span);
+    float earlier=mix(r.span,r.prior,min(1.,flight/.79));
+    float pressure=smoothstep(2.37,3.21,earlier);
+    alpha*=smoothstep(1.51,2.61,r.span)*(1.-smoothstep(.31+.26*pressure,.54+.58*pressure,f));
+  }else if(layer>2.5){
+    // A low-pressure side of the jet peels into slender, independently
+    // accelerating fingers. The air between them catches the sun.
+    float gust=sin(2.67*t+.47*now+1.19*sin(.81*t-1.924*now));
+    float reach=.29+.48*breeze+.16*c.wind+.091*gust;
+    float theta=f*reach;
+    p=curtain(c,theta);
+    float force=smoothstep(0.,.3,f)*(.38+.78*breeze+.26*c.wind);
+    float kick=.53+.24*gust+.28*sin(3.37*t+2.14*now+2.71*f);
+    p.xy+=force*vec2(.23+.63*theta,-kick*(.157+1.37*theta));
+    p.z+=force*.273*sin(2.39*t+3.17*now-2.21*f);
+    flight=theta*c.duration;
+    alpha*=smoothstep(1.87,2.63,r.span)*smoothstep(.0,.227,f)*
+           (1.-smoothstep(.36,.99,f))*(.59+.64*breeze);
   }else{
     // Two curved fans on opposite sides of the impact line. Mist right
     // above the surface is dense and shadowed. High plumes break apart.
     float wing=layer<1.5?-1.:1.;
     p=vec3(landX(bulkRelease(r)),0.,r.z);
-    float direction=wing*(.384+f*(.68+.22*c.wind))+.131*breeze;
-    p.x+=direction+f*.093*sin(t*.932+now*.966+1.73*wing);
-    float height=(1.21+1.42*c.wind+1.44*breeze+.86*r.crash)*f;
-    p.y=r.tide-.34+height*(1.16-.41*f);
-    p.z+=f*(.29+.13*wing+.21*c.wind);
+    float strike=smoothstep(.12,.87,c.splash);
+    float surge=sin(.74*t+now*2.13+1.59*sin(.41*t-now*.817)+1.73*wing);
+    float direction=wing*(.37+f*(.99+.46*c.wind))+.131*breeze;
+    p.x+=direction+f*.314*surge;
+    float height=1.38+1.86*c.wind+1.93*breeze+1.16*r.crash;
+    height+=.921*surge+.26*sin(2.91*t-3.751*now+2.*f);
+    p.y=r.tide-.36+height*f*(1.38-.411*f)*(.67+.36*strike);
+    p.z+=f*(.23+.14*wing+.28*c.wind+.28*surge);
     alpha*=c.splash;
   }
   float d=length(cameraPosition-p);
@@ -99,6 +137,64 @@ void main(){
   emitter=vec4(alpha,c.wind,smoothstep(2.69,3.34,r.span),c.splash);
   gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
 }`
+
+// One material straddles the curved crest and the ballistic curtain.
+// age is negative before separation, then advances in flight seconds.
+// Large rolling clear patches open between turbid, faster filaments.
+export const jetMaterial=`
+vec4 jetFilm(float s,float f,float age,float plunge,vec3 V){
+  float t=waterClock.y;
+  vec2 bodyUV=vec2(.019*s+.003*t,.113*(age-t)+.023*f);
+  vec4 tide=texture2D(polarMap,bodyUV);
+  vec2 slip=.035*(tide.ag-.5);
+  vec2 spool=vec2(s*.068+.006*t,.074*f+.219*age-.236*t)+slip;
+  vec4 broad=texture2D(polarMap,spool);
+  vec2 streak=vec2(s*.193-.012*t,.141*f+.519*age-.594*t)+.043*(broad.ga-.5);
+  vec4 thin=texture2D(polarMap,streak+slip);
+  vec4 rope=texture2D(waterMap,streak*vec2(2.,1.5)+.019*(thin.ag-.5)+.027*(broad.ga-.5));
+  vec4 micro=texture2D(polarMap,streak*vec2(3.,4.)+.112*(thin.ga-.5)+t*vec2(.009,-.05));
+  float clear=smoothstep(.254,.757,.48*tide.a+.21*broad.g+.31*broad.a);
+  float air=smoothstep(.23,.79,.37*broad.g+.22*broad.a+.23*thin.a+.18*micro.g);
+  float sheet=.59*thin.a+.24*broad.g+.17*rope.b;
+  float sweep=smoothstep(.172,.812,.43*sheet+.31*broad.a+.26*tide.g);
+  float stringer=smoothstep(.327,.755,.49*thin.r+.31*rope.b+.2*micro.r);
+  float body=.38*tide.g+.41*broad.a+.21*thin.g;
+  float ends=smoothstep(.13,.843,.54*sheet+.46*body);
+  float turbulence=.487*plunge*f*f;
+  float edge=.17*thin.g+.29*air+.38*sweep+.18*rope.r;
+  float torn=1.-smoothstep(.12+.31*ends,.33+.66*ends,f);
+  float thick=smoothstep(.07,.77,.66*body+.34*sheet+.19*stringer-.13*f);
+  float holes=smoothstep(.073,.33,body+.13*thin.r-.067*f);
+  float opacity=mix(torn,.841+.16*thick,plunge)*(.91+.093*thick+.06*air);
+  opacity=mix(1.,opacity*holes,smoothstep(.016,.46,f));
+  opacity*=1.-smoothstep(.682,.977,f);
+  #ifdef SHEET_DEPTH
+  return vec4(0.,0.,0.,opacity);
+  #else
+  float rim=pow(max(.0,dot(-V,sun)),4.);
+  float flare=smoothstep(.28,.822,.62*micro.b+.22*rope.b+.16*tide.g);
+  vec3 deep=mix(vec3(.003,.073,.093),vec3(.039,.293,.324),clear);
+  vec3 tint=mix(lightTint,vec3(1.),.28);
+  vec3 glass=deep*(.67+.71*edge+.67*flare+.43*rim);
+  glass+=tint*vec3(.116,.202,.251)*rim*(.39+.61*thin.g);
+  float scattered=.13+.367*air+.284*edge+.197*micro.g;
+  vec3 foam=mix(vec3(.071,.182,.219),vec3(1.17,1.26,1.31),smoothstep(.18,.781,scattered));
+  float ribbon=smoothstep(.316,.984,.147*micro.r+.28*thin.g+.157*sweep+
+                     .22*air+.41*stringer+turbulence-.124*clear);
+  vec3 scatter=mix(glass,foam,ribbon);
+  scatter*=.614+.317*tide.a+.31*air;
+  float back=.176+.413*air+.91*rim;
+  scatter+=tint*back*(.391*flare+.201*stringer)*(.43+.67*air);
+  return vec4(scatter,opacity);
+  #endif
+}
+vec3 sprayLight(vec3 colour,vec3 V,float a){
+  float rim=pow(max(dot(-V,sun),0.),6.);
+  colour+=lightTint*(.53*rim+.024)*(.46+.54*a);
+  vec3 lowSun=colour*vec3(.861,.407,.351)+vec3(.36,.207,.133)*colour.g;
+  return mix(colour,lowSun,gold)*(1.-.33*marine);
+}`
+
 const wallF=`
 uniform float gold,marine,seaDetail;
 uniform vec3 sun,lightTint;
@@ -108,6 +204,7 @@ uniform sampler2D waterMap;
 varying vec4 emitter;
 varying vec4 run;
 varying vec3 at;
+${jetMaterial}
 // The turbulent fan is thickest at the break and thins as the air
 // rises. Integrate a short path through it along the camera and sample
 // another point towards the sun for the cast shadow at each depth.
@@ -132,11 +229,11 @@ vec4 mistVolume(vec3 V,vec2 warp,float tuft,float soft){
     vec2 strand=vec2(.221*sampleAt.x-.113*sampleAt.z,.286*sampleAt.y+.157*sampleAt.z);
     vec4 swirl=texture2D(polarMap,strand+vec2(.093,-.467)*t+.056*(cloud.ag-.5));
     float water=.42*cloud.a+.18*cloud.g+.22*swirl.g+.18*swirl.a;
-    float density=smoothstep(.283,.701,water+.154*tuft-.134*f);
+    float density=smoothstep(.318,.771,water+.184*tuft-.181*f);
     float extinction=air*density*lengthStep*4.68;
     float beam=exp(-1.59*shadow*(.67+air-.42*f));
     float edge=smoothstep(.334,.712,.51*swirl.r+.28*cloud.r+.21*swirl.g);
-    float radiance=.041+.092*f+.376*edge+1.42*beam*beam+.43*incident;
+    float radiance=.057+.183*f+.377*edge+1.21*beam*beam+.43*incident;
     vec3 scatter=vec3(.69,.831,.925)*radiance+vec3(.022,.066,.076)*(1.-beam);
     float attenuation=exp(-extinction);
     scattered+=transmittance*(1.-attenuation)*scatter;
@@ -150,45 +247,28 @@ void main(){
   float t=waterClock.y;
   float elevation=emitter.y;
   vec3 V=normalize(cameraPosition-at);
-  float rim=pow(max(dot(-V,sun),0.),6.);
   float a=emitter.x;
   vec3 colour;
   if(layer<.5){
-    // Film coordinates travel with a parcel of water. Advection along
-    // the sheet depends on time of flight, including acceleration.
-    float age=run.z;
-    vec2 spool=vec2(s*.083+.003*t,.16*f+.51*age-.591*t);
-    vec4 broad=texture2D(polarMap,spool);
-    vec2 streak=vec2(s*.227-.012*t,.12*f+.573*age-.618*t)+.043*(broad.ga-.5);
-    vec4 thin=texture2D(polarMap,streak);
-    vec4 rope=texture2D(waterMap,streak*vec2(2.,1.5)+.016*(thin.ag-.5));
-    vec4 micro=texture2D(polarMap,streak*vec2(3.,4.)+.117*(thin.ga-.5)+t*vec2(.009,-.05));
-    float strands=.42*thin.a+.24*thin.r+.17*rope.b+.17*broad.g;
-    float body=.51*broad.a+.32*broad.g+.17*thin.g;
-    float ends=smoothstep(.17,.82,.47*strands+.53*body);
-    float solid=smoothstep(.13,.66,body+.21*thin.r-.085*f);
-    float glass=smoothstep(.29,.77,.42*broad.a+.31*thin.g+.27*micro.g);
-    float pour=smoothstep(.34,.78,.52*strands+.29*body+.19*rope.r);
-    float torn=1.-smoothstep(.18+.21*ends,.34+.64*ends,f);
-    a*=mix(torn,.952+.054*solid,emitter.w)*(.812+.197*solid+.146*pour-.096*glass);
-    a*=1.-smoothstep(.74,.971,f)*mix(1.,.978,emitter.w);
+    vec4 film=jetFilm(s,f,run.z,emitter.w,V);
+    a*=film.a;
     #ifdef SHEET_DEPTH
     if(a*emitter.z<.153)discard;
     gl_FragColor=vec4(0.);
     return;
     #endif
-    // The glass between the streaks keeps a blue-green tint.
-    float shine=smoothstep(.426,.794,.38*thin.r+.22*micro.b+.27*broad.g+.13*rope.b);
-    vec3 clear=vec3(.018,.123,.126)*(.34+body+1.11*glass)+vec3(.054,.12,.12)*rim;
-    clear+=vec3(.071,.143,.137)*micro.g*glass;
-    vec3 white=mix(vec3(.169,.352,.395),vec3(1.06,1.18,1.21),.13+.47*pour+.46*micro.g);
-    float turbidity=.19*thin.r+.13*micro.r+.17*broad.g+.32*shine+.49*emitter.w*f*f;
-    colour=mix(clear,white,smoothstep(.06,.84,turbidity));
-    colour+=vec3(.29,.48,.51)*shine*smoothstep(.37,.94,thin.a);
-    float tendon=1.-smoothstep(.012,.089+.19*thin.a,f);
-    vec3 blade=mix(vec3(.161,.334,.382),vec3(1.13,1.31,1.42),
-      smoothstep(.24,.78,.52*broad.g+.33*thin.r+.15*micro.g));
-    colour=mix(colour,blade,tendon*.86);
+    colour=film.rgb;
+  }else if(layer>2.5){
+    float age=run.z;
+    vec2 uv=vec2(.123*s+.026*t,.27*age+.137*f-.396*t);
+    vec4 strand=texture2D(polarMap,uv);
+    vec4 rope=texture2D(polarMap,uv*vec2(2.5,2.)+.047*(strand.ga-.5));
+    vec4 drops=texture2D(polarMap,uv.yx*vec2(4.,6.)+.07*(rope.ga-.5));
+    float fibre=.21*strand.r+.24*strand.g+.21*rope.g+.19*rope.r+.15*drops.r;
+    float decay=smoothstep(.347,.714,fibre-.217*f);
+    a*=decay;
+    float scatter=.32*rope.g+.23*strand.g+.21*drops.r+.24*strand.a;
+    colour=mix(vec3(.047,.25,.266),vec3(1.47,1.59,1.61),smoothstep(.26,.784,scatter));
   }else{
     // Co-moving vortices shear the low mist, tearing filaments off its
     // upper surface. Each shell occupies a different strip in world space.
@@ -198,7 +278,7 @@ void main(){
     float air=.56*cloud.a+.29*cloud.g+.15*lace.g;
     float grain=.33*lace.g+.42*cloud.g+.25*lace.r;
     float tuft=smoothstep(.19,.8,.73*air+.27*grain+.096*(elevation-.5));
-    float soft=1.-smoothstep(.05+.19*tuft,.59+.41*tuft,f);
+    float soft=1.-smoothstep(.029+.157*tuft,.486+.51*tuft,f);
     float shade=.45*grain+.43*air+.12*f;
     float opacity=soft*(1.18+2.46*tuft+.99*grain)*(1.-.76*f)*smoothstep(.037,.218,f);
     colour=mix(vec3(.114,.282,.314),vec3(1.36,1.44,1.59),smoothstep(.208,.676,shade));
@@ -208,11 +288,10 @@ void main(){
       density=mix(density,mist.a,.83);
       colour=mix(colour,mist.xyz,.761);
     }
-    a*=density;
+    a*=density*(.74+.26*tuft);
   }
   if(a<.003)discard;
-  colour+=lightTint*(.53*rim+.024)*(.46+.54*a);
-  colour*=mix(vec3(1.),vec3(1.1,.557,.358),gold)*(1.-.33*marine);
+  colour=sprayLight(colour,V,a);
   gl_FragColor=vec4(colour,min(.985,a));
 }`
 
@@ -220,7 +299,7 @@ export function fallingWater(guide,uniforms,start){
   const verts=[],indices=[]
   let economy=0,sheet=0
   // The two quality tiers share geometry up to the extra impact fan.
-  for(const [layer,columns] of [[0,16],[2,8],[1,8]]){
+  for(const [layer,columns] of [[0,16],[2,8],[1,8],[3,12]]){
     for(let row=1;row<=560;row++)for(let j=0;j<=columns;j++){
       const i=verts.length/3
       if(row>1&&j)indices.push(i-columns-2,i-columns-1,i-1,i-1,i-columns-1,i)
@@ -261,7 +340,7 @@ export function fallingWater(guide,uniforms,start){
 export const sprayVertex=`
 attribute vec4 seed;
 uniform float pixels,seaDetail;
-uniform vec3 board;
+uniform vec3 board,sun;
 varying vec4 data;
 varying vec4 motion;
 varying vec2 offset;
@@ -269,10 +348,10 @@ void main(){
   Cross r=readRow(int(position.y));
   float z=r.z+waterPhase.x,t=waterClock.x;
   float world=r.z+waterPhase.y;
-  float wind=1.-step(.294,seed.z);
-  float lip=step(.294,seed.z)*(1.-step(.649,seed.z));
-  float surf=step(.649,seed.z);
-  float cloud=step(.822-.162*wind,seed.y);
+  float wind=1.-step(.248,seed.z);
+  float lip=step(.248,seed.z)*(1.-step(.673,seed.z));
+  float surf=step(.673,seed.z);
+  float cloud=step(.764-.124*wind,seed.y);
   float raw=smoothstep(.48,.92,r.surf);
   Throw c=release(r,shape(r,1.));
   float alpha=raw*(wind+lip+surf*c.splash);
@@ -289,7 +368,9 @@ void main(){
   float age=u/rate;
   float gust=.5+.29*sin(z*.359+t*1.16)+.16*sin(z*.91-t*.581);
   float launch=clamp(.29+.42*c.wind+.46*gust,.08,1.13);
-  float size=.0027+.0136*seed.w*seed.w;
+  float burst=smoothstep(.24,.83,.49+.216*sin(.347*z-1.743*t)+
+                         .197*sin(1.77*z+2.16*t)+.13*sin(3.51*z-3.17*t));
+  float size=(.0037+.0147*seed.w*seed.w)*(.721+.962*burst);
   float diffuse=0.;
   vec3 p,v;
   if(wind>.5){
@@ -307,10 +388,29 @@ void main(){
     p+=age*v;
     p.y-=4.905*age*age;
     v.y-=9.81*age;
-    alpha*=pressure*(.31+1.11*launch);
+    alpha*=pressure*(.38+.97*launch)*(1.+.36*burst);
     alpha*=mix(1.,smoothstep(-.16,.18,p.y-top),overhang);
     diffuse=.93;
-    if(cloud>.5)size=.31+.76*seed.w+1.03*u;
+    if(cloud>.5)size=.261+.843*seed.w+.72*u;
+  }else if(lip>.5&&seed.z<.377){
+    // Released from the inner arc while the lip pitches, not from a
+    // fixed screen position. A short flight keeps these close to the rim.
+    float near=smoothstep(2.16,3.72,r.span);
+    float at=1.-(.112+.112*near)*(.49+.48*f+.091*jitter);
+    float phi=r.span*at;
+    p=shape(r,at);
+    vec2 edge=normalize(vec2(r.width*cos(phi)+r.shift*sin(phi),
+                            max(.01,r.radius)*sin(phi)));
+    float fall=age*.667;
+    vec2 slip=edge*(2.31+4.57*seed.w+1.34*c.wind)-.391*vec2(along,f);
+    vec2 inward=vec2(-edge.y,edge.x);
+    v=vec3(slip+inward*(.387+1.82*launch+1.73*burst),1.21+2.49*along);
+    p+=fall*v;
+    p.y-=4.905*fall*fall;
+    v.y-=9.81*fall;
+    alpha*=.26+.94*burst;
+    diffuse=.49;
+    if(cloud>.5)size=.176+.43*seed.w+.37*u;
   }else if(lip>.5){
     // Separate thick and thin portions across the free surface.
     float reach=min(1.,u*(.911+.34*seed.w));
@@ -321,21 +421,21 @@ void main(){
     p+=spread*(.096+u*(.37+seed.w*.52));
     p.y+=.426*u*(1.-u);
     v+=spread;
-    alpha*=.52+.56*launch;
+    alpha*=.52+.37*launch+.771*burst;
     diffuse=.3+reach*.21;
-    if(cloud>.5)size=.133+.63*seed.w+.274*u;
+    if(cloud>.5)size=.186+.57*seed.w+.237*u;
   }else{
     p=vec3(landX(bulkRelease(r)),r.tide+.04,r.z);
     p.x+=.56*jitter;
-    float jet=smoothstep(.69,1.,seed.x)*(1.-cloud);
-    float energy=(2.26+2.71*launch+2.68*seed.w+2.19*jet)*(.78+.32*r.crash);
+    float jet=smoothstep(.62,1.,seed.x)*(1.-cloud)*(.51+1.24*burst);
+    float energy=(1.92+2.78*launch+2.24*seed.w+2.32*jet)*(.68+.28*r.crash+.47*burst);
     v=vec3(3.17*f+.94*along,energy-.85*f,1.66+.42*launch+2.37*along);
     p+=age*v;
     p.y-=4.905*age*age;
     v.y-=9.81*age;
     alpha*=.92+.51*launch;
     diffuse=1.;
-    if(cloud>.5)size=.291+.779*seed.w+.43*u;
+    if(cloud>.5)size=.227+.727*seed.w+.58*u;
   }
   p.x+=.069*f;p.z+=.117*along;
   vec4 q=viewMatrix*vec4(p,1.);
@@ -348,13 +448,15 @@ void main(){
   vec3 delta=mat3(viewMatrix)*v;
   vec2 dir=delta.xy+q.xy*(delta.z/dist);
   float speed=length(dir);
-  float stretch=mix(1.+min(3.31,speed*.309),1.,cloud);
-  float px=pixels*size*stretch/dist;
-  gl_PointSize=clamp(px,1.,mix(18.,218.,cloud));
+  float diameter=pixels*size/dist;
+  float stretch=1.+min(3.67,speed*.354)*smoothstep(.52,2.3,diameter)*(1.-cloud);
+  float px=diameter*stretch;
+  gl_PointSize=clamp(px,1.38,mix(22.,198.,cloud));
   gl_Position=projectionMatrix*q;
-  alpha*=mix(smoothstep(.19,1.12,px),.47+.53*diffuse,cloud);
-  float lit=clamp(.27+.41*launch+.32*along+.2*u+.13*seed.w,0.,1.);
-  data=vec4(alpha,cloud,lit,u);
+  alpha*=mix(smoothstep(.179,.983,diameter),.48+.52*diffuse,cloud);
+  float rim=pow(max(.0,dot(normalize(p-cameraPosition),sun)),3.46);
+  float lit=clamp(.184+.36*launch+.33*along+.147*u+.31*seed.w,0.,1.);
+  data=vec4(alpha,cloud,lit+.497*rim+.217*burst,u);
   motion=vec4(normalize(dir+vec2(.0001)),stretch,diffuse);
   offset=vec2(seed.x+world*.187+u*.076,seed.z+u*.114);
 }`
@@ -375,11 +477,11 @@ void main(){
     vec4 m=texture2D(polarMap,offset+q*vec2(.196,.113));
     float air=.45*m.g+.33*m.a+.22*m.r;
     float density=smoothstep(.316,.819,air+.41*(.26-d));
-    a*=smoothstep(.0,.267,.493-d)*density*(.243+.05*motion.w);
-    l=.26*l+.61*air+.43*p.y;
+    a*=smoothstep(.0,.247,.493-d)*density*(.367+.134*motion.w);
+    l=.48*l+.416*air+.42*p.y;
   }else{
     float r=length(q*vec2(1.,motion.z));
-    a*=.92*(1.-smoothstep(.153,.491,r));
+    a*=.941*(1.-smoothstep(.19,.493,r));
   }
   if(a<.003)discard;
   vec3 scatter=mix(vec3(.082,.176,.221),vec3(1.44,1.57,1.65),l*l);
