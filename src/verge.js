@@ -7,7 +7,11 @@ export function plantingOffset({path,j,side,route,root,away,angle,tilt,w,h,posit
   let bottom=r.width+away
   const co=Math.cos(angle),si=Math.sin(angle),ct=Math.cos(tilt),st=Math.sin(tilt)
   const last=path.length-1
-  const at=i=>path[i]??route.sample(r.s+i-j,false)
+  // A crown can have thousands of vertices beyond the same tile seam.
+  // Resolve each off-tile station once. Keep the cache local to this tree
+  // so a changed seed or a new course can never reuse samples.
+  const pad=[]
+  const at=i=>path[i]??(pad[i+last]??=route.sample(r.s+i-j,false))
   const height=root(bottom*side)
   let limit=bottom,all=bottom
   // The same XYZ rotation and non-uniform scaling as the instanced geometry.

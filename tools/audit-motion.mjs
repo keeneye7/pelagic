@@ -28,8 +28,10 @@ function begin(lab,clip,level,width,frames){
   g.optics.resize(width/devicePixelRatio,width*9/16/devicePixelRatio,level)
   lab.setupTake(ride,g,clip)
   const gl=g.ren.getContext(),ext=gl.getExtension('EXT_disjoint_timer_query_webgl2')
-  const pending=[],gpu=[],cpu=[],interval=[],calls=[],tris=[],spikes=[]
+  const pending=[],gpu=[],cpu=[],interval=[],calls=[],tris=[],spikes=[],delays=[]
   let prior=null,frame=-28,disjoint=false,motion=true,hidden=0,late=0
+  const reset=()=>{prior=null;if(document.hidden)hidden++}
+  document.addEventListener('visibilitychange',reset)
   lab.metrics=null
   function stats(list){
     if(!list.length)return null
@@ -52,6 +54,7 @@ function begin(lab,clip,level,width,frames){
       if(frame>=frames){
         if(pending.length&&++late<16){requestAnimationFrame(measure);return}
         for(const q of pending)gl.deleteQuery(q)
+        document.removeEventListener('visibilitychange',reset)
         const err=gl.getError()
         if(gl.isContextLost()||err||lab.shaderError)throw Error('WebGL '+err+' '+lab.shaderError)
         lab.metrics={
@@ -60,6 +63,7 @@ function begin(lab,clip,level,width,frames){
           calls:stats(calls),triangles:stats(tris),
           stations:[clip.s,+ride.s.toFixed(2)],visible:motion,
           over25:interval.filter(v=>v>25).length,over50:interval.filter(v=>v>50).length,
+          delays:delays.sort((a,b)=>b.interval-a.interval).slice(0,8),
           spikes:spikes.sort((a,b)=>b.ms-a.ms).slice(0,4)}
         return
       }
@@ -74,9 +78,12 @@ function begin(lab,clip,level,width,frames){
       const ms=performance.now()-start
       if(!warm){
         if(document.hidden)hidden++
-        if(prior!==null)interval.push(t-prior)
+        if(prior!==null){
+          interval.push(t-prior)
+          if(t-prior>25)delays.push({frame,s:+ride.s.toFixed(2),interval:+(t-prior).toFixed(1),priorCPU:cpu.at(-1),programs:g.ren.info.programs.length})
+        }
         prior=t
-        if(ms>10)spikes.push({ms:+ms.toFixed(2),frame,s:+ride.s.toFixed(2)})
+        if(ms>10)spikes.push({ms:+ms.toFixed(2),frame,s:+ride.s.toFixed(2),programs:g.ren.info.programs.length})
         cpu.push(ms)
         calls.push(g.ren.info.render.calls)
         tris.push(g.ren.info.render.triangles)
@@ -100,7 +107,18 @@ try{
   for(const clip of queue){
     if(last!==clip.route){scene(clip.route);last=clip.route}
     sample(begin,clip,level,width,frames)
-    run('wait','js=!!window.lab?.metrics','--timeout','42000')
+    // A different background render can temporarily hide this agent tab.
+    // Only activate our own loopback test, never another tab in the browser.
+    let interrupted=0
+    for(;;){
+      run('wait','js=!!window.lab?.metrics||document.hidden','--timeout','41000')
+      if(run('eval','!!window.lab?.metrics')==='true')break
+      const own=run('tabs').split('\n').find(x=>x.includes('127.0.0.1:')&&x.endsWith('labAudit='+process.pid))
+      const tab=own?.match(/\[(\d+)\]/)?.[1]
+      if(!tab||++interrupted>3)throw Error('No foreground animation frames. Close other audit tabs and retry.')
+      run('use',tab)
+      run('wait','js=!document.hidden','--timeout','3200')
+    }
     const row=sample(lab=>lab.metrics)
     if(row.error||!row.visible)throw Error(row.error||'Invalid movement')
     console.error(clip.route,clip.s,row.viewport.join('x'),'GPU',row.gpuMs?.median,
