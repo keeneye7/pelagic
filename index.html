@@ -1,15 +1,43 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#102532">
+  <meta name="description" content="Ride an endless 3D cycling adventure through Alpine descents, breaking waves and the clouds. Play directly in your browser with a keyboard or Bluetooth trainer.">
+  <meta property="og:title" content="Pelagic · An endless cycling adventure">
+  <meta property="og:description" content="Take a bicycle from the Swiss Alps to a curling wave. Ride in a browser with a keyboard, power meter or smart trainer.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://keeneye7.github.io/pelagic/cover.jpg">
+  <meta property="og:image:alt" content="A rider on a surf bike inside a breaking wave in Pelagic">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/svg+xml" href="/logo.svg">
-  <title>Pelagic · 끝없는 자전거 여행</title>
+  <title>Pelagic · An endless cycling adventure</title>
+  <style>
+    #boot{position:fixed;inset:0;isolation:isolate;display:flex;flex-direction:column;justify-content:center;align-items:start;
+      padding:0 clamp(24px,6vw,128px);overflow:hidden;background:#081f2b;color:#fffaf1;font-family:system-ui,sans-serif}
+    #boot img,#boot:before{position:absolute;inset:0;height:100%;width:100%;object-fit:cover;z-index:-2}
+    #boot:before{content:'';z-index:-1;background:linear-gradient(85deg,#081926d9,transparent 69%),linear-gradient(0deg,#0819258a,transparent 27%)}
+    #boot small{font:bold clamp(11px,1.03vw,16px) Space,system-ui,sans-serif;letter-spacing:.31em}
+    #boot h1{font:italic 800 clamp(66px,12.5vw,242px)/.95 'Barlow Condensed',system-ui,sans-serif;letter-spacing:-.03em;margin:.06em 0 .13em}
+    #boot p{font-weight:500;letter-spacing:.01em;margin:.5em 0;max-width:26em}
+    #boot progress{accent-color:#ff703c;width:min(305px,64vw);margin:1em 0;height:6px}
+    #boot a{color:#b5fbed;pointer-events:auto;margin-top:1em}
+    @media(max-width:650px){#boot{justify-content:start;padding-top:16svh}#boot:before{background:linear-gradient(180deg,#071c30c9,transparent 76%)}}
+  </style>
 </head>
 <body style="margin:0;background:#15202b;color:white">
-  <canvas id="ride" style="width:100%;height:100%;position:fixed;inset:0;display:block"></canvas>
-  <main id="ui"></main>
+  <canvas id="ride" aria-label="Pelagic cycling world" style="width:100%;height:100%;position:fixed;inset:0;display:block"></canvas>
+  <main id="ui">
+    <section id="boot" role="status" aria-live="polite">
+      <img alt="" fetchpriority="high" src="/cover.jpg">
+      <small>INFINITE CYCLING</small>
+      <h1>PELAGIC</h1>
+      <p id="loadText">Preparing the coast and sky</p>
+      <progress aria-label="Loading the ride"></progress>
+      <noscript>Play in a browser with JavaScript and WebGL 2 enabled.</noscript>
+    </section>
+  </main>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>

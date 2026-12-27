@@ -30,6 +30,7 @@ const d={
 export const icon=name=>`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="${name==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="${name==='pause'?3.6:1.95}" stroke-linejoin="round" stroke-linecap="round"><path d="${d[name]}"/></svg>`
 const logo=`<svg viewBox="0 0 64 44" width="52" height="38" fill="currentColor" aria-hidden="true"><path d="M0 33 25 5h10L10 33zm14 0L39 5h10L24 33zm14 0L53 5h10L46 24c-3.7 4.1-1.1 7.7 3 7.7H61L53 40H38c-5.4 0-9-2.1-10-7z"/></svg>`
 export const ko={
+  preparing:'해안과 하늘을 준비하고 있습니다',notes:'제작 노트',readCode:'소스 코드',switchLanguage:'영어로 전환',
   pin:'지점 저장',replace:'지점 덮어쓰기',restore:'저장 지점',forget:'저장한 위치 삭제',noStorage:'이 브라우저에 위치를 저장할 수 없습니다.',
   pinInfo:'이 브라우저에 출발점 한 곳을 저장할 수 있어요. 운동 기록은 종료 후 CSV로 저장하세요.',
   stored:'출발점을 저장했어요. 다음에 첫 화면의 코스 선택에서 불러오세요.',
@@ -83,10 +84,11 @@ export const ko={
   simulation:'체험',lost:'신호 대기',stats:'여정 기록',save:'CSV 저장',avg:'평균 출력',peak:'최대 출력',elapsed:'주행 시간',distance:'주행 거리',
   count:'통과한 고리',best:'최고 연속',boosts:'자동 가속',effort:'페달 에너지',surge:'가속',back:'돌아가기',skip:'이동',demo:'시뮬레이터',
   demoDetail:'장비 없이 자동으로 출발합니다.',resume:'다시 달리기',note:'키커와 파워미터를 연결하려면 Chrome을 사용하세요.',course:'코스',start:'바로 달리기',
-  zero:'페달을 돌려 출발하세요',hint:'시점',more:'더 보기',failed:'장면을 불러오지 못했습니다. WebGL 2와 로컬 서버를 확인한 후 새로고침해 주세요.',
+  zero:'페달을 돌려 출발하세요',hint:'시점',more:'더 보기',failed:'장면을 불러오지 못했습니다. WebGL 2 지원과 네트워크 연결을 확인한 뒤 다시 시도하세요.',
   reload:'다시 불러오기',ride:'라이딩',rest:'일시정지',controller:'트레이너',noChange:'기록의 정확성을 위해 한 세션에서는 입력 종류를 유지합니다.',rideAgain:'새 라이딩',soundOn:'소리 켜기',soundOff:'소리 끄기'
 }
 export const en={
+  preparing:'Preparing the coast and sky',notes:'Production notes',readCode:'Source code',switchLanguage:'Switch to Korean',
   pin:'Save spot',replace:'Replace spot',restore:'Saved spot',forget:'Remove saved location',noStorage:'Local storage is unavailable.',
   pinInfo:'Keep one starting point in this browser. Export the workout separately as CSV when you finish.',
   stored:'Start saved. Find it in Select a route on the home screen.',
@@ -138,7 +140,7 @@ export const en={
   simulation:'Demo',lost:'Waiting for signal',stats:'Ride log',save:'Save CSV',avg:'Avg power',peak:'Peak power',elapsed:'Ride time',distance:'Distance',
   count:'Gates',best:'Best chain',boosts:'Surges',effort:'Energy',surge:'Surge',back:'Back',skip:'Skip',demo:'Simulator',
   demoDetail:'Pedal-free mode starts automatically.',resume:'Resume',note:'Use Chrome to pair a KICKR or power meter.',course:'Route',start:'Ride now',
-  zero:'Pedal to start',hint:'View',more:'More',failed:'The world could not load. Check WebGL 2 and your local server, then refresh.',
+  zero:'Pedal to start',hint:'View',more:'More',failed:'The world could not load. Check WebGL 2 support and your connection, then try again.',
   reload:'Reload',ride:'Ride',rest:'Pause',controller:'Trainer',noChange:'Input type stays fixed during a session for consistent records.',rideAgain:'New ride',soundOn:'Enable audio',soundOff:'Disable audio'
 }
 export const btn=(id,title,name='',css='round',label='')=>`<button type="button" class="${css}" data-action="${id}" title="${title}" aria-label="${title}">${name?icon(name):''}${label}</button>`
@@ -153,6 +155,7 @@ export function routeGallery(t,mode){
 }
 export const menuHTML=(t,mode,connected,top,place='')=>`
   <section id="home">
+    <button class="locale round" data-action="language" title="${t.switchLanguage}" aria-label="${t.switchLanguage}" lang="${t===ko?'en':'ko'}">${t===ko?'English':'한국어'}</button>
     <nav>${btn('preview',t.preview,'play','preview-open round',t.preview)}${top}</nav>
     <div class="lead">
       <div class="kicker">${logo}<span>INFINITE CYCLING</span></div>

@@ -256,3 +256,37 @@ input[type=checkbox]:checked:after{transform:translateX(17px);background:#143132
 .stored-start:hover{color:var(--mint)}
 .store-hint{margin-top:12px;letter-spacing:-.01em}
 @media(max-width:400px){.pausebar{gap:7px}.panel .pausebar .secondary{padding:0 7px;font-size:13px;gap:5px}.pausebar svg{width:16px}}
+
+/* Language stays reachable on first launch, without opening a modal. */
+#home .locale{position:absolute;top:clamp(20px,4vh,50px);left:var(--x);width:auto;min-width:69px;padding:0 15px;
+  font-size:13px;font-weight:650;text-shadow:0 1px 4px #0003;z-index:3}
+#home nav,.locale,.lead,.routes,.how{margin-top:env(safe-area-inset-top,0)}
+.info-links{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px 18px;margin-top:19px}
+.info-links a{color:var(--mint);text-underline-offset:4px;font-size:13px;pointer-events:auto}
+@media(max-width:435px){
+  #home .locale{left:15px;padding:0 11px;font-size:12px;min-width:56px}
+  #home nav{gap:6px;right:15px}
+  #home .preview-open{font-size:12px;padding:0 12px}
+}
+@media(max-width:364px){
+  #home nav .round{width:34px;height:36px}
+  #home .locale{height:36px;left:10px}
+  #home nav{right:10px}
+  #home nav .preview-open{width:auto;padding:0 11px}
+  #home .preview-open svg{display:none}
+  #home .course{min-width:112px}
+  #home .routes{left:16px;gap:6px}
+  #home .course small{letter-spacing:.064em}
+}
+@media(max-height:480px){
+  #home nav,#home .locale{top:max(10px,env(safe-area-inset-top));margin-top:0}
+  #home .lead{top:46%}
+  #home .lead .kicker{display:none}
+}
+@media(max-height:370px){
+  #home .actions{margin-top:9px}
+  #home h1{font-size:15vh}
+  #home .lead p{font-size:12px}
+  #home .lead{top:46%}
+  #home .credit{bottom:9px}
+}

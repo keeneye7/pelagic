@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pelagic · 자료 및 라이선스</title>
+<title>Pelagic · Data and licences</title>
 <style>
   body{background:#091820;color:#e5ebee;margin:0;font:16px/1.7 system-ui,sans-serif;word-break:keep-all}
   main{width:min(720px,90vw);margin:7vh auto 14vh}
@@ -10,27 +10,47 @@
   h2{font-size:23px;margin:2em 0 0}b{color:#ff7953}a{color:#9affe8;text-underline-offset:.22em}
   ul{list-style:none;padding:0}li{border-top:1px solid #ffffff2a;padding:.7em 0;font-size:.9em;color:#c1cdd2}
   li a{display:inline-block;width:min(70vw,235px)}footer{margin-top:2em;color:#a3babd}
+  #ko:not(:target) ~ main [lang="ko"],#ko:target ~ main [lang="en"]{display:none}
+  #ko{position:absolute;top:0}
+  nav{float:right;padding-top:.5em}nav a,.back{font-size:14px}
+  .back{margin-left:12px}li a{display:inline;width:auto}
+  li a + a{margin-left:.5em}
+  @media(max-width:500px){body{font-size:14px}li{line-height:2.1}}
 </style>
+<span id="ko"></span>
 <main>
+  <nav><a href="#ko" lang="en">한국어</a><a href="#" lang="ko">English</a></nav>
   <h1>PELAGIC</h1>
   <b>DATA &amp; LICENCES</b>
-  <h2>코드와 그래픽</h2>
-  <p>Pelagic의 원본 소스 코드, 절차 생성 모델, 셰이더와 제작 도구는 <a href="./licenses/pelagic.txt">MIT 라이선스</a>로 배포합니다. 아래 자료에는 각각의 이용 조건이 적용됩니다.</p>
-  <p>3D 엔진 <a href="./licenses/three.txt">Three.js · MIT</a><br>
+  <h2 lang="en">Code and graphics</h2>
+  <h2 lang="ko">코드와 그래픽</h2>
+  <p lang="en">The original Pelagic code, procedural models, shaders and build tools are distributed under the <a href="./licenses/pelagic.txt">MIT licence</a>. The data and assets below retain their own terms.</p>
+  <p lang="ko">Pelagic의 원본 소스 코드, 절차 생성 모델, 셰이더와 제작 도구는 <a href="./licenses/pelagic.txt">MIT 라이선스</a>로 배포합니다. 아래 자료에는 각각의 이용 조건이 적용됩니다.</p>
+  <p lang="en">3D engine <a href="./licenses/three.txt">Three.js · MIT</a><br>
+  Fonts <a href="./licenses/barlow.txt">Barlow Condensed</a> · <a href="./licenses/space-grotesk.txt">Space Grotesk</a> · <a href="./licenses/fontsource-space.txt">Fontsource notice</a> · SIL OFL 1.1</p>
+  <p lang="ko">3D 엔진 <a href="./licenses/three.txt">Three.js · MIT</a><br>
   글꼴 <a href="./licenses/barlow.txt">Barlow Condensed</a> · <a href="./licenses/space-grotesk.txt">Space Grotesk</a> · <a href="./licenses/fontsource-space.txt">Fontsource notice</a> · SIL OFL 1.1</p>
   <h2>Derived from © swisstopo</h2>
-  <p>스위스 연방지형청의 swissALTI3D, swissALTIRegio, SWISSIMAGE 및 swissTLM3D를 가공했습니다. 그랑생베르나르의 도로와 베르비에의 지형을 바탕으로 노면, 설질, 건물, 식생과 주행선을 게임에 맞게 재구성했습니다. 코스와 속도는 가상이며 길 찾기나 실제 주행에 사용할 수 없습니다.</p>
-  <p><a href="https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices">swisstopo · 이용 조건</a> · <a href="./licenses/passV1.txt">1.0 산악 지형 범위와 출처</a></p>
-  <h2>태평양의 능선</h2>
-  <p>가상의 화산섬에는 카우아이섬 북서부를 가공한 지형과 식생 정보가 들어 있습니다.</p>
-  <p>U.S. Geological Survey · <a href="https://www.usgs.gov/3d-elevation-program/about-3dep-products-services">3DEP</a>. Contains modified Copernicus Sentinel data 2021, 2023, 2025. <a href="./licenses/windward.txt">사용 범위와 출처</a></p>
-  <h2>재질 지도</h2>
-  <p><a href="https://polyhaven.com/license">Poly Haven · CC0</a>의 표면 사진과 노멀 맵을 사용했습니다.</p>
+  <p lang="en">The pass, valley and Verbier slopes use swissALTI3D, swissALTIRegio, SWISSIMAGE and swissTLM3D. We adapted the surfaces, snow, buildings, vegetation and riding lines. These routes and speeds are simulated. Do not use this game for navigation.</p>
+  <p lang="ko">스위스 연방지형청의 swissALTI3D, swissALTIRegio, SWISSIMAGE 및 swissTLM3D를 가공했습니다. 그랑생베르나르의 도로와 베르비에의 지형을 바탕으로 노면, 설질, 건물, 식생과 주행선을 게임에 맞게 재구성했습니다. 코스와 속도는 가상이며 길 찾기나 실제 주행에 사용할 수 없습니다.</p>
+  <p lang="en"><a href="https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices">swisstopo terms of use</a> · <a href="./licenses/passV1.txt">Alpine data and coverage in 1.0</a></p>
+  <p lang="ko"><a href="https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices">swisstopo · 이용 조건</a> · <a href="./licenses/passV1.txt">1.0 산악 지형 범위와 출처</a></p>
+  <h2 lang="en">Pacific ridges</h2>
+  <h2 lang="ko">태평양의 능선</h2>
+  <p lang="en">The fictional volcanic island incorporates elevation and vegetation data from northwest Kauaʻi.</p>
+  <p lang="ko">가상의 화산섬에는 카우아이섬 북서부를 가공한 지형과 식생 정보가 들어 있습니다.</p>
+  <p lang="en">U.S. Geological Survey · <a href="https://www.usgs.gov/3d-elevation-program/about-3dep-products-services">3DEP</a>. Contains modified Copernicus Sentinel data 2021, 2023, 2025. <a href="./licenses/windward.txt">Sources and coverage</a></p>
+  <p lang="ko">U.S. Geological Survey · <a href="https://www.usgs.gov/3d-elevation-program/about-3dep-products-services">3DEP</a>. Contains modified Copernicus Sentinel data 2021, 2023, 2025. <a href="./licenses/windward.txt">사용 범위와 출처</a></p>
+  <h2 lang="en">Materials</h2>
+  <h2 lang="ko">재질 지도</h2>
+  <p lang="en">Surface photographs and normal maps from <a href="https://polyhaven.com/license">Poly Haven · CC0</a>.</p>
+  <p lang="ko"><a href="https://polyhaven.com/license">Poly Haven · CC0</a>의 표면 사진과 노멀 맵을 사용했습니다.</p>
   <ul>
     <li><a href="https://polyhaven.com/a/asphalt_01">Asphalt 01</a> Dario Barresi, Charlotte Baglioni</li>
     <li><a href="https://polyhaven.com/a/coast_sand_01">Coast Sand 01</a> Rob Tuytel</li>
     <li><a href="https://polyhaven.com/a/concrete_wall_004">Concrete Wall 004</a> Dario Barresi, Charlotte Baglioni</li>
     <li><a href="https://polyhaven.com/a/grass_ground">Grass Ground</a> Charlotte Baglioni</li>
+    <li><a href="https://polyhaven.com/a/grass_path_3">Grass Path 3</a> Rob Tuytel</li>
     <li><a href="https://polyhaven.com/a/gray_rocks">Gray Rocks</a> Dimitrios Savva</li>
     <li><a href="https://polyhaven.com/a/marble_cliff_01">Marble Cliff 01</a> Amal Kumar</li>
     <li><a href="https://polyhaven.com/a/marble_cliff_06">Marble Cliff 06</a> Amal Kumar</li>
@@ -38,8 +58,10 @@
     <li><a href="https://polyhaven.com/a/rock_face_03">Rock Face 03</a> Dario Barresi, Rico Cilliers</li>
     <li><a href="https://polyhaven.com/a/snow_02">Snow 02</a> Rob Tuytel</li>
   </ul>
-  <h2>해안의 식생과 지층</h2>
-  <p><a href="https://polyhaven.com/license">Poly Haven · CC0</a> 모델에서 줄기와 잎의 분포를 추출하고, 세 암벽의 굴곡과 색상으로 절벽을 재구성했습니다.</p>
+  <h2 lang="en">Coastal vegetation and geology</h2>
+  <h2 lang="ko">해안의 식생과 지층</h2>
+  <p lang="en">We clustered stems and leaves from <a href="https://polyhaven.com/license">Poly Haven · CC0</a> models and rebuilt the cliffs using colour, normals and depth from three rock scans.</p>
+  <p lang="ko"><a href="https://polyhaven.com/license">Poly Haven · CC0</a> 모델에서 줄기와 잎의 분포를 추출하고, 세 암벽의 굴곡과 색상으로 절벽을 재구성했습니다.</p>
   <ul>
     <li><a href="https://polyhaven.com/a/island_tree_01">Island Tree 01</a>, <a href="https://polyhaven.com/a/island_tree_02">Island Tree 02</a>, <a href="https://polyhaven.com/a/fern_02">Fern 02</a>, <a href="https://polyhaven.com/a/pachira_aquatica_01">Pachira Aquatica 01</a> Rob Tuytel, Rico Cilliers</li>
     <li><a href="https://polyhaven.com/a/shrub_02">Shrub 02</a> Rico Cilliers</li>
@@ -48,14 +70,16 @@
     <li><a href="https://polyhaven.com/a/rock_face_01">Rock Face 01</a> Dario Barresi</li>
     <li><a href="https://polyhaven.com/a/rock_moss_set_01">Rock Moss Set 01</a> Kless Gyzen</li>
   </ul>
-  <h2>하늘과 반사광</h2>
-  <p>아래 <a href="https://polyhaven.com/license">Poly Haven · CC0</a> HDRI의 윗반구를 태양 방위에 맞추고 로그 밝기로 인코딩했습니다. <a href="./licenses/skylight.txt">원본과 변환 정보</a></p>
+  <h2 lang="en">Sky and reflections</h2>
+  <h2 lang="ko">하늘과 반사광</h2>
+  <p lang="en">We aligned the upper hemispheres of these <a href="https://polyhaven.com/license">Poly Haven · CC0</a> panoramas to the sun and encoded the radiance on a logarithmic scale. <a href="./licenses/skylight.txt">Sources and conversion</a></p>
+  <p lang="ko">아래 <a href="https://polyhaven.com/license">Poly Haven · CC0</a> HDRI의 윗반구를 태양 방위에 맞추고 로그 밝기로 인코딩했습니다. <a href="./licenses/skylight.txt">원본과 변환 정보</a></p>
   <ul>
     <li><a href="https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky">Kloofendal 48°</a> Greg Zaal, Jarod Guest</li>
     <li><a href="https://polyhaven.com/a/kloofendal_38d_partly_cloudy_puresky">Kloofendal 38°</a> Greg Zaal, Jarod Guest</li>
     <li><a href="https://polyhaven.com/a/evening_road_01_puresky">Evening Road 01</a> Sergej Majboroda, Jarod Guest</li>
     <li><a href="https://polyhaven.com/a/overcast_soil_puresky">Overcast Soil</a> Sergej Majboroda, Jarod Guest</li>
   </ul>
-  <footer>© 2026 Pelagic contributors · <a href="./">게임으로 이동</a></footer>
+  <footer>© 2026 Pelagic contributors<a class="back" href="./?lang=en" lang="en">Play Pelagic</a><a class="back" href="./?lang=ko" lang="ko">게임으로 이동</a></footer>
 </main>
 </html>

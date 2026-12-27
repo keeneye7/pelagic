@@ -35,7 +35,7 @@ for(const file of (await readdir(resolve(publicDir,'licenses'))).sort()){
   credits=credits.replaceAll('./'+name,'#'+id)
   licences+=`<section id="${id}"><h2>${file}</h2><pre style="white-space:pre-wrap;overflow-wrap:anywhere">${escape(await text(name))}</pre></section>`
 }
-credits=credits.replace('<footer>',licences+'<footer>').replace(' · <a href="./">게임으로 이동</a>','')
+credits=credits.replace('<footer>',licences+'<footer>').replace(/<a class="back"[^>]*>.*?<\/a>/g,'')
 pack.push(tag('credits.html',Buffer.from(credits)))
 const built=await build({
   root,configFile:false,base:'./',logLevel:'error',define:{__PELAGIC_PACKED__:'true'},
@@ -48,7 +48,9 @@ if(!script||!css||built.output.length!==2||/url\((?!["']?data:)/.test(css))
   throw Error('Assets were not all inlined. Inspect the bundle before shipping.')
 const icon='data:image/svg+xml;base64,'+b64(await read('logo.svg'))
 const template=await readFile(resolve(root,'index.html'),'utf8')
+const cover='data:image/jpeg;base64,'+b64(await read('cover.jpg'))
 const body=template.replace('href="/logo.svg"',`href="${icon}"`)
+  .replace('src="/cover.jpg"','src="'+cover+'"')
   .replace('</head>',()=>'<style>'+css+'</style></head>')
   .replace('<script type="module" src="/src/main.js"></script>',()=>pack.join('\n')+
     '\n<script>'+script.replace(/<\/script/gi,'<\\/script')+'</script>')

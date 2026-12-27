@@ -25,7 +25,7 @@ git archive --prefix=Pelagic-skill-pack/ --format=zip -o "$stage/Pelagic-skills.
 mkdir -p "$game/tools"
 cp -R dist "$game/"
 cp tools/serve.js "$game/tools/"
-cp LICENSE PLAY.md 'Play Pelagic.command' "$game/"
+cp LICENSE PLAY.md PLAY.ko.md 'Play Pelagic.command' "$game/"
 # Windows clients get CRLF even if autocrlf was disabled in the maintainer's checkout.
 node --input-type=module - "$game" <<'NODE'
 import {readFileSync,writeFileSync} from 'node:fs'

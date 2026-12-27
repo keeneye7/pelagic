@@ -17,7 +17,7 @@ const byId=id=>document.getElementById(id)
 const canvas=byId('ride'),ui=byId('ui')
 const style=document.createElement('div')
 ui.after(style)
-const opts={language:'ko',quality:4,pov:0,alpinePov:1,sound:true,
+const opts={language:'en',quality:4,pov:0,alpinePov:1,sound:true,
   reference:165,assist:true,companion:true,collect:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}
 try{
   const v=JSON.parse(localStorage.getItem('pelagic.settings.v1')||'{}')
@@ -30,6 +30,24 @@ opts.pov=clamp(Math.round(opts.pov),0,2)
 const query=new URLSearchParams(location.search)
 if(['ko','en'].includes(query.get('lang')))opts.language=query.get('lang')
 let t=opts.language==='ko'?ko:en
+const studioURL=()=>'https://keeneye7.github.io/'+(t===ko?'?lang=ko':'')
+function localizePage(){
+  document.documentElement.lang=t===ko?'ko':'en'
+  document.title='Pelagic · '+t.name
+  canvas.setAttribute('aria-label',t.name)
+}
+function switchLanguage(lang){
+  opts.language=lang==='ko'?'ko':'en'
+  t=opts.language==='ko'?ko:en
+  if(query.has('lang')){
+    query.set('lang',opts.language)
+    const url=new URL(location.href)
+    url.searchParams.set('lang',opts.language)
+    try{history.replaceState(history.state,'',url)}catch{}
+  }
+  localizePage()
+}
+localizePage()
 const preview=[146,406,765,17340,24638,518,518,81,476,7214,17340]
 let mode=Math.max(0,modes.indexOf(query.get('route')||'tour'))
 const g=new Engine(),aud=new RideSound()
@@ -64,7 +82,6 @@ function options(){
   ride.collect=opts.collect;ride.companion=opts.companion
   aud.active=opts.sound
   if(!opts.sound)aud.stop()
-  document.documentElement.lang=t===ko?'ko':'en'
   const next=opts.quality===4?budget.level:opts.quality
   if(g.level!==next){g.level=next;g.resize()}
 }
@@ -149,7 +166,7 @@ function begin(){
   options();aud.unlock()
   controls()
   if(hardware)trainer.control?.start()
-  hint(ride.tour?t.tourHelp:ride.powder?t.snowHelp:ride.mountain?t.advice:hardware?t.tips:t.reminder+'  ·  C '+t.hint+'  ·  Esc '+t.pause,7)
+  hint(hardware&&!ride.launched&&!trainer.read().watts?t.zero:ride.tour?t.tourHelp:ride.powder?t.snowHelp:ride.mountain?t.advice:hardware?t.tips:t.reminder+'  ·  C '+t.hint+'  ·  Esc '+t.pause,7)
   previous=performance.now()
 }
 function hint(text,sec=3.8){
@@ -284,7 +301,8 @@ function closePanel(){
   if(isStart())homeControls()
 }
 function show(next){
-  if(next!==panel)panelFrom=panel
+  const same=next===panel
+  if(!same)panelFrom=panel
   panel=next;ui.inert=true
   let heading,html=''
   if(panel==='options'){
@@ -294,7 +312,7 @@ function show(next){
       topRow(t.ref+' (W)',t.refHint,`<input type="number" min="30" max="550" step="5" value="${opts.reference}" data-option="reference">`)+
       toggle('assist',t.assist)+toggle('companion',t.friend)+(ride.mountain?'':toggle('collect',t.rings))+
       toggle('reduced',t.screen)+toggle('sound',t.sound)+
-      topRow(t.lang,'',`<select data-option="language"><option value="ko" ${t===ko?'selected':''}>한국어</option><option value="en" ${t===en?'selected':''}>English</option></select>`)+
+      topRow(t.lang,'',`<select data-option="language"><option value="en" ${t===en?'selected':''}>English</option><option value="ko" ${t===ko?'selected':''}>한국어</option></select>`)+
       large('close',t.back,'right','primary')+large('help',t.help,'help','back')
   }else if(panel==='routes'){
     heading=screen==='paused'?t.changeCourse:t.select
@@ -307,7 +325,7 @@ function show(next){
     html='<p>'+(mode===10?t.tourHelp:ride.mountain?t.descent:t.tips)+'</p><p>'+(ride.powder?t.snowHelp:ride.mountain?t.descendHelp:t.auto)+'</p>'+
       '<p>'+t.sceneTap+(!hardware?' '+t.powerTap:'')+'</p>'+
       topRow(ride.powder?t.skyChange:ride.mountain?t.weather:t.lightMode,'','<kbd>V</kbd>')+
-      t.keys.map((v,i)=>i===4&&mode!==0&&mode!==10&&!ride.mountain?'':topRow(i===2&&ride.mountain?t.brake:v,'',`<kbd>${['↑ / ↓','← / →','Space','C','N','H','Esc'][i]}</kbd>`)).join('')+(!hardware?topRow(t.coastKey,'','<kbd>0</kbd>'):'')+large('close',t.back,'right','primary')+`<a class="data-link" href="${asset('credits.html')}" target="_blank" rel="noopener">${t.credits} ↗</a>`
+      t.keys.map((v,i)=>(i===0&&hardware)||(i===4&&mode!==0&&mode!==10&&!ride.mountain)?'':topRow(i===2&&ride.mountain?t.brake:v,'',`<kbd>${['↑ / ↓','← / →','Space','C','N','H','Esc'][i]}</kbd>`)).join('')+(!hardware?topRow(t.coastKey,'','<kbd>0</kbd>'):'')+large('close',t.back,'right','primary')+`<div class="info-links"><a href="${asset('credits.html')}${t===ko?'#ko':''}" target="_blank" rel="noopener">${t.credits} ↗</a><a href="${studioURL()}" rel="noopener noreferrer" target="_blank">${t.notes} ↗</a><a href="https://github.com/keeneye7/pelagic" rel="noopener noreferrer" target="_blank">${t.readCode} ↗</a></div>`
   }else if(panel==='device'){
     heading=t.pair
     const busy=trainer.state==='scanning'||trainer.state==='connecting'
@@ -346,7 +364,7 @@ function show(next){
   style.innerHTML=modal(heading,t,html)
   const body=style.querySelector('.panel')
   if(panel==='routes')body.classList.add('atlas')
-  body.scrollTop=panel==='routes'?0:oldScroll
+  body.scrollTop=same&&panel!=='routes'?oldScroll:0
   body.querySelector('button')?.focus({preventScroll:true})
 }
 
@@ -445,6 +463,10 @@ function coast(){
 }
 function action(id){
   if(screen==='preview'&&id!=='fullscreen'){previewSession.action(id);return}
+  if(id==='language'&&isStart()){
+    switchLanguage(t===ko?'en':'ko');settings();homeControls()
+    ui.querySelector('[data-action="language"]')?.focus({preventScroll:true});return
+  }
   if(id==='preview'){startPreview();return}
   if(id==='clearStart'){place=null;home();return}
   if(id==='setPoint'&&panel==='pause'){
@@ -515,7 +537,7 @@ style.addEventListener('change',e=>{
   }
   if(!key)return
   if(key==='language'){
-    opts.language=el.value;t=opts.language==='ko'?ko:en
+    switchLanguage(el.value)
     show('options')
   }else if(key==='reference'){
     opts[key]=clamp(Math.round(el.valueAsNumber||165),30,550);el.value=opts[key]
@@ -616,8 +638,8 @@ function playing(dt){
   for(const [event,n] of ride.events){
     if(event==='world'){budget.reset();options();controls();notify(chapterTitle(ride.r.ch),2.5)}
     if(event==='chapter')notify(chapterTitle(n),2.1)
-    if(event==='surge')notify(t.surge+'  /  SURGE',1.25)
-    if(event==='gate'&&opts.collect&&n%5===0)notify('×'+n+'  CHAIN',1.22)
+    if(event==='surge')notify(t.surge,1.25)
+    if(event==='gate'&&opts.collect&&n%5===0)notify('×'+n+(t===ko?'  연속':'  CHAIN'),1.22)
     aud.accent(event)
   }
   ride.events.length=0
@@ -659,18 +681,25 @@ function failure(err){
   ready=false;screen='error';aud.stop();trainer.disconnect();hidePanel()
   console.error(err)
   if(import.meta.env.DEV)window.pelagicError=err.stack||String(err)
+  if(byId('boot')){
+    byId('boot').querySelector('progress')?.remove()
+    byId('loadText').textContent=t.failed
+    byId('boot').insertAdjacentHTML('beforeend',large('reload',t.reload)+'<a href="'+studioURL()+'">'+t.notes+' ↗</a>')
+    return
+  }
   ui.innerHTML=`<div class="loading"><b>PELAGIC</b><p>${t.failed}</p>${ride?.time?large('save',t.save,'download'):''}${large('reload',t.reload)}</div>`
 }
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();failure('WebGL context lost')})
 async function start(){
-  ui.innerHTML='<div class="loading">PELAGIC</div>'
+  byId('loadText').textContent=t.preparing
+  byId('boot').querySelector('progress').setAttribute('aria-label',t.preparing)
   await g.load(canvas)
   let shaderError=''
   g.ren.debug.onShaderError=(gl,program,v,f)=>{
     shaderError=gl.getShaderInfoLog(f)||gl.getShaderInfoLog(v)||gl.getProgramInfoLog(program)
     console.error(shaderError)
   }
-  if(mode>=5){ui.innerHTML='<div class="loading">'+t.geo+'</div>';await prepareMode()}
+  if(mode>=5){byId('loadText').textContent=t.geo;await prepareMode()}
   ready=true;home()
   if(shaderError)throw Error(shaderError)
   if(import.meta.env.DEV){
