@@ -34,19 +34,6 @@ export const tour=[
   ...water,{...orbit,seconds:17},...flight
 ]
 
-// Each start marker points to an ordinary ride. No effort samples, speed,
-// airtime, points, timing, device state or AI weights are kept from the take.
-export function marker(ride,pov,clock){
-  return {mode:ride.mode,s:ride.s,light:ride.skyMode,pov,clock}
-}
-export function atMarker(ride,place){
-  if(!place||place.mode!==ride.mode)return ride
-  ride.seek(place.s)
-  ride.skyMode=place.light
-  ride.startView=place.pov
-  return ride
-}
-
 export const titles=[
   ['베르비에의 가루눈','Powder at Verbier'],
   ['그랑 생베르나르','Grand St Bernard'],

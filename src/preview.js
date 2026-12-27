@@ -1,6 +1,7 @@
 import {Ride} from './ride.js'
 import {Route} from './route.js'
-import {tour,marker,position,duration,setupTake,titles} from './takes.js'
+import {marker} from './places.js'
+import {tour,position,duration,setupTake,titles} from './takes.js'
 import {btn,ko} from './ui.js'
 
 const stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')

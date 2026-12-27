@@ -45,7 +45,7 @@ function start(base){
   function sample(row){
     const {geometries,textures}=stats.memory
     const end={geometries,textures,programs:stats.programs.length,
-      coastChunks:g.world.chunks.size,parkChunks:g.freeride?.parts.size??0}
+      coastChunks:g.world.chunks.size,parkChunks:g.freeride?.parts.size??0,staged:g.staging.ready.size}
     row.frames++
     for(const [key,value] of Object.entries(end))row.peak[key]=Math.max(row.peak[key]||0,value)
     row.end=end
@@ -62,12 +62,15 @@ function start(base){
       g.pov=surf?2:Math.floor(ride.time/63)%3
       ride.skyMode=Math.floor(ride.time/123)%4
       g.render(ride,3)
+      g.prepareLeg(ride,3)
+      // Run the ordinary per-frame preparation queue between sparse samples.
+      for(let j=0;j<30&&g.staging.pending?.length;j++)g.staging.step(.05)
       const error=gl.getError()
       if(error||gl.isContextLost()||lab.shaderError)throw Error('WebGL '+error+' '+lab.shaderError)
       if(![...g.cam.matrixWorld.elements,...g.cam.projectionMatrix.elements,
         ...g.hero.root.matrixWorld.elements,ride.s,ride.speed,ride.distance,ride.watts].every(Number.isFinite))
         throw Error('Non-finite transform or travel at '+ride.time)
-      if(g.world.chunks.size>38||g.freeride?.parts.size>17)throw Error('Chunk budget exceeded at '+ride.time)
+      if(g.world.chunks.size>38||g.freeride?.parts.size>17||g.staging.ready.size>27)throw Error('Chunk budget exceeded at '+ride.time)
       sample(legRow);sample(lapRow)
       const initial=ride.distance
       for(let j=0;j<3;j++)ride.step(1,{watts:156})

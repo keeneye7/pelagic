@@ -1,5 +1,7 @@
 import {asset} from './assets.js'
 const d={
+  trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
+  pin:'M5 4q0-2 2-2h10q2 0 2 2v18l-7-5-7 5Z',
   snow:'M12 1v22M2 6l20 12M2 18 22 6M9 3l3 3 3-3M9 21l3-3 3 3M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1',
   sun:'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
   brake:'M19 12a7 7 0 1 1-14 0 7 7 0 1 1 14 0M4 5Q-2 12 4 19M20 5q6 7 0 14M12 8v5m0 2v1',
@@ -28,6 +30,9 @@ const d={
 export const icon=name=>`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="${name==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="${name==='pause'?3.6:1.95}" stroke-linejoin="round" stroke-linecap="round"><path d="${d[name]}"/></svg>`
 const logo=`<svg viewBox="0 0 64 44" width="52" height="38" fill="currentColor" aria-hidden="true"><path d="M0 33 25 5h10L10 33zm14 0L39 5h10L24 33zm14 0L53 5h10L46 24c-3.7 4.1-1.1 7.7 3 7.7H61L53 40H38c-5.4 0-9-2.1-10-7z"/></svg>`
 export const ko={
+  pin:'지점 저장',replace:'지점 덮어쓰기',restore:'저장 지점',forget:'저장한 위치 삭제',noStorage:'이 브라우저에 위치를 저장할 수 없습니다.',
+  pinInfo:'이 브라우저에 출발점 한 곳을 저장할 수 있어요. 운동 기록은 종료 후 CSV로 저장하세요.',
+  stored:'출발점을 저장했어요. 다음에 첫 화면의 코스 선택에서 불러오세요.',
   preview:'2분 미리보기',prevCut:'이전 풍경',previewResume:'미리보기 계속',fromHere:'출발점으로 선택',customStart:'선택한 출발점',clearStart:'기본 출발점으로 돌아가기',
   go:'라이딩 시작',test:'장비 없이 체험',pair:'트레이너 연결',source:'연결 기기',name:'끝없는 자전거 여행',
   intro:'해안에서 파도 속으로, 구름 너머까지.',
@@ -82,6 +87,9 @@ export const ko={
   reload:'다시 불러오기',ride:'라이딩',rest:'일시정지',controller:'트레이너',noChange:'기록의 정확성을 위해 한 세션에서는 입력 종류를 유지합니다.',rideAgain:'새 라이딩',soundOn:'소리 켜기',soundOff:'소리 끄기'
 }
 export const en={
+  pin:'Save spot',replace:'Replace spot',restore:'Saved spot',forget:'Remove saved location',noStorage:'Local storage is unavailable.',
+  pinInfo:'Keep one starting point in this browser. Export the workout separately as CSV when you finish.',
+  stored:'Start saved. Find it in Select a route on the home screen.',
   preview:'2 min preview',prevCut:'Previous scene',previewResume:'Continue preview',fromHere:'Set start point',customStart:'Chosen start',clearStart:'Restore default start',
   go:'Start ride',test:'Try without a trainer',pair:'Connect trainer',source:'Input',name:'An endless cycling adventure',
   intro:'Ride the coast, carve the surf and soar through the clouds.',

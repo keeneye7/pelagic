@@ -55,6 +55,21 @@ export class Engine{
     if(route.extreme)this.freeride?.stage(route,s)
     else this.world.stage(route,s)
   }
+  prepareLeg(ride,dt){
+    if(ride.tour){
+      const leg=ride.current
+      if(ride.inbound!==leg){
+        ride.inbound=leg
+        this.staging.clear()
+      }
+      if(leg.end-ride.s<160&&ride.staged!==leg){
+        ride.staged=leg
+        const next=ride.legs[ride.leg+1]
+        if(next)this.preload(next.route,next.start)
+      }
+      this.staging.step(dt)
+    }
+  }
   async snowField(){
     if(!this.snowReady)this.snowReady=loadPowder(this.powderGroup,this.art,this.light)
     try{this.powder=await this.snowReady;return this.powder.route}

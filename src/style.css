@@ -251,3 +251,8 @@ input[type=checkbox]:checked:after{transform:translateX(17px);background:#143132
   .cut-info{margin-bottom:0}
   .cut-credit{bottom:4px}
 }
+.stored{display:flex;gap:10px;justify-content:flex-start;align-items:center;margin:0 0 14px}
+.stored-start{padding:8px 12px;border-radius:12px;background:#7ef4df16;color:var(--mint);font-size:14px;white-space:normal;text-align:left}
+.stored-start:hover{color:var(--mint)}
+.store-hint{margin-top:12px;letter-spacing:-.01em}
+@media(max-width:400px){.pausebar{gap:7px}.panel .pausebar .secondary{padding:0 7px;font-size:13px;gap:5px}.pausebar svg{width:16px}}

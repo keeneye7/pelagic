@@ -26,19 +26,33 @@ export class GrandTour extends Ride{
     this.tour=true;this.reveal=0;this.fade=0
   }
   get current(){return this.legs[this.leg]}
-  changeLeg(skipped=false){
-    if(++this.leg===this.legs.length){
-      this.legs=itinerary(this.worlds,++this.lap)
-      this.leg=0
-    }
-    const {route,start,snow,storm}=this.current
+  // Resuming a landscape always starts with a new workout and a cold
+  // controller. Reject a stale station instead of jumping into a wrong leg.
+  locate(lap,leg,s){
+    if(!Number.isInteger(lap)||lap<0||lap>25000||!Number.isInteger(leg)||!Number.isFinite(s))return false
+    const legs=itinerary(this.worlds,lap)
+    if(!legs[leg]||s<legs[leg].start||s>=legs[leg].end)return false
+    this.legs=legs;this.lap=lap;this.leg=leg
+    this.enter(s)
+    return true
+  }
+  enter(s){
+    const {route,snow,storm}=this.current
     if(snow!==undefined)route.snow=snow
     if(storm!==undefined)route.storm=storm
     this.route=route
     this.alpine=!!route.alpine;this.extreme=!!route.extreme
     this.powder=!!route.powder;this.mountain=this.alpine||this.extreme
     this.energy=0;this.combo=0;this.braking=false;this.draft=false
-    this.seek(start)
+    this.seek(s)
+  }
+  changeLeg(skipped=false){
+    if(++this.leg===this.legs.length){
+      this.legs=itinerary(this.worlds,++this.lap)
+      this.leg=0
+    }
+    delete this.startView
+    this.enter(this.current.start)
     this.reveal=this.fade=skipped?.34:1
     this.events.push(['world',this.leg])
   }

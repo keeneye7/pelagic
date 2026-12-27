@@ -7,6 +7,7 @@ import {resolve} from 'node:path'
 import {existsSync,mkdirSync,writeFileSync,renameSync,appendFileSync,unlinkSync} from 'node:fs'
 import {once} from 'node:events'
 import {parseArgs} from 'node:util'
+import {pass,water,flight,powder,coast,tide,surf,orbit,tour,shot} from '../src/takes.js'
 
 const {values:args}=parseArgs({options:{
   port:{type:'string',default:'5173'},fps:{type:'string',default:'60'},width:{type:'string',default:'1920'},
@@ -14,7 +15,7 @@ const {values:args}=parseArgs({options:{
 }})
 if(args.help){
   console.log('node tools/replay.mjs --port 5173 --shot tour --width 1920 --fps 60 --audio --out NEW_DIRECTORY')
-  console.log('Shots: tour, pass, water, flight, powder, coast, still-water, surf, orbit, compare, sweep, smoke. See the shot list in this file.')
+  console.log('Shots: tour, pass, one-pass, water, flight, powder, coast, still-water, surf, orbit, compare, sweep, smoke. See the shot list in this file.')
   process.exit()
 }
 const fps=Number(args.fps),width=Number(args.width),height=width*9/16,port=Number(args.port)
@@ -27,8 +28,7 @@ function command(...params){
   return execFileSync(cli,['--space',space,...params],{maxBuffer:16<<20,timeout:30000,encoding:'utf8'}).trim()
 }
 const ev=expr=>command('eval',expr)
-import {pass,water,flight,powder,coast,tide,surf,orbit,tour} from '../src/takes.js'
-const shots=({tour,pass,water,flight,powder:[powder],coast:[coast],'still-water':[tide],surf:[surf],orbit:[orbit],compare:[tide,surf],
+const shots=({tour,pass,water,flight,'one-pass':[shot('bernard',460,1,48,19,121,2.83)],powder:[powder],coast:[coast],'still-water':[tide],surf:[surf],orbit:[orbit],compare:[tide,surf],
   sweep:tour.map(s=>({...s,seconds:1.5})),smoke:[{...tide,seconds:.5},{...powder,seconds:.5}]})[args.shot]
 if(!Array.isArray(shots))throw Error('Unknown shot')
 if(existsSync(destination))throw Error('Choose a new output directory')
@@ -84,7 +84,8 @@ try{
           const bytes=new Uint8Array(samples.buffer);
           let data='';
           for(let j=0;j<bytes.length;j+=24576)data+=btoa(String.fromCharCode(...bytes.subarray(j,j+24576)));
-          return 'audio:'+data;
+          lab.audioTrack=data;
+          return String(data.length);
         }
       }
       lab.replay=frame=>{
@@ -122,9 +123,12 @@ try{
       if(!(frame%(fps*2)))console.log(frame,'/',(frame/fps).toFixed(1)+'s')
     }
     if(args.audio){
-      const data=ev('lab.soundtrack()')
-      if(!data.startsWith('audio:'))throw Error('Audio capture failed. '+data.slice(0,140))
-      const bytes=Buffer.from(data.slice(6),'base64')
+      const length=Number(ev('lab.soundtrack()'))
+      if(length!==Math.ceil(count*48000*4/fps/3)*4)throw Error('Audio capture failed')
+      // Avoid a multi-megabyte response from the browser for long takes.
+      let data=''
+      for(let i=0;i<length;i+=1048576)data+=ev('lab.audioTrack.slice('+i+','+(i+1048576)+')')
+      const bytes=Buffer.from(data,'base64')
       if(bytes.length!==count*48000*4/fps)throw Error('Incomplete audio')
       appendFileSync(pcm,bytes)
     }

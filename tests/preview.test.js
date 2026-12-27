@@ -7,7 +7,8 @@ import {Descent} from '../src/descent.js'
 import {Powder} from '../src/powderLine.js'
 import {Preview} from '../src/preview.js'
 import {ko,en} from '../src/ui.js'
-import {tour,titles,duration,position,atMarker} from '../src/takes.js'
+import {atMarker} from '../src/places.js'
+import {tour,titles,duration,position} from '../src/takes.js'
 
 const data=name=>Uint8Array.from(readFileSync(new URL('../public/'+name,import.meta.url))).buffer
 const pass=new Descent(new Float32Array(data('bernard/road.bin')))
