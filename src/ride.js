@@ -2,33 +2,55 @@ import { Route, LENGTH, chapters, clamp, sin, cos, smooth, mix, hash, damp, min,
 
 // A fixed 120 Hz clock keeps power integration, leaning and airtime independent
 // of display Hz. "Distance" is along the road, not a raw trainer odometer.
+import {freerideAcceleration,advanceFreeride} from './trailLine.js'
+import {glide,carve} from './powderLine.js'
 import {realAcceleration} from './descent.js'
+import {surfLine} from './surfFlow.js'
+import {Pacing,racingLine,descendTogether} from './pacing.js'
 export class Ride {
   constructor({mode='voyage',seed=0,reference=165,start=0,assist=true,route=null}={}){
     this.route=route||new Route(mode,seed)
-    this.alpine=!!this.route.alpine;this.launched=false;this.braking=false
+    this.alpine=!!this.route.alpine;this.extreme=!!this.route.extreme
+    this.powder=!!this.route.powder;this.mountain=this.alpine||this.extreme;this.launched=false;this.braking=false
     this.reference=reference
     this.assist=assist
-    this.mode=mode
+    this.mode=mode;this.skyMode=0
     this.time=0;this.distance=0;this.joules=0;this.maxPower=0;this.topSpeed=0;this.drop=0;this.turns=0
-    this.samples=[];this.acc=0;this.watts=0;this.rpm=0;this.speed=0
+    this.samples=[];this.ticks=0;this.wattSum=0;this.rpmSum=0;this.rpmCount=0;this.acc=0;this.watts=0;this.rpm=0;this.speed=0
     this.gates=0;this.combo=0;this.best=0;this.energy=0;this.bursts=0
     this.points=0;this.crank=0;this.wheel=0;this.spent=0
     this.startedAt=Date.now()
-    this.events=[]
+    this.events=[];this.pace=new Pacing()
     this.seek(start)
+  }
+  continueFrom(previous){
+    // A deliberate course change while paused starts at the new trailhead.
+    // All sensor samples and workout totals are part of the same ride.
+    for(const key of ['time','ticks','distance','spent','joules','maxPower','topSpeed','drop','turns',
+      'samples','wattSum','rpmSum','rpmCount','acc','gates','best','points','bursts','startedAt','skyMode']){
+      this[key]=previous[key]
+    }
+    this.pace=previous.pace;this.pace.breakSequence()
+    this.mixed=true
+    this.crank=previous.crank;this.wheel=previous.wheel
+    this.watts=previous.watts;this.rpm=previous.rpm
+    this.speed=this.guide.speed=Math.min(previous.speed,this.r.limit??30)
+    this.launched=previous.launched
+    return this
   }
   seek(s){
     this.s=s;this.r=this.route.sample(s)
+    this.pace.breakSequence()
+    this.lift=0;this.lifting=false;this.fromHere=0
     this.nextGate=Math.floor((s-52)/66)+1
     this.gate=this.route.gate(this.nextGate)
     this.lane=this.alpine?.85:0;this.lean=0;this.steer=0;this.flying=0;this.flyV=0
-    this.jumpTimer=0;this.manual=0;this.boost=0;this.pulse=0
-    this.guide={s:s+12,lane:.85,speed:this.speed,crank:0,wheel:0,power:0,lean:0}
+    this.landing=0;this.airTime=0;this.jumpTimer=0;this.manual=0;this.boost=0;this.pulse=0
+    this.guide={s:s+(this.powder?7.8:this.alpine?Math.max(this.r.spacing,4.69):10),lane:.85,speed:this.speed,crank:0,wheel:0,power:0,lean:0}
   }
-  skip(index){
-    if(this.alpine){
-      const start=[40,2900,6570,11750][index]
+  skip(index=(this.r.ch+1)%(this.route.starts?.length??chapters.length)){
+    if(this.mountain){
+      const start=this.route.starts[index]
       this.seek(this.s-this.r.p+start+(start<=this.r.p?this.route.length:0))
       this.events.push(['chapter',index]);return
     }
@@ -38,13 +60,15 @@ export class Ride {
     this.events.push(['chapter',index])
   }
   jump(){
-    if(!this.alpine&&this.jumpTimer<=0&&this.flying<=0&&this.speed>3){
-      this.flyV=5+this.speed*.17;this.jumpTimer=2.45
+    if(!this.mountain&&this.jumpTimer<=0&&this.flying<=0&&this.speed>3){
+      // A foil exits the wave with a shallower pitch than a dirt ramp.
+      this.flyV=mix(5+this.speed*.17,4.33+min(this.speed,27)*.045,smooth(.21,.69,this.r.surf))
+      this.jumpTimer=2.45
       this.events.push(['jump'])
     }
   }
   step(dt,input) {
-    this.acc+=clamp(dt,0,.35)
+    this.acc+=Number.isFinite(dt)?clamp(dt,0,1):0
     while(this.acc>=1/120-1e-10){this.tick(input,1/120);this.acc-=1/120}
   }
   tick(input,dt) {
@@ -55,70 +79,120 @@ export class Ride {
     this.watts=damp(this.watts,w,3.4,dt);this.rpm=damp(this.rpm,rpm,5,dt)
     this.crank+=TAU*this.rpm/60*dt
     this.wheel+=this.speed/.356*dt
-    this.time+=dt;this.maxPower=max(this.maxPower,w);this.joules+=w*dt
+    this.time=(++this.ticks)/120
+    this.wattSum+=w
+    if(!input.source||input.cadence!=null){this.rpmSum+=rpm;this.rpmCount++}
+    this.maxPower=max(this.maxPower,w);this.joules+=w*dt
     this.pulse=max(0,this.pulse-dt*1.8)
     this.boost=max(0,this.boost-dt)
     // Riding harder charges a hands-free launch. A freewheel bleeds charge.
-    if(!this.boost&&!this.alpine){
+    if(!this.boost&&!this.mountain){
       this.energy=clamp(this.energy+dt*(u===0?-.16:(u<.42?u*.018:.032+max(0,u-.73)*.29)))
       if(this.energy>=1){
-        this.energy=0;this.boost=3.25;this.bursts++;this.pulse=1;this.jump()
+        this.energy=0;this.boost=3.25;this.bursts++;this.pulse=1;if(r.surf>.5||r.trail>.5)this.jump()
         this.events.push(['surge'])
       }
     }
     const g=this.guide, gap=g.s-s
     this.draft=this.companion!==false&&gap>0&&gap<9&&Math.abs(g.lane-this.lane)<1.1
-    const downhill=clamp(-r.pitch*7,-1.4,2.5)
-    const drive=10.9*Math.cbrt(u)*(1+.18*r.surf+.25*r.air+.06*r.trail)
-      +downhill*min(1,2*u)+smooth(0,.55,this.boost)*8+(this.draft&&w?1.1:0)
-    const accel=this.alpine?realAcceleration(this,w,input):clamp((max(0,drive)-this.speed)*(w===0?.6:1.03),-6,5.7)
+    if(w>0)this.launched=true
+    const slope=sin(r.pitch)
+    const water=r.surf,sky=r.air,ground=1-r.water
+    const assisted=10.94*Math.cbrt(u)*(1+.44*water+.78*sky+.186*r.trail)
+    const gradeDrive=max(0,-slope)*ground
+    const climb=ground*.26*smooth(.017,.372,slope)
+    const cruiseSpeed=assisted*(1-climb)+smooth(0,.55,this.boost)*7.25+(this.draft&&w?.8:0)
+    const rim=Math.min(31,cruiseSpeed+gradeDrive*31.7)
+    // Hold momentum on a descent. Coasting on level ground gradually
+    // comes to a stop. Flight and water use their own drive curves.
+    const hold=w?1:(this.launched?smooth(.035,.23,gradeDrive):0)
+    const limit=mix(30,14,smooth(.027,.062,Math.abs(r.curvature)))
+    const goal=hold*Math.min(rim,limit+4*r.water)
+    const change=clamp((goal-this.speed)*(w?.61:.237),-5.45,4.89+gradeDrive*4.6)
+    const accel=this.powder?glide(this,w,input):this.extreme?freerideAcceleration(this,w,input):this.alpine?realAcceleration(this,w,input):input.brake?-6.2:change
     this.speed=max(0,this.speed+accel*dt)
     if(this.speed<.06&&!w)this.speed=0
     const step=dt*this.speed
-    this.s+=step/r.metric;this.distance+=step
+    this.s+=step/r.metric;this.distance+=step;this.fromHere+=step
     this.r=this.route.sample(this.s)
     this.topSpeed=max(this.topSpeed,this.speed*3.6)
-    if(this.alpine)this.drop+=max(0,r.y-this.r.y)
+    if(this.mountain)this.drop+=max(0,r.y-this.r.y)
+    if(this.powder||this.alpine){
+      const remaining=this.r.remaining??this.route.length-this.r.p
+      if(this.r.p<r.p||this.r.line!==r.line){
+        this.lifting=true;this.lift=1
+        this.guide.s=this.s+(this.powder?7.4:9.5)
+      }
+      if(this.lifting){
+        this.lift=max(0,this.lift-dt*1.39)
+        if(!this.lift)this.lifting=false
+      }else this.lift=(1-smooth(.25,1.,remaining/max(this.speed,1.36)))*smooth(.06,2.54,this.speed)
+    }
     if(this.r.ch!==r.ch)this.events.push(['chapter',this.r.ch,+(this.r.grade??100*Math.tan(this.r.pitch)).toFixed(2)])
     this.jumpTimer-=dt
-    this.flyV-=dt*11
-    this.flying=max(0,this.flying+this.flyV*dt)
-    if(!this.flying)this.flyV=0
+    if(!this.extreme){
+      this.flyV-=dt*11
+      this.flying=max(0,this.flying+this.flyV*dt)
+      if(!this.flying)this.flyV=0
+    }
     const axis=input.steer||0
     this.manual=axis?2.0:max(0,this.manual-dt)
     const bound=r.width*.81
-    const target=this.alpine?.86+clamp(this.route.sample(this.r.p+6,true,true).curvature*9,-.72,.78):this.collect===false?0:this.gate.lane
-    const lateral=this.manual||!this.assist?axis*4.35:clamp((target-this.lane)*1.45,-2.4,2.4)
+    const target=this.powder?-.55*sin(s*.064)-.46*cos(s*.03):this.extreme?clamp(this.route.sample(this.s+6).curvature*5,-.56,.56):this.alpine?racingLine(this.route,this.r.p,this.speed):this.collect===false?(r.surf?r.surf*surfLine(s,this.time,this.watts/this.reference):0)+.22*sin(.025*this.s):this.gate.lane
+    const lateral=this.manual||!this.assist?axis*4.35:clamp((target-this.lane)*(this.alpine?3.76:1.45),-2.4,2.4)
     this.steer=damp(this.steer,lateral*min(1,this.speed*.2),7,dt)
     this.lane=clamp(this.lane+dt*this.steer,-bound,bound)
     this.lean=damp(this.lean,clamp(-this.steer*.086-r.curvature*this.speed*this.speed*.076,-.53,.53),5,dt)
     if(this.s>=this.gate.s){
       const hit=Math.abs(this.lane-this.gate.lane)<1.12
-      if(hit&&this.collect!==false&&!this.alpine){
+      if(hit&&this.collect!==false&&!this.mountain){
         this.combo++;this.gates++;this.points+=100*min(5,this.combo)
         this.best=max(this.combo,this.best)
         this.energy=min(1,this.energy+.081);this.pulse=1
         this.events.push(['gate',this.combo])
-      }else if(this.collect!==false&&!this.alpine){this.combo=0;this.events.push(['miss'])}
+      }else if(this.collect!==false&&!this.mountain){this.combo=0;this.events.push(['miss'])}
       this.gate=this.route.gate(++this.nextGate)
     }
     // The pacer decides whether to pull, attack a rise, or wait for the rider.
+    if(this.alpine)descendTogether(this,g,dt,this.r.p<r.p?6.25:gap)
+    else this.paceTogether(g,r,gap,dt)
+    if(this.powder)carve(this,dt)
+    else if(this.extreme)advanceFreeride(this,r,dt)
+    if(this.ticks%120===0)this.record()
+  }
+  paceTogether(g,r,gap,dt){
     const cruise=1+.11*sin(.18*this.time)+.09*cos(this.time*.43)
     const attack=hash(Math.floor(this.time/7)+888)>.74||r.pitch>.13
-    g.power=this.reference*(cruise+(attack?.23:0))*min(1,this.speed*.2)
-    const pacing=clamp((11-gap)*.41,-6,8)
-    g.speed=damp(g.speed,clamp(.52*this.speed+5.5*Math.cbrt(g.power/this.reference)+pacing+(attack?.9:0),0,max(0,this.speed*1.55)),1.25,dt)
-    if(this.alpine){
+    g.power=this.reference*(cruise+(attack?.23:0))*mix(.60,1.31,clamp(this.pace.forecast/1.78))*min(1,this.speed*.2)
+    const pacing=clamp((10+3.27*sin(this.time*.22)-gap)*.67,-5,10)
+    g.speed=damp(g.speed,clamp(.74*this.speed+3.19*Math.cbrt(g.power/this.reference)+pacing+(attack?.9:0),0,max(0,this.speed*1.55)),1.25,dt)
+    if(this.mountain){
       const gr=this.route.sample(g.s)
       g.speed=damp(g.speed,clamp(this.speed+(8-gap)*.61,0,gr.limit*1.016),4,dt)
       g.lean=damp(g.lean,clamp(-gr.curvature*g.speed*g.speed*.082,-.54,.54),6,dt)
     }
     g.s+=g.speed*dt/this.route.sample(g.s).metric
-    g.lane=damp(g.lane,(this.alpine?.28:.72)*sin(g.s*.043)+.87*(1-.47*r.trail),1.5,dt)
-    g.crank+=dt*(g.speed&&(!this.alpine||g.speed<14)?8.1+(attack?1.7:0):0);g.wheel+=dt*g.speed/.356
-    if(Math.floor(this.time)>this.samples.length){
-      this.samples.push([Math.round(this.time),Math.round(this.distance*10)/10,Math.round(w),Math.round(rpm),+(this.speed*3.6).toFixed(1),this.r.ch,+(this.r.grade??100*Math.tan(this.r.pitch)).toFixed(2)])
+    g.lane=damp(g.lane,.72*sin(g.s*.043)+.87*(1-.47*r.trail),1.5*min(1,g.speed*.3),dt)
+    if(!this.mountain){
+      const separation=g.s-this.s
+      // The adaptive companion matches a surge or eases off when the
+      // rider freewheels. Handle a steep incline without crossing bikes.
+      const lead=5.25+1.16*sin(this.time*.263)
+      const pull=this.speed+min(2.5,1.8*(lead-separation))
+      if(g.speed<pull){
+        g.s+=dt*(pull-g.speed)/max(1,r.metric)
+        g.speed=pull
+      }
+      g.s=max(g.s,this.s+3.53)
     }
+    g.crank+=dt*(g.speed&&(!this.mountain||g.speed<14)?8.1+(attack?1.7:0):0);g.wheel+=dt*g.speed/.356
+  }
+  record(){
+    const rpmSec=this.rpmCount?+(this.rpmSum/this.rpmCount).toFixed(1):''
+    this.pace.observe(this.wattSum/120,this.reference,rpmSec,this.r,this.braking)
+    const chapter=this.powder?'POWDER':this.extreme?(this.route.snow?'SNOWPARK':'FREERIDE'):this.alpine?(this.route.snow?'WINTER':'ALPINE'):chapters[this.r.ch].kind
+    this.samples.push([this.time,Math.round(this.distance*10)/10,+(this.wattSum/120).toFixed(2),rpmSec,+(this.speed*3.6).toFixed(1),chapter,+(this.r.grade??100*Math.tan(this.r.pitch)).toFixed(2)])
+    this.rpmCount=0;this.rpmSum=0;this.wattSum=0
   }
   get stats(){
     return {time:this.time,distance:this.distance,avgPower:this.time?Math.round(this.joules/this.time):0,maxPower:this.maxPower,
@@ -126,6 +200,6 @@ export class Ride {
   }
   csv(){
     return ['elapsed_s,distance_m,power_w,cadence_rpm,virtual_speed_kmh,chapter,grade_pct',
-      ...this.samples.map(row=>row.slice(0,5).concat(this.alpine?'ALPINE':chapters[row[5]].kind,row[6]).join(','))].join('\r\n')+'\r\n'
+      ...this.samples.map(row=>row.join(','))].join('\r\n')+'\r\n'
   }
 }

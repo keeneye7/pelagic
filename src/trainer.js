@@ -81,7 +81,7 @@ export function cyclingPower(packet,prev,now){
 export class Trainer {
   constructor(change,bt=globalThis.navigator?.bluetooth,clock=()=>performance.now()){
     this.change=change;this.bt=bt;this.clock=clock
-    this.control=null;this.version=0;this.state='idle';this.device=null
+    this.control=null;this.releaseIssue=false;this.version=0;this.state='idle';this.device=null
     this.handlers=[];this.reset()
   }
   reset(){
@@ -114,6 +114,7 @@ export class Trainer {
   }
   clear(physical=true){
     this.version++
+    if(this.control?.busy||this.control?.reason==='release')this.releaseIssue=true
     this.control?.close();this.control=null
     for(const [c,fn] of this.handlers)c.removeEventListener('characteristicvaluechanged',fn)
     this.handlers=[]
@@ -125,7 +126,7 @@ export class Trainer {
   }
   async disconnect(){
     const version=this.version
-    if(this.control?.busy){this.control.enabled=false;await this.control.stop()}
+    if(this.control?.busy)await this.control.disable()
     if(this.version!==version)return
     this.clear();this.device=null;this.set('idle')
   }
@@ -194,6 +195,7 @@ export class Trainer {
           this.control=control
         }
         this.when=this.clock()
+        this.releaseIssue=false
         this.set(this.received?'ready':'waiting')
         return true
       }

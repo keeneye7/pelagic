@@ -1,0 +1,4 @@
+interface:
+  display_name: "WebGL 동작 검수"
+  short_description: "고정 카메라와 주행 영상을 같은 시각에 대조해 멈춤과 가림을 찾습니다"
+  default_prompt: "$webgl-motion-review로 이 게임의 주행 영상과 정지 카메라 영상을 대조해 개선이 필요한 구간을 알려 주세요."

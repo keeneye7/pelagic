@@ -3,3 +3,10 @@ dist/
 *.zip
 .DS_Store
 .vite/
+releases/
+recordings/
+replay/
+.cloud-env/
+__pycache__/
+*.pyc
+baked/

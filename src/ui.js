@@ -1,3 +1,4 @@
+import {asset} from './assets.js'
 const d={
   snow:'M12 1v22M2 6l20 12M2 18 22 6M9 3l3 3 3-3M9 21l3-3 3 3M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1',
   sun:'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0ZM12 1v2m0 18v2M1 12h2m18 0h2M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2',
@@ -48,8 +49,19 @@ export const ko={
   released:'저항 제어를 껐습니다.',returning:'기기 제어를 종료하는 중',ftStart:'기기 제어 요청 중',simFail:'저항 제어 응답이 없어 측정 모드로 전환했습니다. 장비 상태를 확인하세요.',
   unconfirmed:'저항 초기화를 확인하지 못했습니다. 트레이너에서 직접 상태를 확인하고 다시 연결하세요.',
   offNow:'저항 끄기',
-  modes:['끝없는 여정','햇살 해안','청록빛 파도','구름 항로','하늘 정원','그랑 생베르나르','한겨울의 알프스'],
-  info:['네 개의 풍경이 한 길로 이어집니다.','바닷가 마을을 지나는 해안 도로','파도에 올라타는 수상 자전거','구름 사이를 가르는 글라이더','하늘 위 들꽃이 핀 산길','스위스 고갯길 15.9km · 고도차 1,026m','같은 다운힐 코스를 설경으로 즐겨요'],
+  modes:['끝없는 여정','햇살 해안','청록빛 파도','구름 항로','하늘 정원','그랑 생베르나르','한겨울의 알프스','산악 프리라이드','글레이셔 파크','베르비에 파우더','그랜드 투어'],
+  info:['네 개의 풍경이 한 길로 이어집니다.','바닷가 마을을 지나는 해안 도로','파도에 올라타는 수상 자전거','구름 사이를 가르는 글라이더','하늘 위 들꽃이 핀 산길','스위스 고갯길 15.9km · 고도차 1,026m','같은 다운힐 코스를 설경으로 즐겨요','점프대와 뱅크가 이어지는 7.2km 급경사','깊은 계곡과 하얀 스노파크 위를 날아보세요','안개 낀 침엽수림 · 세 갈래의 설원 9.84km','바다부터 알프스까지 · 약 88km마다 새 여정'],
+  tour:'일곱 구간, 약 88km · 해안에서 알프스까지 끝없이',
+  tourHelp:'N으로 다음 풍경을 미리 만나세요. 바다와 산을 넘는 동안 주행 기록은 계속 이어집니다.',
+  changeCourse:'기록 유지하고 코스 변경',mixed:'이어 달린 코스',
+  coastKey:'페달 멈추기 / 다시 밟기',credits:'자료 및 라이선스',
+  powder:'베르비에 · 깊은 눈을 가르며 전나무 숲에서 마을까지',
+  snowLegs:['눈구름 고개','바람 골짜기','전나무 숲','베르비에 마을'],
+  snowHelp:'Space 브레이크  ·  V 날씨 전환  ·  N 구간 이동  ·  H 계기판',
+  lightMode:'하늘과 빛 바꾸기',skyOptions:['길을 따라 변하는 하늘','황금빛 노을','해무와 구름','맑은 하늘'],
+  skyChange:'설산 날씨 바꾸기',blizzard:'눈 내리는 숲',bluebird:'맑은 설원',
+  xtLegs:['바람 절벽','전나무 숲길','글레이셔 파크','푸른 협곡'],
+  xt:'스위스 산맥을 배경으로 달리는 점프와 급강하 코스',
   pass:'그랑 생베르나르 · 스위스의 고갯마루에서 계곡까지',
   ski:'알프스 설원 · 눈 쌓인 고갯길을 따라 15.9km',
   weather:'여름과 겨울 전환',brake:'브레이크',ease:'자동 감속',slip:'드래프팅',
@@ -60,8 +72,8 @@ export const ko={
   geo:'스위스 지형을 불러오는 중',
   descendHelp:'산악 코스에서 Space를 누르고 있으면 감속합니다. V로 여름과 겨울을 바꿀 수 있어요.',
   keys:['체험 파워 조절','좌우 조향','도약','시점 전환','다음 풍경','계기판 숨기기','일시정지'],
-  tips:'페달을 밟으면 앞으로 나아갑니다. 빛의 고리를 통과해 에너지를 채우면 자동으로 도약하고 가속합니다.',
-  reminder:'체험 모드에서는 ↑ ↓ 키로 파워를 조절하세요.',auto:'자동 조향이 고리를 따라갑니다. 언제든 좌우로 움직일 수 있어요.',
+  tips:'페달을 밟으면 앞으로 나아갑니다. 파워를 높이면 가속하고, 에너지가 차면 파도와 산길에서 자동으로 도약합니다.',
+  reminder:'체험 모드에서는 ↑ ↓ 키로 파워를 조절하세요.',auto:'자동 조향 중에도 좌우로 움직일 수 있어요. 설정에서 고리 수집을 켤 수 있습니다.',
   simulation:'체험',lost:'신호 대기',stats:'여정 기록',save:'CSV 저장',avg:'평균 출력',peak:'최대 출력',elapsed:'주행 시간',distance:'주행 거리',
   count:'통과한 고리',best:'최고 연속',boosts:'자동 가속',effort:'페달 에너지',surge:'가속',back:'돌아가기',skip:'이동',demo:'시뮬레이터',
   demoDetail:'장비 없이 자동으로 출발합니다.',resume:'다시 달리기',note:'키커와 파워미터를 연결하려면 Chrome을 사용하세요.',course:'코스',start:'바로 달리기',
@@ -89,10 +101,20 @@ export const en={
   released:'Terrain control off',returning:'Releasing control',ftStart:'Requesting control',simFail:'Control unavailable. Switched to readings only. Check the trainer.',
   unconfirmed:'Trainer reset was not confirmed. Check your equipment and reconnect.',
   offNow:'Disable resistance',
-  modes:['Endless voyage','Sunlit coast','Glass breaker','Sea of clouds','Hanging gardens','Grand St Bernard','Alpine winter'],
-  info:['Four landscapes, one continuous journey.','Follow the sun through coastal villages.','Ride the curling wall of a wave.','Glide between scattered clouds.','Ride the alpine crest above the sea.','Swiss descent · 15.9 km · 1,026 m drop','The same winding pass under fresh snow.'],
+  modes:['Endless voyage','Sunlit coast','Glass breaker','Sea of clouds','Hanging gardens','Grand St Bernard','Alpine winter','Mountain freeride','Glacier park','Verbier powder','Grand tour'],
+  info:['Four landscapes, one continuous journey.','Follow the sun through coastal villages.','Ride the curling wall of a wave.','Glide between scattered clouds.','Ride the alpine crest above the sea.','Swiss descent · 15.9 km · 1,026 m drop','The same winding pass under fresh snow.','7.2 km of banks, drops and jumps.','Ride fresh snow through the glacier park.','Three descents through snowy forests · 9.84 km','Ocean to Alps · a new journey every ~88 km'],
+  tour:'Seven legs · about 88 km from the sea to the Alps and back',
+  tourHelp:'Press N for the next landscape. Your ride log continues through each region.',
+  changeCourse:'Switch course and keep log',mixed:'Mixed ride',
+  coastKey:'Coast / restore demo power',credits:'Data and licences',
+  powder:'Verbier · From the snow-covered firs to the village below',
+  snowLegs:['White saddle','Wind bowl','Fir forest','Verbier village'],
+  snowHelp:'Space Brake  ·  V Weather  ·  N Section  ·  H Gauges',
+  skyChange:'Change snow conditions',blizzard:'Snowfall',bluebird:'Clear skies',
+  xtLegs:['Windwall','Fir Run','Glacier park','Blue Ravine'],xt:'Drop into a mountain run of jumps, berms and steep turns',
   pass:'Grand St Bernard · from the Swiss pass to the valley',
   ski:'15.9 kilometres of alpine winter',
+  lightMode:'Light and sky',skyOptions:['Sky follows the route','Golden hour','Ocean mist','Clear sky'],
   weather:'Switch season',brake:'Brake',ease:'Auto brake',slip:'Drafting',
   legs:['Summit','Switchbacks','Avalanche gallery','Fir valley'],
   drop:'Descent',fastest:'Top speed',alt:'Altitude',gradient:'Grade',
@@ -101,8 +123,8 @@ export const en={
   geo:'Loading the Swiss Alps',
   descendHelp:'On the Alpine descent, hold Space to brake. V changes the season mid-ride.',
   keys:['Adjust demo power','Steer','Jump','Change camera','Next landscape','Hide gauges','Pause'],
-  tips:'Pedal to go. Ride through the gates to charge a burst of speed and launch into the air.',
-  reminder:'Adjust demo power with ↑ ↓.',auto:'Auto steer follows the gates. You can steer manually at any time.',
+  tips:'Pedal to go. Add power to charge a burst and launch on the waves or trails.',
+  reminder:'Adjust demo power with ↑ ↓.',auto:'Steer manually at any time. Switch on gate collection in settings.',
   simulation:'Demo',lost:'Waiting for signal',stats:'Ride log',save:'Save CSV',avg:'Avg power',peak:'Peak power',elapsed:'Ride time',distance:'Distance',
   count:'Gates',best:'Best chain',boosts:'Surges',effort:'Energy',surge:'Surge',back:'Back',skip:'Skip',demo:'Simulator',
   demoDetail:'Pedal-free mode starts automatically.',resume:'Resume',note:'Use Chrome to pair a KICKR or power meter.',course:'Route',start:'Ride now',
@@ -110,13 +132,22 @@ export const en={
   reload:'Reload',ride:'Ride',rest:'Pause',controller:'Trainer',noChange:'Input type stays fixed during a session for consistent records.',rideAgain:'New ride',soundOn:'Enable audio',soundOff:'Disable audio'
 }
 export const btn=(id,title,name='',css='round',label='')=>`<button type="button" class="${css}" data-action="${id}" title="${title}" aria-label="${title}">${name?icon(name):''}${label}</button>`
+export function routeGallery(t,mode){
+  const order=[10,0,1,2,3,4,5,6,7,8,9]
+  const tile=i=>`<button class="route-pick ${i===mode?'selected':''}" data-action="route${i}" aria-pressed="${i===mode}">
+    <img alt="" src="${asset('cards/'+i+'.webp')}" draggable="false">
+    <span class="tile-id">${i===mode?'✓ ':''}${i===10?'∞':String(i+1).padStart(2,'0')}</span>
+    <span class="tile-text"><b>${t.modes[i]}</b><small>${t.info[i]}</small></span>
+  </button>`
+  return `<div class="route-grid">${order.map(tile).join('')}</div><div class="map-note">Derived from © swisstopo</div>`
+}
 export const menuHTML=(t,mode,connected,top)=>`
   <section id="home">
     <nav>${top}</nav>
     <div class="lead">
       <div class="kicker">${logo}<span>INFINITE CYCLING</span></div>
       <h1>PELAGIC</h1>
-      <p>${mode===5?t.pass:mode===6?t.ski:t.intro}</p>
+      <p>${mode===10?t.tour:mode===9?t.powder:mode===5?t.pass:mode===6?t.ski:mode>=7?t.xt:t.intro}</p>
       <div class="actions">
         ${btn('go',connected?t.go:t.test,'play','primary',connected?t.go:t.test)}
         ${btn('device',connected?t.source:t.pair,'connect','ghost',(connected?'KICKR / BLE':t.pair))}
@@ -125,8 +156,8 @@ export const menuHTML=(t,mode,connected,top)=>`
     <div class="routes">
       ${btn('prev',t.select,'prev','tiny')}
       <button class="course" data-action="routes" aria-label="${t.select}">
-        <span class="season">${icon(['journey','coast','surf','sky','trail','alps','snow'][mode])}</span>
-        <span><small>ROUTE &nbsp; 0${mode+1} / 0${t.modes.length}</small><b>${t.modes[mode]}</b></span>
+        <span class="season">${icon(['journey','coast','surf','sky','trail','alps','snow','trail','snow','snow','journey'][mode])}</span>
+        <span><small>${t.select} &nbsp; ${String(mode+1).padStart(2,'0')} / ${String(t.modes.length).padStart(2,'0')}</small><b>${t.modes[mode]}</b></span>
       </button>
       ${btn('next',t.select,'next','tiny')}
     </div>

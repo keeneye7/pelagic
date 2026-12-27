@@ -1,0 +1,9 @@
+*.bin binary
+*.jpg binary
+*.png binary
+*.webp binary
+*.woff2 binary
+*.sh text eol=lf
+*.command text eol=lf
+*.cmd text eol=crlf
+public/licenses/*.txt -whitespace

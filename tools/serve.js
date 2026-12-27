@@ -6,7 +6,7 @@ import {resolve,extname,sep} from 'node:path'
 const root=fileURLToPath(new URL('../dist/',import.meta.url))
 if(!existsSync(root+'index.html'))throw Error('Run npm run build first')
 const port=Number(process.env.PORT||4865)
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css',
+const types={'.html':'text/html; charset=utf-8','.txt':'text/plain; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css',
   '.woff':'font/woff','.woff2':'font/woff2','.svg':'image/svg+xml','.jpg':'image/jpeg','.webp':'image/webp',
   '.bin':'application/octet-stream','.json':'application/json','.png':'image/png','.ico':'image/x-icon','.webmanifest':'application/manifest+json'}
 const server=createServer((req,res)=>{

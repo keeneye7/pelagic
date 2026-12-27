@@ -1,4 +1,4 @@
-// Bluetooth Fitness Machine Service, `4.16, table 4.20.
+// Bluetooth Fitness Machine Service, section 4.16, table 4.20.
 // Control is opt-in per paired device and per ride. No persistent permission.
 import {clamp} from './route.js'
 
@@ -66,8 +66,18 @@ export class Simulation{
     }
     this.onStatus=e=>{
       const v=e.target.value
-      if(!v.byteLength||!this.engaged)return
+      if(!v.byteLength||this.closed)return
       const op=v.getUint8(0)
+      if(!this.engaged){
+        // An ordinary Reset notification is expected during release. A stop
+        // on the trainer or loss of permission must cancel deferred resumes.
+        if(this.enabled&&[2,3,0xff].includes(op)){
+          this.rearm++
+          this.enabled=false
+          this.change()
+        }
+        return
+      }
       if([1,2,3,0xff].includes(op)){
         // Local stops, safety stops and permission loss always win.
         this.owned=false
@@ -120,7 +130,14 @@ export class Simulation{
     })
   }
   async acquire(){
-    await this.subscribe()
+    // A device may never resolve startNotifications. Do not let that
+    // prevent a pause, explicit release or device change from completing.
+    let timer
+    try{
+      await Promise.race([this.subscribe(),new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(Error('FTMS subscription timeout')),2*this.deadline)
+      })])
+    }finally{clearTimeout(timer)}
     if(!this.engaged||!this.valid())throw Error('Not ready')
     await this.send([REQUEST])
     this.owned=true
@@ -131,7 +148,7 @@ export class Simulation{
     this.sent=neutral();this.last=this.clock()
   }
   start(){
-    if(this.closed||!this.enabled||!this.valid())return Promise.resolve(false)
+    if(this.closed||!this.enabled||this.reason==='release'||!this.valid())return Promise.resolve(false)
     if(this.state==='stopping'){
       const token=++this.rearm
       return this.releasing.then(()=>this.enabled&&this.rearm===token&&this.start())
@@ -161,14 +178,21 @@ export class Simulation{
     if(!this.valid()){this.stop('stale');return}
     if(this.state!=='live'||this.pending||now-this.last<caps.interval)return
     const target=loadingFor(ride,this.strength)
-    const dt=Math.min(1.12,(now-this.last)*.001)
-    const slide=(k,rate)=>this.sent[k]+clamp(target[k]-this.sent[k],-rate*dt,rate*dt)
+    // A flat stretch without writes does not accumulate permission to send
+    // a larger step when a new descent starts. Bound every terrain packet.
+    const slide=(k,rate)=>this.sent[k]+clamp(target[k]-this.sent[k],-rate,rate)
     const next={grade:Math.round(slide('grade',caps.rate)*100)/100,crr:Math.round(slide('crr',7)),cw:Math.round(slide('cw',4))}
     if(Math.abs(next.grade-this.sent.grade)<.04&&next.crr===this.sent.crr&&next.cw===this.sent.cw)return
     this.last=now
     this.work=this.send(simulation(next.grade,next.crr,next.cw)).then(()=>{this.sent=next}).catch(()=>{
       if(this.engaged)this.stop('rejected')
     })
+  }
+  disable(){
+    // This is distinct from pause. A prior resume may still be waiting for
+    // a Reset indication. Cancel it even when we are no longer engaged.
+    this.enabled=false
+    return this.stop()
   }
   stop(reason=''){
     this.rearm++

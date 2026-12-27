@@ -1,0 +1,8 @@
+# Terrain tools only. Tested on Python 3.12. FFmpeg is a separate executable.
+numpy==2.5.5
+scipy==1.18.1
+rasterio==1.5.2
+pyshp==3.2.0
+requests==2.34.2
+remotezip==0.12.6
+urllib3==2.8.1

@@ -1,0 +1,453 @@
+import * as T from 'three'
+import {abs,cos,sin,smooth,mix,clamp,floor,max,min,mod,noise} from './route.js'
+import {cloudShadow} from './atmosphere.js'
+import {spans} from './viaduct.js'
+
+// Tiled volcanic relief under a continuous, graded ribbon. The ribbon
+// narrows to a headland, dives into a bay or bridges a ravine at intervals.
+const windowAt=(s,period,centre,a,b)=>1-smooth(a,b,abs(mod(s-centre+period/2,period)-period/2))
+export function coastRow(r,crossings=[]){
+  const s=r.s
+  const high=smooth(65,235,r.y),low=1-smooth(6,61,r.y)
+  const shore=smooth(.2,2.4,r.y)*(1-r.water)
+  // The ridge approaches beneath the glider before it touches down.
+  const landing=r.air>0?smooth(24174,24557,r.p):0
+  const presence=max(1-smooth(.012,.986,r.water),landing)
+  const town=windowAt(s,1471,1289,83,172)*(1-smooth(46,123,r.y))*(1-r.trail)*shore
+  const bluff=windowAt(s,1183,592,73,197)*(1-r.trail)
+  const ridge=max(r.trail,windowAt(s,1447,169,122,270)*(.24+.76*high))
+  const span=crossings.find(b=>abs(s-b.centre)<b.half)
+  const under=span?1-smooth(.387*span.half,span.half,abs(s-span.centre)):0
+  const bridge=span?.narrow?0:under,boardwalk=span?.narrow?under:0
+  const inlet=windowAt(s,851,141,111,342)
+  const salt=smooth(38,2,r.y)*(1-r.trail)
+  const jungles=smooth(.12,.76,noise(s*.005+93))*(1-r.trail)
+  const drop=.625+.26*noise(s*.019+398)+.13*cos(s*.034)
+  const slope=mix(mix(.255,1.23,bluff),-.92,ridge)
+  const sidewalk=.036*sin(s*.33)+.021*cos(.17*s)
+  const softness=1-max(boardwalk,bridge)
+  const line=1-clamp(high+.62*r.trail+.25*jungles)
+  return {...r,high,low,shore,town,bluff,ridge,span,bridge,boardwalk,salt,jungles,
+    drop,slope,sidewalk,softness,line,inlet,presence}
+}
+
+function relief(field,x,s){
+  const a=x*.25+512,b=s*.25
+  const i=floor(a),j=floor(b),u=a-i,v=b-j
+  const ix=i&1023,k=(i+1)&1023,r=(j&2047)*1024,t=((j+1)&2047)*1024
+  const h=mix(mix(field[ix+r],field[k+r],u),mix(field[ix+t],field[k+t],u),v)/255
+  return h*h*768-16
+}
+
+export const coastX=(r,off)=>r.x*(1-smooth(38,378,abs(off)))+off
+
+// Elevation is evaluated at every prop's foot as well as every terrain
+// vertex. It must be continuous across tile seams and biome changes.
+export function coastGround(r,off,field=null){
+  const d=abs(off),side=off<0?-1:1
+  const spacing=max(0,d-r.width),s=r.s
+  const x=coastX(r,off)
+  // Keep the low coastal relief under the cloud base until the glide path
+  // descends toward the next ridge. Station-based fading preserves seams.
+  const deck=smooth(16750,18180,r.p)*(1-smooth(23520,24450,r.p))
+  const far=field?mix(relief(field,x,s),-28,deck):0
+  if(d>=550)return far
+  const h=spacing,cliff=side<0
+  const land=r.presence
+  const seabed=land>=1?-10:mix(-10,far,smooth(76,224,d))
+  if(land<=0)return seabed
+  const shoulder=r.y+side*r.bank*min(r.width,d)-.118
+  const rough=sin(.233*s+.411*off)*.187+.078*cos(.62*s-.93*off)+.047*sin(s*1.12+off*1.83)
+  const start=smooth(.01,2.28,h)
+  const ledge=(cliff?r.slope:-r.drop)*(1.-.72*r.town)+.068*sin(.22*s+.12*off)
+  const edge=shoulder+smooth(0,.7,h)*(.092+r.sidewalk)+start*(ledge*h+rough)
+  const gully=smooth(0.1,6,h)*(.8+noise(s*.066))
+  const wall=smooth(0,19,h)*r.bluff
+  let y=edge+.52*gully*sin(.094*s+.27*off)+(.53*cos(.21*s+off*.29)+1.66*sin(.091*s-.056*off))*wall
+  if(h>8){
+    const broad=mix(1.,.33,r.town)
+    const ridge=noise(.0159*s-.007*off)+.51*noise(.044*s+.039*off)
+    const spur=noise(.008*off+noise(s*.009)*4.7)
+    const hillock=noise(.0071*s+off*.0058+noise(off*.012)*.59)
+    const fold=(ridge-.627)*.23+(spur-.5)*.38+(hillock-.39)*.446
+    const slope=cliff?mix(.67+.29*wall,-.97,r.ridge):-.882-.164*r.inlet
+    const channel=abs(2*noise(s*.024+off*.018+noise(off*.007+s*.003)*.82)-1)
+    const gorges=(.44-channel)*.194*min(168,h)
+    const undulating=fold*min(194,h)+min(h,30)*.105*cos(.059*s-.049*off)+gorges
+    const plateau=r.y+h*slope*broad+undulating
+    y=mix(y,plateau,smooth(8,37,h))
+    if(cliff)y=mix(y,far,smooth(74,319,d))
+    else{
+      const end=max(88,min(508,76+1.21*r.y))
+      const mainland=mix(y,max(-13,r.y*.062+undulating*.5-22),smooth(end*.54,end,d))
+      y=mix(mainland,far,smooth(end*.59,end+29,d))
+    }
+    if(y<8&&d<360){
+      const beach=max(-6,y*.34+.23*rough)
+      y=mix(y,beach,smooth(8,-1,y))
+    }
+  }
+  const depth=r.bridge*max(21,r.y*.36)+r.boardwalk*21
+  y-=depth*(1-smooth(4,86,d))
+  y-=.316*r.town*(1-smooth(.95,1.786,h))
+  return mix(seabed,y,land)
+}
+
+// One 4m resolution map supplies the fine normal, occlusion between folds
+// and the long shadows cast by ridgelines, independent of the coarser mesh.
+// Packing it at load time keeps the download down to one byte per sample.
+function mountainLight(data){
+  const count=data.length,mask=count-1,row=1024
+  const height=Float32Array.from({length:256},(_,i)=>(i/255)**2*768-16)
+  const out=new Uint8Array(count*4)
+  const get=i=>height[data[i&mask]]
+  for(let i=0;i<count;i++){
+    const h=get(i),k=4*i
+    if(h<-.42){
+      out[k]=out[k+1]=out[k+2]=127
+      out[k+3]=255
+      continue
+    }
+    const x=get(i-1)-get(i+1),z=get(i+row)-get(i-row)
+    const n=127.5/Math.sqrt(x*x+z*z+64)
+    const short=(get(i+3)+get(i-3)+get(i+row*3)+get(i-row*3))*.25
+    const long=(get(i+13)+get(i-13)+get(i+row*13)+get(i-row*13))*.25
+    const detail=(h-short)*.116+(h-long)*.017
+    let shade=1
+    for(let d=2;d<97;d*=2){
+      const occluder=get(i+d*row+Math.round(.712*d))
+      shade=min(shade,clamp(.67+(h-occluder+4.65*d)/(1.55*d)))
+    }
+    out[k]=128+n*x
+    out[k+1]=128+n*z
+    out[k+2]=255*clamp(.5+detail)
+    out[k+3]=255*shade
+  }
+  const texture=new T.DataTexture(out,1024,2048,T.RGBAFormat)
+  texture.wrapS=texture.wrapT=T.RepeatWrapping
+  texture.generateMipmaps=true
+  texture.minFilter=T.LinearMipMapLinearFilter
+  texture.magFilter=T.LinearFilter
+  texture.needsUpdate=true
+  return texture
+}
+
+export const haze=`
+  #ifdef USE_FOG
+    float coastFog=length(vViewPosition)*(.000384+.139*fogDensity);
+    float hazeAmount=.84*(1.-exp(-coastFog*coastFog));
+    vec3 islandAir=fogColor*vec3(.354,.572,.684);
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,islandAir,hazeAmount);
+  #endif
+`
+
+const horizon=`
+  float limit=smoothstep(1380.,1720.,distance(cameraPosition,worldPos));
+  float elevation=mix(position.y,min(-25.,position.y),limit);
+  float nearReef=smoothstep(92.,219.,coast.x)*(1.-smoothstep(.29,1.6,-elevation));
+  transformed.y=mix(elevation,max(elevation,.37),nearReef);
+  at.y=elevation;
+`
+
+const common=`
+uniform sampler2D cliffs,shoreSand,soil,cover,topography;
+uniform float sunTime,travel;
+varying vec3 worldPos;
+varying vec3 at;
+varying vec3 layer;
+varying vec3 normalWorld;
+${cloudShadow}
+`
+const lighting=`
+  float visibleSky=cloudShade(worldPos,sunTime,travel);
+  reflectedLight.directDiffuse*=visibleSky;
+  reflectedLight.directSpecular*=visibleSky*.158;
+`
+function shading(mat,art,light,type,fragment){
+  mat.customProgramCacheKey=()=>type
+  mat.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,{
+      cliffs:{value:art.rock},shoreSand:{value:art.sand},soil:{value:art.dirt},
+      sunTime:light.now,travel:light.zTravel,cover:{value:art.groves},
+      topography:{value:art.topography}
+    })
+    shader.vertexShader='varying vec3 worldPos,at,layer,normalWorld;attribute vec3 coast;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        worldPos=(modelMatrix*vec4(position,1.)).xyz;
+        at=vec3(uv.x,position.y,uv.y);layer=coast;normalWorld=normal;
+        ${fragment===gradeRock?horizon:''}
+      `)
+    shader.fragmentShader=common+shader.fragmentShader
+      .replace('#include <map_fragment>',fragment)
+      .replace('#include <fog_fragment>',haze)
+      .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+lighting)
+    if(fragment===gradeRock){
+      shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',
+        'normal=normalize(mat3(viewMatrix)*n);')
+    }
+  }
+  return mat
+}
+
+const gradeRock=`
+  vec3 n=normalize(normalWorld);
+  vec3 p=at;
+  float h=p.y;
+  float d=layer.x;
+  float cliff=layer.y;
+  float grassiness=layer.z;
+  vec2 mapUV=(p.xz*.25+vec2(512.5,.5))/vec2(1024.,2048.);
+  vec4 relief=texture2D(topography,mapUV);
+  vec2 bn=relief.xy*2.-1.;
+  float blend=smoothstep(104.,323.+178.*smoothstep(0.,1.,p.x),d);
+  vec3 fine=vec3(bn.x,sqrt(max(.021,1.-dot(bn,bn))),bn.y);
+  n=normalize(mix(n,fine,.93*blend));
+  float shade=mix(1.,(.611+.78*relief.b)*(.417+.583*relief.a),blend);
+  float exposed=smoothstep(2.,31.,d)*(1.-blend);
+  vec2 uvSlope=vec2(-783.+h*.91-p.x*.54,p.z*1.74+h*.416+p.x*.77);
+  vec4 folds=texture2D(topography,(uvSlope*.25+vec2(512.5,.5))/vec2(1024.,2048.));
+  vec3 spur=vec3(folds.r-.52,folds.b-.48,folds.g-.5);
+  n=normalize(n+.83*exposed*spur);
+  shade*=mix(1.,(.564+.95*folds.b)*(.662+.338*folds.a),exposed);
+  vec2 hill=p.xz+vec2(-.173,.368)*h;
+  vec3 canopy=texture2D(cover,hill/143.).rgb;
+  vec3 leaf=texture2D(cover,vec2(hill.y*.86+hill.x*.38,hill.x*.86-hill.y*.38)/51.).rgb;
+  canopy.r=mix(canopy.r,leaf.r*.736+canopy.r*.19,.736*exposed);
+  vec3 field=texture2D(cover,hill.yx/627.).rgb;
+  float broad=texture2D(map,p.xz*.00283).g;
+  float billow=texture2D(map,p.zx*.0119).r;
+  vec3 grass=texture2D(map,p.xz*.343).rgb;
+  float variation=texture2D(soil,p.xz*.0381).g;
+  float fertile=smoothstep(.073,.193,broad*.77+billow*.34+variation*.31);
+  vec3 lime=vec3(.269,.402,.041);
+  vec3 laurel=vec3(.043,.184,.057);
+  vec3 meadow=mix(lime,laurel,.92*fertile);
+  vec3 garden=meadow*(.32+grass.g*3.97+variation*1.37);
+  float stand=smoothstep(.20,.71,.68*field.g+.21*canopy.g+.21*billow);
+  float humid=smoothstep(.14,.69,.58*field.b+.34*canopy.b+.33*broad);
+  vec3 fern=mix(vec3(.176,.264,.061),vec3(.054,.184,.058),humid);
+  vec3 cedar=mix(vec3(.047,.152,.035),vec3(.013,.092,.044),humid);
+  vec3 forest=mix(fern,cedar,stand);
+  forest*=max(.146,.213+1.84*canopy.r+.751*field.r-.29*stand);
+  garden=mix(garden,forest,smoothstep(4.,36.,d));
+  vec3 tint=mix(vec3(.9,1.04,.95),vec3(1.32,1.07,.84),grassiness);
+  garden*=tint;
+  vec3 weights=pow(abs(n),vec3(4.));
+  weights/=max(.001,dot(weights,vec3(1.)));
+  vec3 xyz=p*.115;
+  vec3 rock=texture2D(cliffs,xyz.zy).rgb*weights.x
+           +texture2D(cliffs,xyz.xz).rgb*weights.y
+           +texture2D(cliffs,xyz.xy).rgb*weights.z;
+  float vein=texture2D(cliffs,vec2(xyz.x+xyz.z,xyz.y)*.104).g;
+  float l=dot(rock,vec3(.325,.49,.185));
+  vec3 stone=mix(rock,vec3(l*.69,l*.79,l*.924),.49)*(.59+vein*1.47+broad*.66);
+  float slope=1.-abs(n.y);
+  float crag=(.356*canopy.b+.77*field.g-.58)*.343;
+  float bare=smoothstep(.28,.537,slope+cliff*.18+.136*vein+.283*l+crag-.11*fertile);
+  float moss=smoothstep(.153,.235,billow+grass.g*.65)*.41*bare;
+  stone=mix(stone,laurel*(.67+2.6*grass.g),moss);
+  vec3 ground=mix(garden,stone,bare);
+  float distant=smoothstep(4.,59.,d);
+  float sharp=smoothstep(.053,.218,billow+grass.g*.34);
+  ground*=mix(1.,shade*(.622+sharp*.589+vein*.22),distant);
+  float sandband=1.-smoothstep(.9,5.9,h-8.*variation+1.7*field.g);
+  vec3 strand=texture2D(shoreSand,p.xz*.29).rgb;
+  strand*=vec3(1.98,2.04,1.93)*(.85+variation*2.8);
+  float wet=1.-smoothstep(.0,1.26,h);
+  strand=mix(strand,strand*vec3(.64,.71,.76),wet);
+  float nearLane=1.-smoothstep(.0,.33+variation*1.81,d);
+  vec3 gravel=texture2D(soil,p.xz*.48).rgb*vec3(1.51,1.3,1.17);
+  ground=mix(ground,gravel,.85*nearLane);
+  vec3 shell=mix(strand,strand*vec3(1.54,1.48,1.32)+vec3(.216,.215,.119),distant);
+  ground=mix(ground,shell,sandband*(1.-.86*bare)*smoothstep(.26,2.,d));
+  // A pale wash of surf over sand, then a shallow reef before deep water.
+  float reef=smoothstep(92.,186.,d);
+  float beach=h+canopy.g*.78-.427+sin(sunTime*.95+field.b*3.)*.217;
+  float tideline=1.-smoothstep(.05,1.41,abs(beach+.19));
+  vec3 shoal=mix(vec3(.022,.759,.573),vec3(.007,.134,.337),smoothstep(.32,10.,-beach));
+  shoal*=.68+canopy.r*.21+field.b*.51;
+  ground=mix(ground,shoal,(1.-smoothstep(-1.12,.12,beach))*reef);
+  ground=mix(ground,vec3(1.24,1.58,1.35),tideline*reef*.72);
+  diffuseColor.rgb*=ground;
+`
+
+const highway=`
+  vec2 st=vec2(at.x,at.z)*.297;
+  float lateral=abs(layer.x);
+  float along=layer.y;
+  float dirt=layer.z;
+  float paintVisibility=vColor.g;
+  vec3 asphalt=texture2D(map,st).rgb;
+  float striation=texture2D(map,st.yx*.147).r;
+  vec3 gravel=texture2D(soil,st*.83).rgb;
+  vec3 road=asphalt*(.822+striation*1.93)*vec3(1.14,1.26,1.37);
+  float tread=abs(lateral-.56+sin(along*.34)*.023);
+  road*=.83+.17*smoothstep(.037,.184,tread);
+  float w=max(.004,fwidth(lateral));
+  float stripe=(1.-smoothstep(.012,.012+w,abs(lateral-.915)))*min(1.,.039/w);
+  float line=(1.-smoothstep(.008,.008+w,lateral))*min(1.,.028/w);
+  float dash=1.-smoothstep(1.66,1.757,abs(mod(along,9.)-4.5));
+  float markings=max(stripe,dash*line)*smoothstep(.341,.8,paintVisibility);
+  vec3 pigment=vec3(.711,.729,.694)*(.63+asphalt.r*2.9);
+  road=mix(road,pigment,markings);
+  float gravelL=dot(gravel,vec3(.33));
+  float boundary=smoothstep(.911,.999,lateral+gravelL*.145+striation*.076);
+  vec3 grit=gravel*vec3(1.67,1.46,1.31);
+  road=mix(road,grit,boundary);
+  vec3 trail=mix(grit*vec3(1.54,1.11,.863),asphalt*vec3(1.61,1.23,.976),.24);
+  trail*=.923+.235*(1.-smoothstep(.021,.36,abs(lateral-.411)));
+  vec3 grass=texture2D(shoreSand,st*.73).rgb;
+  vec2 verge=texture2D(cover,st*.038).gb;
+  float gritEdge=texture2D(soil,st.yx*1.661).r;
+  float dropOff=smoothstep(.915,1.,lateral+(verge.g-.47)*.174+(gritEdge-gravelL)*.41);
+  vec3 loam=mix(gravel*vec3(1.18,1.266,.819),grass*vec3(1.04,1.173,.67),.68*verge.r);
+  trail=mix(trail,loam,dropOff*.87);
+  float run=along*3.25;
+  float edge=max(.022,fwidth(run));
+  float board=floor(run);
+  float score=abs(fract(run)-.5);
+  float gap=smoothstep(.469-edge*.45,.469+edge*.55,score)*(1.-smoothstep(.23,.81,edge));
+  float figure=texture2D(cliffs,vec2(at.x*.27,along*1.47+board*.51)).r;
+  vec3 cedar=vec3(.358,.201,.096)*(.75+figure*.736+gravel.r*.82+.061*sin(board*71.));
+  cedar*=1.-.47*gap;
+  float boards=smoothstep(.077,.312,vColor.b);
+  trail=mix(trail,cedar,boards);
+  diffuseColor.rgb=mix(road,trail,dirt)*vColor.r/max(vec3(.001),vColor.rgb);
+`
+
+export function materials(art,light){
+  art.topography=mountainLight(art.tropic)
+  const road=shading(new T.MeshStandardMaterial({map:art.pavement,normalMap:art.normal,
+    normalScale:new T.Vector2(.385,.385),side:T.DoubleSide,roughness:.85,vertexColors:true}),
+    {...art,sand:art.grass,rock:art.bark},light,'coast road',highway)
+  const earth=shading(new T.MeshStandardMaterial({map:art.grass,side:T.DoubleSide,
+    roughness:.938,vertexColors:true}),art,light,'coast hill',gradeRock)
+  return {road,earth}
+}
+
+// A column has twice as many rows as its neighbour, or an integral
+// reciprocal. Zip their indices to avoid cracks at detail boundaries.
+function stitch(ix,[a,na],[b,nb]){
+  let i=0,j=0
+  while(i<na||j<nb){
+    if((i+1)*nb<=(j+1)*na){
+      ix.push(a+i,b+j,a+i+1)
+      i++
+    }else{
+      ix.push(a+i,b+j,b+j+1)
+      j++
+    }
+  }
+}
+function finish(p,uv,c,attr,ix,material){
+  const geo=new T.BufferGeometry()
+  for(const [k,data,n] of [['position',p,3],['uv',uv,2],['color',c,3],['coast',attr,3]]){
+    geo.setAttribute(k,new T.Float32BufferAttribute(data,n))
+  }
+  geo.setIndex(ix)
+  geo.computeVertexNormals()
+  geo.computeBoundingSphere()
+  const mesh=new T.Mesh(geo,material)
+  mesh.receiveShadow=true
+  return mesh
+}
+const profile=[-.31,-.078,.01,.14,.32,.56,.86,1.27,1.85,2.6,3.5,4.55,5.87,7.32,9.15,11.37,14.1,17.4,21.28,25.73,31.6,38.3,46.1,55.2,65.5,77.4,90.4,105,121,138,156,174,192,211,231,252,274,297,321,346,372,399,427,456,486,517]
+for(let q=544;q<1300;q+=16)profile.push(q)
+for(let q=1304;q<=2047;q+=31)profile.push(q)
+export function land(start,route,mats,field,rows=72){
+  const crossings=spans(route,start,rows)
+  const path=Array.from({length:rows+1},(_,i)=>coastRow(route.sample(start+i),crossings))
+  const sea=path.every(r=>r.presence<.0001)
+  const p=[],uv=[],c=[],attr=[],ix=[],columns=[]
+  const trim=mod(start,8192)
+  for(const side of [-1,1]){
+    const from=columns.length
+    for(const h of profile){
+      if(sea&&h<59)continue
+      const step=h<3.75?1:h<14?2:h<48?3:h<107?6:h<443?8:h<1277?9:12
+      const col=[p.length/3,rows/step]
+      columns.push(col)
+      for(let i=0;i<=rows;i+=step){
+        const r=path[i],edge=h===profile[0]?1-smooth(.016,.117,r.water):1
+        const off=(h+r.width)*side*edge
+        const y=coastGround(r,off,field)
+        const x=coastX(r,off)
+        p.push(x,y,-i)
+        uv.push(x,trim+i)
+        attr.push(h,r.bluff*smooth(.31,4,h)*(1.-smooth(35,120,h)),r.salt)
+        const shade=.93+.145*noise(r.s*.059+h*.153)-.21*(1-smooth(.21,1.96,h))
+        c.push(shade,shade,shade)
+      }
+      if(columns.length>from+1){
+        const last=columns.at(-2)
+        if(side>0)stitch(ix,last,col)
+        else stitch(ix,col,last)
+      }
+    }
+  }
+  // Keep the ravine floor intact when the road rides on bridge piers.
+  if(!sea)stitch(ix,columns[0],columns[profile.length])
+  const meshes=[finish(p,uv,c,attr,ix,mats.earth)]
+  if(!sea){
+    const pos=[],tex=[],col=[],info=[],indices=[]
+    let last
+    for(const d of [-1.013,-.987,-.926,-.65,-.21,0,.21,.65,.926,.987,1.013]){
+      const k=[pos.length/3,rows]
+      path.forEach((r,i)=>{
+        const w=(1-smooth(.045,.88,r.water))*r.width
+        const verge=r.trail*r.softness*(.101*sin(r.s*.419+2*d)+.035*cos(r.s*1.71-.87*d))
+        const x=d*w+verge*d**4*(1-r.water),y=r.y+r.bank*x-.053*d*d-.105*(abs(d)>1)-r.water*r.water*1.86
+        pos.push(x+r.x,y,-i)
+        tex.push(x,trim+i)
+        const shade=1-.058*noise(r.s*.083+1.2*d)
+        col.push(shade,.05+.95*r.line,.024+.976*r.boardwalk)
+        info.push(d,trim+i,r.trail)
+      })
+      if(last)stitch(indices,last,k)
+      last=k
+    }
+    const road=finish(pos,tex,col,info,indices,mats.road)
+    meshes.push(road)
+  }
+  // Sample the mesh used on screen, including its reduced resolution at
+  // distance. A plant must not hover above a smoothed ridge or sink into it.
+  function surface(r,off){
+    if(sea)return coastGround(r,off,field)
+    const h=abs(off)-r.width
+    let i=0,j=profile.length-1
+    while(j-i>1){
+      const m=(i+j)>>1
+      if(profile[m]>h)j=m
+      else i=m
+    }
+    const sample=column=>{
+      const [first,n]=columns[column+(off>0?profile.length:0)]
+      const t=(r.s-start)*n/rows,k=min(n-1,floor(t)),offset=(first+k)*3
+      return mix(p[offset+1],p[offset+4],t-k)
+    }
+    return mix(sample(i),sample(j),clamp((h-profile[i])/(profile[j]-profile[i])))
+  }
+  // Contact shade survives outside the dynamic 46 m shadow frustum.
+  // The colour buffer is still private to this chunk, before first upload.
+  const tone=meshes[0].geometry.attributes.color.array
+  surface.shade=(r,off,radius,amount)=>{
+    if(sea)return
+    const h=abs(off)-r.width,y=r.s-start
+    const first=off>0?profile.length:0
+    for(let k=0;k<profile.length;k++){
+      const dx=profile[k]-h
+      if(dx>radius)break
+      if(dx< -radius)continue
+      const [begin,n]=columns[first+k]
+      const lo=max(1,floor((y-radius)*n/rows)),hi=min(n-1,Math.ceil((y+radius)*n/rows))
+      for(let j=lo;j<=hi;j++){
+        const dz=j*rows/n-y
+        const occlusion=max(0,1-(dx*dx+dz*dz)/(radius*radius))
+        const index=(begin+j)*3
+        tone[index]=tone[index+1]=tone[index+2]=min(tone[index],1-amount*occlusion)
+      }
+    }
+  }
+  return {meshes,path,sea,surface}
+}

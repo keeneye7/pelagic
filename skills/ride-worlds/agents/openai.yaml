@@ -1,0 +1,4 @@
+interface:
+  display_name: "실시간 라이딩 월드"
+  short_description: "해안·파도·하늘·설산을 연속 주행할 때 지형과 빛, 접촉을 설계합니다"
+  default_prompt: "$ride-worlds로 이 라이딩 게임에 지형에 맞는 카메라, 지면 접촉과 빛을 구현하고 코스 전체를 검증해 주세요."

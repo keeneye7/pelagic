@@ -1,4 +1,7 @@
 import * as T from 'three'
+import {onWater} from './breaker.js'
+import {foil,sail,snowGear,helmet,harness,computer} from './gear.js'
+import {Cockpit} from './cockpit.js'
 import {Model,V,paint} from './models.js'
 import {PI,TAU,mix,clamp,sin,cos,smooth,abs} from './route.js'
 
@@ -8,7 +11,6 @@ const group=parent=>{const obj=new T.Group();parent.add(obj);return obj}
 const material=(opt={})=>new T.MeshStandardMaterial({vertexColors:true,roughness:.69,...opt})
 const frameMat=material({roughness:.33,metalness:.32}),tyreMat=material({roughness:.63,metalness:.19})
 const cloth=material(),shell=material({roughness:.22,metalness:.11})
-const glass=material({roughness:.1,metalness:.3})
 function attach(parent,geo,mat=frameMat){
   const mesh=new T.Mesh(geo,mat)
   mesh.castShadow=true;mesh.receiveShadow=true
@@ -21,20 +23,33 @@ function pipe(m,points,r,c,n=12){
   const path=new T.CatmullRomCurve3(points.map(p=>V(...p)))
   m.put(new T.TubeGeometry(path,n,r,6),c,[0,0,0])
 }
-// A sectioned silhouette in the local y axis. The ring shape, fabric
-// colour and folds vary along a limb, with no per-frame vertex allocations.
-function lathe(rings,n=18,wrinkle=0){
+// Closed sectioned silhouette along a bone. Higher-frequency fabric folds
+// run diagonally around the limb while the larger rings describe anatomy.
+function lathe(rings,n=24,wrinkle=0,jacket=false){
   const pos=[],ix=[],uv=[],rgb=[]
-  rings.forEach(([y,w,d,col,bend=0],i)=>{
-    const color=paint(col)
+  const [low,,,a,start=0]=rings[0],[high,,,b,end=0]=rings[rings.length-1]
+  const sections=[[low-.012,0,0,a,start]]
+  for(let i=0;i<rings.length-1;i++){
+    const r=rings[i],s=rings[i+1]
+    sections.push(r)
+    if(s[0]-r[0]>.048||jacket&&s[0]-r[0]>.027){
+      sections.push([mix(r[0],s[0],.5),mix(r[1],s[1],.5),mix(r[2],s[2],.5),r[3],mix(r[4]||0,s[4]||0,.5)])
+    }
+  }
+  sections.push(rings[rings.length-1],[high+.012,0,0,b,end])
+  sections.forEach(([y,w,d,col,bend=0],i)=>{
+    const colour=paint(col)
     for(let j=0;j<=n;j++){
       const a=TAU*j/n
-      const wrinkles=wrinkle*(.59+.41*cos(3*a+i*1.21))*sin(i*2.43+sin(2*a)*1.25)
-      const shade=(1-.24*abs(wrinkles)*65)*(.94-.08*cos(a)*cos(a))
-      pos.push((w+wrinkles)*sin(a),y,bend+(d+wrinkles)*cos(a))
-      rgb.push(color.r*shade,color.g*shade,color.b*shade)
-      uv.push(j/n,i/(rings.length-1))
-      if(i<rings.length-1&&j<n){
+      const crease=sin(i*2.437+1.61*sin(2*a+.41*i))*(.54+.46*cos(3*a+i*.81))
+      const fold=wrinkle*(.83*crease+.27*sin(a*7+i*1.43))*smooth(0,.038,w)
+      const seam=smooth(.937,.999,abs(sin(a)))
+      const shadow=(1+.114*crease-.154*seam)*(.937-.065*cos(a)**2)
+      const panel=jacket?.35*seam*(1-smooth(.36,.472,y)):0
+      pos.push((w+fold)*sin(a),y,bend+(d+fold)*cos(a))
+      rgb.push(colour.r*shadow*(1-panel),colour.g*shadow*(1-.7*panel),colour.b*shadow)
+      uv.push(j/n,i/(sections.length-1))
+      if(i<sections.length-1&&j<n){
         const k=(n+1)*i+j
         ix.push(k,k+1,k+n+1,k+1,k+n+2,k+n+1)
       }
@@ -44,6 +59,11 @@ function lathe(rings,n=18,wrinkle=0){
   g.setIndex(ix)
   for(const [name,b,k] of [['position',pos,3],['color',rgb,3],['uv',uv,2]])g.setAttribute(name,new T.Float32BufferAttribute(b,k))
   g.computeVertexNormals()
+  const normals=g.getAttribute('normal')
+  for(let i=0;i<sections.length;i++){
+    const k=(n+1)*i,avg=V().fromBufferAttribute(normals,k).add(V().fromBufferAttribute(normals,k+n)).normalize()
+    normals.setXYZ(k,avg.x,avg.y,avg.z);normals.setXYZ(k+n,avg.x,avg.y,avg.z)
+  }
   return g
 }
 function wheel(parent,front){
@@ -127,113 +147,144 @@ function frame(parent,col){
   bar.box([0,1.054,-.545],[.075,.005,.116],0x152b32,[.273,0,0])
   attach(parent,bar.build(),shell)
 }
-function helmet(parent){
-  const m=new Model()
-  m.ball([0,.01,-.01],[.105,.127,.119],0x273038)
-  m.ball([0,-.034,-.039],[.094,.087,.103],0xb77046)
-  m.ball([0,.045,.002],[.128,.122,.16],black)
-  m.ball([0,.054,.005],[.124,.128,.161],0xe4e2d7)
-  m.ball([0,.061,-.135],[.125,.018,.094],black,[.09,0,0])
-  m.ball([0,.066,-.14],[.123,.012,.095],0xf3e8d4,[.09,0,0])
-  m.ball([0,.005,-.081],[.121,.052,.067],0x142b37)
-  m.ball([0,.012,-.086],[.119,.042,.069],0x258181)
-  m.box([0,.019,.132],[.131,.037,.036],0x1a2733,[.2,0,0])
-  m.box([0,.024,.153],[.062,.017,.007],0xff4628)
-  for(let side of [-1,1]){
-    for(let i=0;i<3;i++){
-      const x=side*(.024+i*.036)
-      const y=.176-i*.018,z=.064
-      m.ball([x,y-.01,z],[.014,.011,.076],black,[.45,-side*.052,0])
-      m.ball([x,.09-i*.014,.135-.018*i],[.012,.04,.017],detail,[.44,0,-side*.23])
-    }
-    m.line([side*.112,.028,-.043],[side*.111,-.032,.079],.011,.013,black)
-  }
-  return attach(parent,m.build(),glass)
-}
-function ends(parent,side,jersey){
-  const shoe=new Model()
+function ends(parent,side,powder,guide){
+  const shoe=new Model(),accent=powder?0x9eafad:guide?0x13c7c0:mustard
   shoe.ball([0,-.021,-.047],[.057,.047,.142],0x262d37)
-  shoe.ball([0,-.05,-.046],[.06,.02,.144],0xdedccf)
+  shoe.ball([0,-.05,-.046],[.06,.02,.144],powder?0x596068:0xdedccf)
   shoe.ball([0,.001,.032],[.055,.046,.063],black)
   shoe.box([0,-.076,-.069],[.123,.021,.102],0x232c32)
   for(let i=0;i<3;i++)shoe.box([0,.022-.004*i,-.047-i*.032],[.097,.013,.015],0x626970,[.11,0,.045])
-  shoe.box([0,-.014,.09],[.051,.014,.011],0xf19c36)
+  shoe.box([0,-.014,.09],[.051,.014,.011],accent)
+  if(powder){
+    shoe.ball([0,.034,.021],[.063,.087,.069],carbon)
+    for(let i=0;i<3;i++)shoe.box([0,.037+.019*i,-.02],[.107,.011,.037],black)
+    shoe.cyl([0,.088,.018],.069,.061,.024,black)
+  }
   const foot=attach(parent,shoe.build(),cloth)
   const glove=new Model()
-  glove.ball([0,.031,.008],[.053,.036,.058],black)
-  glove.ball([0,.046,.006],[.045,.024,.048],detail)
-  glove.box([side*.008,.068,.004],[.045,.004,.022],white,[0,.18,0])
-  glove.box([0,.070,.004],[.014,.004,.025],0xef4521,[0,.18,0])
+  glove.ball([0,.033,.01],[.055,.039,.061],black)
+  glove.ball([0,.049,.006],[.049,.025,.051],0x25323f)
+  glove.ball([0,.042,.051],[.044,.039,.037],rubber)
+  glove.box([side*.006,.071,.003],[.042,.007,.026],black,[0,.18*side,0])
+  for(let j=0;j<3;j++){
+    glove.box([side*(.011*j-.008),.075,.002],[.006,.005,.019-j*.002],j===2?accent:white,[0,.27*side,0])
+  }
   for(let j=0;j<4;j++){
     const x=side*(j-1.5)*.022
-    glove.ball([x,.013,-.027],[.0124,.029,.02],black,[.14,0,0])
-    glove.ball([x,-.007,-.015],[.012,.013,.024],carbon)
+    glove.ball([x,.025,-.029],[.0124,.032,.023],black,[.17,0,0])
+    glove.ball([x,.045,-.031],[.01,.013,.015],0x37404d)
+    glove.ball([x,-.007,-.016],[.012,.014,.026],carbon)
+    glove.box([x,.032,-.046],[.013,.004,.004],j?0x4d5863:accent,[.2,0,0])
   }
-  glove.ball([-side*.043,.008,.017],[.019,.036,.018],carbon,[.5,0,-side*.43])
+  glove.ball([-side*.043,.012,.015],[.019,.036,.02],carbon,[.5,0,-side*.43])
+  glove.ball([-side*.04,-.009,-.006],[.017,.016,.024],black)
+  for(const s of [-1,1])glove.ball([.033*s,.051,.032],[.011,.014,.023],0x3c4651,[.18,s*.17,0])
+  glove.box([0,.069,.051],[.063,.006,.017],carbon,[-.1,0,.025])
+  glove.box([.022*side,.072,.051],[.016,.006,.012],accent)
   const hand=attach(parent,glove.build(),cloth)
-  hand.position.set(.316*side,1.03,-.48)
-  return foot
+  hand.position.set((powder?.422:.316)*side,1.03,-.48)
+  if(powder){hand.scale.setScalar(1.19);foot.scale.setScalar(1.11)}
+  return {foot,hand}
 }
-function outfit(root,jersey){
-  const torso=group(root)
-  const suit=lathe([
-    [-.06,.096,.082,black],[.013,.162,.111,black],[.092,.161,.12,carbon],
-    [.116,.172,.13,carbon],[.123,.176,.131,jersey],[.16,.17,.121,jersey],[.204,.16,.117,jersey],
-    [.226,.159,.118,jersey],[.248,.16,.116,jersey],[.32,.182,.131,jersey],
-    [.38,.197,.134,jersey],[.43,.202,.124,jersey],[.465,.206,.105,jersey],
-    [.498,.179,.099,jersey],[.528,.115,.087,jersey],
-    [.541,.092,.083,black],[.584,.074,.064,detail],[.671,.076,.072,0x955335]
-  ],30,.004)
-  attach(torso,suit,cloth)
-  const bag=new Model()
-  bag.ball([0,.346,.126],[.117,.176,.055],black,[-.02,0,0])
-  bag.ball([0,.34,.142],[.108,.155,.046],0x27313a)
-  bag.box([0,.322,.187],[.039,.073,.011],carbon)
-  for(let i=0;i<3;i++)bag.box([0,.302+.017*i,.195],[.038-.008*i,.006,.004],i===0?mustard:white,[0,0,.18])
-  for(let side of [-1,1]){
-    pipe(bag,[[side*.065,.45,.154],[side*.123,.503,.087],[side*.131,.492,-.058],[side*.104,.342,-.125],[side*.144,.204,-.07]],.024,black)
-    pipe(bag,[[side*.088,.275,.147],[side*.157,.27,.075],[side*.16,.282,-.04]],.011,detail)
+function outfit(root,guide,powder,road=false){
+  const jersey=road?(guide?0xf2f0e4:0x273c4c):powder?(guide?0x889b99:0x59768a):guide?0x0db3bd:0xf84923
+  const panel=road?(guide?0xabb9bf:0x314b65):powder?(guide?0x576b70:0x334c60):guide?0x0d7584:0xb42615
+  const stripe=powder?0xc5d2d3:white
+  const kit=group(root),torso=group(kit),head=helmet(kit,powder,guide)
+  const shirt=powder?[
+    [-.088,.138,.09,black],[-.036,.184,.144,carbon],[.026,.187,.15,carbon],
+    [.038,.206,.153,panel],[.063,.212,.155,panel],[.066,.215,.152,jersey],
+    [.081,.223,.158,jersey],[.103,.206,.139,jersey],[.115,.216,.155,jersey],
+    [.143,.211,.158,jersey],[.174,.2,.154,jersey],[.187,.206,.151,jersey],
+    [.206,.19,.15,jersey],[.218,.202,.155,jersey],[.265,.207,.168,jersey],
+    [.342,.22,.168,jersey],[.389,.228,.18,jersey],[.423,.232,.176,jersey],
+    [.435,.237,.177,panel],[.49,.222,.152,panel],[.526,.197,.139,panel],
+    [.539,.155,.141,panel],[.555,.148,.141,jersey],[.581,.152,.125,jersey],
+    [.623,.131,.114,panel],[.641,.102,.099,black]
+  ]:[
+    [-.063,.118,.088,black],[.013,.169,.116,black],[.092,.164,.122,carbon],
+    [.116,.172,.131,carbon],[.12,.175,.132,panel],[.126,.176,.131,jersey],
+    [.145,.173,.128,jersey],[.16,.172,.124,jersey],[.177,.166,.119,jersey],
+    [.204,.159,.117,jersey],[.226,.163,.121,jersey],[.239,.157,.115,jersey],
+    [.248,.163,.116,jersey],[.267,.16,.119,jersey],[.32,.186,.13,jersey],
+    [.38,.201,.14,jersey],[.43,.209,.127,jersey],[.465,.212,.112,panel],
+    [.498,.172,.104,panel],[.528,.117,.091,jersey],[.541,.096,.084,black],
+    [.585,.079,.073,carbon],[.671,.076,.071,carbon]
+  ]
+  attach(torso,lathe(shirt,36,powder?.0095:.005,true),cloth)
+  const trim=new Model(),zipper=shirt.filter(r=>r[0]>.117&&r[0]<.549).map(([y,,d])=>[0,y,-d-.003])
+  pipe(trim,zipper,.0062,black,24)
+  trim.box([0,.478,powder?-.166:-.114],[.013,.038,.009],silver,[.394,0,0])
+  trim.box([.051,.416,powder?-.171:-.127],[.047,.011,.008],stripe,[.156,-.23,0])
+  if(road){
+    for(const side of [-1,0,1]){
+      const x=side*.089
+      trim.box([x,.194,.119-abs(side)*.012],[.085,.133,.022],jersey,[.071,side*.28,.0])
+      trim.box([x,.257,.133-abs(side)*.014],[.084,.013,.005],panel,[.071,side*.28,0])
+    }
+    trim.box([.001,.333,.136],[.184,.017,.004],carbon,[.103,0,0])
+    trim.box([.012,.36,.137],[.099,.012,.004],0xba431b,[.103,0,0])
   }
-  attach(torso,bag.build(),cloth)
-  const head=helmet(root)
-  return {torso,head}
-}
-
-function foil(root){
-  const board=new Model()
-  board.ball([0,.039,-.053],[.297,.082,1.09],0x06bbc9)
-  board.ball([0,.056,-.021],[.264,.07,1.04],white)
-  board.ball([0,.094,-.018],[.145,.04,.89],0x235b67)
-  board.box([0,-.13,.27],[.061,.43,.19],black)
-  board.ball([0,-.294,.241],[.65,.046,.17],detail)
-  for(const side of [-1,1]){
-    board.line([side*.106,.32,.5],[side*.181,.08,.42],.015,.018,black)
-    board.line([side*.09,.32,-.545],[side*.181,.08,-.536],.015,.018,black)
+  if(powder){
+    for(const side of [-1,1]){
+      const x=side*.125
+      trim.box([x,.315,-.139],[.087,.105,.031],panel,[.091,-side*.48,0])
+      trim.box([x,.348,-.153],[.083,.016,.024],carbon,[.117,-side*.48,0])
+      trim.line([x,.365,-.167],[x+.014,.317,-.174],.004,.005,silver)
+      trim.line([x,.506,-.116],[x*.81,.432,-.173],.006,.005,black)
+      trim.ball([x*.81,.432,-.173],[.009,.018,.009],mustard)
+    }
+    trim.ball([0,.539,.102],[.182,.104,.089],panel)
+    trim.ball([0,.558,.095],[.174,.102,.099],jersey)
   }
-  return attach(root,board.build())
-}
-function sail(root,side){
-  const bearing=group(root)
-  bearing.position.set(side*.102,.541,.09)
-  const sail=new Model()
-  const verts=[0,0,-.31, .63,.18,-.15, 1.46,.135,.28, 2.05,.195,.78, 1.21,.08,.697, .66,.068,.59, 0,0,.66]
-  const faces=[0,1,6,1,5,6,1,2,5,2,4,5,2,3,4]
-  for(let i=0;i<faces.length;i+=3){
-    const vs=[]
-    for(const id of faces.slice(i,i+3))vs.push(verts[id*3]*side,verts[id*3+1],verts[id*3+2])
-    const tri=new T.BufferGeometry()
-    tri.setAttribute('position',new T.Float32BufferAttribute(vs,3))
-    tri.setAttribute('uv',new T.Float32BufferAttribute([0,0,1,0,0,1],2))
-    tri.computeVertexNormals()
-    sail.put(tri,i>8?0xf65729:0xffe6b5,[0,0,0])
-  }
-  for(let i=0;i<verts.length;i+=3){
-    const k=(i+3)%verts.length
-    sail.line([side*verts[i],verts[i+1],verts[i+2]],[side*verts[k],verts[k+1],verts[k+2]],.018,.015,black)
-  }
-  for(let i of [1,2,3,4])sail.line([0,.013,-.03],[side*verts[3*i],verts[3*i+1],verts[3*i+2]],.014,.0055,0xa66c32)
-  attach(bearing,sail.build(),material({side:T.DoubleSide,roughness:.46}))
-  return bearing
+  attach(torso,trim.build(),cloth)
+  const pack=harness(torso,powder,guide)
+  const wide=powder?1.39:1,fold=powder?.0064:.0036
+  const sleeve=(rings)=>lathe(rings.map(([y,w,d,c])=>[y,w*wide,d*wide,c]),24,fold)
+  const upperArm=sleeve([
+    [-.099,.024,.022,panel],[.016,.073,.072,panel],[.121,.084,.086,panel],[.186,.083,.079,jersey],
+    [.261,.081,.081,jersey],[.314,.077,.074,jersey],[.357,.074,.074,jersey],
+    [.389,.074,.072,panel],[.397,.075,.071,stripe],[.417,.075,.07,stripe],[.427,.073,.069,jersey],
+    [.504,.063,.064,jersey],[.541,.064,.067,jersey],[.574,.067,.066,jersey],[.676,.062,.063,jersey],
+    [.721,.062,.059,jersey],[.761,.056,.059,jersey],[.799,.065,.064,jersey],[.842,.057,.057,panel],
+    [.88,.061,.062,panel],[1,.056,.056,panel],[1.08,.037,.037,panel]
+  ])
+  const skin=0xae7452,shadow=0x885338
+  const lowerArm=road?lathe([
+    [-.099,.036,.041,shadow],[0,.052,.056,skin],[.254,.055,.054,skin],
+    [.49,.045,.046,0xbb8059],[.68,.039,.038,skin],[.782,.035,.036,skin],
+    [.891,.034,.035,skin],[.905,.036,.037,black],[.955,.036,.038,carbon],[1.02,.033,.032,black]
+  ],28,.00072):sleeve([
+    [-.092,.028,.03,panel],[0,.061,.064,panel],[.073,.061,.064,jersey],[.11,.064,.062,jersey],
+    [.174,.067,.067,jersey],[.221,.062,.062,jersey],[.249,.064,.061,jersey],[.33,.058,.058,jersey],
+    [.381,.055,.056,jersey],[.428,.056,.055,panel],[.443,.056,.054,stripe],[.47,.056,.054,stripe],
+    [.482,.054,.053,carbon],[.537,.052,.052,carbon],[.548,.053,.051,jersey],
+    [.62,.05,.05,jersey],[.669,.051,.051,jersey],[.698,.048,.046,jersey],[.722,.052,.05,jersey],
+    [.76,.046,.045,jersey],[.789,.05,.047,jersey],[.822,.047,.047,jersey],[.855,.043,.043,panel],
+    [.864,.046,.046,carbon],[.942,.044,.045,black],[.957,.044,.043,detail],[1,.037,.037,black],[1.054,.02,.024,black]
+  ])
+  const pants=powder?0x394550:black
+  const thighShape=lathe([
+    [-.08,.055,.062,black],[0,.096,.099,carbon],[.23,.097,.10,carbon],[.53,.085,.084,pants],
+    [.71,.072,.076,pants],[.76,.074,.076,detail],[.78,.073,.074,black],[.86,.064,.069,road?skin:black],
+    [.96,.058,.064,road?skin:carbon],[1.07,.042,.048,road?shadow:carbon]
+  ],22,powder?.006:.003)
+  const sock=powder?carbon:white
+  const calfShape=lathe([
+    [-.079,.045,.048,road?shadow:carbon],[.03,.062,.062,road?skin:carbon],[.19,.066,.071,road?skin:pants],
+    [.39,.06,.065,road?skin:pants],[.55,.046,.052,road?shadow:pants],[.57,.044,.048,sock],[.68,.041,.046,sock],
+    [.71,.041,.045,black],[.76,.038,.041,sock],[.99,.033,.033,sock],[1.08,.022,.025,black]
+  ],22,powder?.006:.0016)
+  if(powder){thighShape.scale(1.19,1,1.17);calfShape.scale(1.33,1,1.27)}
+  const limbs=[-1,1].map(side=>{
+    const crank=new Model()
+    crank.line([side*.091,0,0],[side*.11,0,.17],.014,.016,black)
+    const link=attach(kit,crank.build());link.position.set(0,.321,.094)
+    const [thigh,calf,upper,forearm]=[thighShape,calfShape,upperArm,lowerArm].map(geometry=>attach(kit,geometry,cloth))
+    const {foot,hand}=ends(kit,side,powder,guide)
+    return {side,thigh,calf,upper,forearm,link,foot,hand}
+  })
+  return {kit,torso,head,pack,limbs,powder,racing:road}
 }
 const up=V(0,1,0)
 function bone(mesh,a,b){
@@ -252,83 +303,102 @@ function joint(a,b,la,lb,pole){
   pole.addScaledVector(axis,-axis.dot(pole)).normalize()
   return a.clone().addScaledVector(axis,l).addScaledVector(pole,h)
 }
-function arm(jersey){
-  return [lathe([
-    [-.1,.022,.021,jersey],[.01,.071,.072,jersey],[.13,.082,.087,jersey],[.31,.078,.072,jersey],
-    [.48,.063,.065,jersey],[.57,.065,.066,jersey],[.67,.061,.063,jersey],
-    [.79,.056,.055,jersey],[.88,.058,.057,jersey],[1,.052,.052,jersey],[1.09,.032,.037,jersey]
-  ],18,.0025),lathe([
-    [-.078,.021,.026,jersey],[0,.057,.058,jersey],[.18,.065,.06,jersey],
-    [.27,.06,.061,jersey],[.38,.052,.055,jersey],[.44,.051,.052,white],[.471,.051,.054,white],
-    [.49,.054,.053,carbon],[.54,.052,.052,carbon],[.56,.051,.052,jersey],
-    [.68,.05,.048,jersey],[.73,.052,.049,jersey],[.86,.045,.046,jersey],
-    [.89,.045,.046,black],[1,.037,.037,black],[1.04,.02,.024,black]
-  ],18,.002)]
-}
-const legShape=[
-  lathe([[-.08,.055,.062,black],[0,.096,.099,carbon],[.23,.097,.10,carbon],[.53,.085,.084,black],
-    [.71,.072,.076,black],[.76,.074,.076,detail],[.78,.073,.074,black],[.86,.064,.069,black],
-    [.96,.057,.063,carbon],[1.07,.042,.048,carbon]],18,.0023),
-  lathe([[-.07,.042,.047,carbon],[.03,.057,.06,carbon],[.19,.066,.071,black],
-    [.39,.06,.065,black],[.55,.046,.052,black],[.57,.044,.048,white],[.68,.041,.046,white],
-    [.71,.041,.045,black],[.76,.038,.041,white],[.99,.033,.033,white],[1.08,.022,.025,black]],18,.001)
-]
 export class Cyclist {
   constructor(scene,guide=false){
     const root=this.root=group(scene)
-    const jersey=guide?0x0fb6bf:vermillion
-    frame(root,guide?0x17202d:0x153748)
-    this.wheels=[wheel(root,false),wheel(root,true)]
-    this.board=foil(root)
-    this.sails=[sail(root,-1),sail(root,1)]
-    Object.assign(this,outfit(root,jersey))
-    const sleeves=arm(jersey)
-    this.limbs=[-1,1].map(side=>{
-      const crank=new Model()
-      crank.line([side*.091,0,0],[side*.11,0,.17],.014,.016,black)
-      const link=attach(root,crank.build());link.position.set(0,.321,.094)
-      const [thigh,calf,upper,forearm]=[...legShape,...sleeves].map(geometry=>attach(root,geometry,cloth))
-      const foot=ends(root,side,jersey)
-      return {side,thigh,calf,upper,forearm,link,foot}
-    })
+    this.guide=guide
+    this.mtb=group(root)
+    this.road=new Cockpit(root,guide)
+    frame(this.mtb,guide?0x17202d:0x153748)
+    if(!guide)this.display=computer(this.mtb)
+    this.wheels=[wheel(this.mtb,false),wheel(this.mtb,true)]
+    this.board=foil(root,guide)
+    this.sails=[sail(root,-1,guide),sail(root,1,guide)]
+    this.summer=outfit(root,guide,false)
+    Object.assign(this,this.summer)
+  }
+  dress(powder,road){
+    if(this.powder===powder&&this.racing===road)return
+    if(road&&!this.roadKit)this.roadKit=outfit(this.root,this.guide,false,true)
+    if(powder&&!this.winter){
+      this.winter=outfit(this.root,this.guide,true)
+      this.snow=snowGear(this.mtb,this.wheels[0])
+    }
+    this.kit.visible=false
+    Object.assign(this,road?this.roadKit:powder?this.winter:this.summer)
+    this.kit.visible=true
+    if(this.snow)this.snow.body.visible=this.snow.tyre.visible=powder
+    this.wheels[1].visible=!powder
   }
   pose(r,state,time,base,first=false){
     const {lane,crank,wheel,lean=0,flying=0,flyV=0,boost=0}=state
-    const w=r.surf,a=r.air,root=this.root
-    const bob=w*(sin(time*3.2+r.s*.063)*.08+.035*sin(6*time))+.13*a*sin(time*1.8)
+    r=onWater(r,time,lane,state)
+    const powder=!!r.powder
+    this.dress(powder,!!r.alpine&&!r.snow)
+    const w=r.surf||0,a=r.air||0,root=this.root
+    const bob=.004*w*sin(time*3.7)+.13*a*sin(time*1.8)
     this.height=r.y+r.bank*lane+flying+bob+.26*a
     root.position.set(r.x+lane*(r.dn??1),this.height,r.alpine?r.z+lane*r.dx:base-r.s)
-    root.rotation.set(r.pitch+flyV*.022+(.045*w+.033*a)*sin(time*3),r.yaw,r.bank+lean+.11*w*sin(time*2.5),'YXZ')
-    this.wheels.forEach((wheelMesh,i)=>{
+    const steerAngle=r.alpine?clamp(Math.atan2(state.steer||0,Math.max(3,state.speed)),-.155,.155):0
+    root.rotation.set(r.pitch+flyV*.022+(.017*w+.033*a)*sin(time*3),r.yaw-steerAngle,r.bank+lean+.043*w*sin(time*2.5),'YXZ')
+    this.mtb.visible=!r.alpine
+    this.road.update(state,r,first,time)
+    if(first&&!r.alpine)this.display?.(r,state,time)
+    this.pack.visible=!r.alpine
+    this.wheels.forEach(wheelMesh=>{
       wheelMesh.rotation.x=-wheel
       wheelMesh.scale.setScalar(1-w*.51)
-      wheelMesh.position.y=.358+.074*w
     })
-    this.board.scale.set(w,w,w);this.board.visible=w>.001
+    if(powder)this.snow.ski.rotation.set(.085*smooth(.01,.8,flying),-.141*lean,.28*lean)
+    this.board.scale.setScalar(w);this.board.visible=w>.001
     this.sails.forEach((m,i)=>{
-      m.scale.set(a,a,a);m.visible=a>.001
-      m.rotation.z=(i*2-1)*(.065*sin(time*2.5)+lean*.11)
+      const side=2*i-1
+      m.visible=a>.001
+      if(!m.visible)return
+      const open=smooth(0,.88,a)
+      m.scale.set(a,.62*a+.38*open,.73*a+.27*open)
+      m.rotation.set(.026*sin(1.81*time)-side*.19*lean,
+        side*(open-1)*.872,side*(.023*sin(time*2.72)+.012*sin(time*4.21+1.37)+clamp(-flyV,-3,3)*.011)-.19*lean,'YXZ')
     })
     const tuck=smooth(0,3,boost)+.28*a+(r.alpine?.31+.62*smooth(6,19,state.speed):0)
-    const hip=V(.016*sin(crank),1.024+.009*cos(2*crank)+.047*tuck,.205-.05*tuck)
+    const carve=powder?clamp(1.92*lean+1.27*r.bank-.26*sin((r.s??state.s??0)*.084),-.89,.89)*smooth(1,9,state.speed):0
+    const corner=r.alpine?-Math.tanh(lean*2.6):0
+    const spring=powder?.061-.058*abs(carve)-.081*(state.landing||0)+.043*smooth(0,.48,flying):0
+    const hip=V(.016*sin(crank)+.081*carve+.046*corner,1.024+.009*cos(2*crank)+.047*tuck+spring-.035*abs(corner),
+      .205-.05*tuck+.051*abs(carve))
     this.torso.position.copy(hip)
-    const tilt=-.86-.163*tuck+.018*cos(crank*2)
-    this.torso.rotation.set(tilt,.038*sin(crank),.032*sin(crank)-lean*.13,'XZY')
-    this.head.position.copy(hip).add(V(0,.675,-.085).applyQuaternion(this.torso.quaternion))
-    this.head.rotation.set(-.125-.083*tuck,lean*.43,.064*sin(crank)-lean*.22)
+    const tilt=-.86-.163*tuck-(r.alpine?.187*smooth(4,14,state.speed):0)+.018*cos(crank*2)+(powder?.168-.096*abs(carve):0)
+    this.torso.rotation.set(tilt,.038*sin(crank)+.214*carve-.081*corner,.032*sin(crank)-lean*.13-.21*carve+.071*corner,'XZY')
+    this.head.position.copy(hip).add(V(0,powder?.692:.675,-.085).applyQuaternion(this.torso.quaternion))
+    this.head.rotation.set(-.125-.083*tuck,lean*.43+.22*carve-.11*corner,.064*sin(crank)-lean*.22-.235*carve)
     this.torso.visible=this.head.visible=!first
-    for(const {side,thigh,calf,upper,forearm,link,foot} of this.limbs){
+    for(const {side,thigh,calf,upper,forearm,link,foot,hand} of this.limbs){
       const t=crank+(side>0?PI:0)
       link.rotation.x=-t
       const ankle=V(side*.116,.397+.17*sin(t),.163+.17*cos(t))
       foot.position.copy(ankle);foot.rotation.x=.11*cos(t)-.063
       const socket=hip.clone().add(V(.088*side,0,0))
-      const knee=joint(socket,ankle,.436,.443,V(side*.12,0,-1))
+      const knee=joint(socket,ankle,.436,.443,V(side*.12+carve*.172+.133*corner,0,-1))
       bone(thigh,socket,knee);bone(calf,knee,ankle)
-      const shoulder=hip.clone().add(V(.18*side,.442,0).applyQuaternion(this.torso.quaternion))
-      const wrist=V(side*.316,1.063,-.444)
-      const elbow=joint(shoulder,wrist,.317,.282,V(side*.84,-.66,.57))
-      bone(upper,shoulder,elbow);bone(forearm,elbow,wrist)
+      const shoulder=hip.clone().add(V((powder?.201:.18)*side,.442,0).applyQuaternion(this.torso.quaternion))
+      hand.visible=!r.alpine
+      const wrist=r.alpine?V(side*.239,1.014,-.503):V(side*(powder?.422:.316),1.069,-.436)
+      // The lead rider counters a deep carve with the outside arm.
+      // The inner wrist remains on the handlebar through the whole turn.
+      if(this.guide&&powder){
+        const balance=smooth(.21,.71,side*carve)
+        const reach=shoulder.clone().add(V(side*.543,-.157+.123*abs(carve),-.149))
+        wrist.lerp(reach,balance)
+        hand.position.copy(wrist).add(V(side*.035*balance,-.039,-.044))
+        hand.rotation.set(-.32*balance,-side*1.03*balance,side*.33*balance,'YXZ')
+      }
+      const elbow=joint(shoulder,wrist,.323,.293,powder?V(side*1.32,-.37,.84):V(side*.84,-.66,.57))
+      bone(upper,shoulder,elbow)
+      // With the upper arm hidden in a helmet camera the forearm should
+      // continue beyond the frame even when looking up into a steep climb.
+      const sleeve=first?V(side*(r.alpine?.428:powder?.648:.564)+.031*lean,
+        (r.alpine?.877:.96)+.008*sin(crank+side),.083):elbow
+      bone(forearm,sleeve,wrist)
       upper.visible=thigh.visible=calf.visible=foot.visible=!first
     }
     return root

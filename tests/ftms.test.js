@@ -186,3 +186,62 @@ test('A missing Reset indication is surfaced as unconfirmed release',async t=>{
   assert.equal(relay.reason,'release')
   assert.equal(relay.enabled,false)
 })
+test('Disabling while a delayed Reset holds a queued resume never re-acquires control',async t=>{
+  const {trainer,cps,point}=harness(t)
+  await trainer.connect()
+  cps.emit(0,0,177,0)
+  const relay=trainer.control
+  relay.enabled=true
+  await relay.start()
+  point.onWrite=op=>{if(op!==1)point.emit(128,op,1)}
+  const pause=relay.stop(),resume=relay.start()
+  await asyncTick()
+  assert.equal(relay.state,'stopping')
+  assert.equal(point.commands.at(-1)[0],1)
+  const cancel=relay.disable()
+  point.emit(128,1,1)
+  await Promise.all([pause,cancel,resume])
+  assert.equal(relay.state,'off')
+  assert.equal(relay.enabled,false)
+  assert.deepEqual(point.commands.map(c=>c[0]),[0,7,17,17,1])
+})
+test('A disconnect retains an unconfirmed-release notice until a fresh connection',async t=>{
+  const {trainer,cps,fake}=harness(t)
+  await trainer.connect()
+  cps.emit(0,0,176,0)
+  trainer.control.enabled=true
+  await trainer.control.start()
+  fake.gatt.disconnect()
+  assert.ok(trainer.releaseIssue)
+  await trainer.connect(true)
+  assert.equal(trainer.releaseIssue,false)
+  assert.equal(trainer.control.enabled,false)
+})
+test('A hanging control subscription times out without issuing any command',async t=>{
+  const point=new Characteristic()
+  point.startNotifications=()=>new Promise(()=>{})
+  const relay=new Simulation(point,{valid:()=>true,deadline:12})
+  t.after(()=>relay.close())
+  relay.enabled=true
+  assert.equal(await relay.start(),false)
+  await relay.releasing
+  assert.equal(relay.enabled,false)
+  assert.deepEqual(point.commands,[])
+})
+
+for(const op of [2,3,0xff])test('Status '+op+' while waiting for Reset cancels a deferred resume',async t=>{
+  const {trainer,cps,point,status}=harness(t)
+  await trainer.connect();cps.emit(0,0,180,0)
+  const relay=trainer.control
+  relay.enabled=true
+  await relay.start()
+  point.onWrite=q=>{if(q!==1)point.emit(128,q,1)}
+  const pause=relay.stop(),resume=relay.start()
+  await asyncTick()
+  status.emit(op)
+  point.emit(128,1,1)
+  await Promise.all([pause,resume])
+  assert.equal(relay.enabled,false)
+  assert.equal(relay.state,'off')
+  assert.deepEqual(point.commands.map(c=>c[0]),[0,7,17,17,1])
+})

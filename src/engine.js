@@ -1,5 +1,10 @@
 import * as T from 'three'
+import {prepareOcean} from './ocean.js'
+import {updateWeather} from './weather.js'
+import {onWater} from './breaker.js'
+import {FreerideWorld} from './freeride.js'
 import {loadAlps} from './alps.js'
+import {loadPowder} from './powder.js'
 import {point} from './descent.js'
 import {Effects} from './effects.js'
 import {lighting,environment,Optics} from './atmosphere.js'
@@ -27,17 +32,23 @@ export class Engine{
     this.sun.shadow.camera.updateProjectionMatrix()
     this.sun.shadow.mapSize.set(2048,2048);this.sun.shadow.bias=-.000075;this.sun.shadow.normalBias=.036
     this.sun.shadow.radius=1.35
-    const art=await loadArt()
+    const [art]=await Promise.all([loadArt(),prepareOcean()])
     this.optics=new Optics(this.ren,this.cam,this.scene,this.light,art.air)
     this.art=art
     this.fantasy=new T.Group()
     this.fantasy.fog=this.scene.fog;this.peak=new T.Group()
-    this.scene.add(this.fantasy,this.peak)
+    this.ridge=new T.Group();this.powderGroup=new T.Group()
+    this.scene.add(this.fantasy,this.peak,this.ridge,this.powderGroup)
     this.world=new World(this.fantasy,this.light,art)
     this.hero=new Cyclist(this.scene);this.friend=new Cyclist(this.scene,true)
     this.effects=new Effects(this.fantasy)
     this.level=2;this.pov=0;this.reduced=false
     this.resize();this.clock=0
+  }
+  async snowField(){
+    if(!this.snowReady)this.snowReady=loadPowder(this.powderGroup,this.art,this.light)
+    try{this.powder=await this.snowReady;return this.powder.route}
+    catch(err){this.snowReady=null;throw err}
   }
   async mountains(){
     if(!this.loading)this.loading=loadAlps(this.peak,this.art)
@@ -50,40 +61,94 @@ export class Engine{
     this.cam.updateProjectionMatrix()
     this.optics.resize(w,h,this.level)
   }
+  compose(menu){
+    const {cam}=this
+    if(menu&&cam.aspect<.98){
+      const p=this.hero.root.position
+      // Keep the subject clear of the primary actions in portrait layouts.
+      cam.lookAt(p.x,p.y+1.02,p.z)
+      cam.fov=61
+      cam.rotateX(.192)
+    }
+    cam.updateProjectionMatrix()
+  }
   render(ride,dt,menu=false){
     this.ren.info.reset()
     this.clock+=dt
     const {cam,world}=this,{s,route,lane,r}=ride,base=floor(s/72)*72
-    this.fantasy.visible=!ride.alpine;this.peak.visible=ride.alpine
+    updateWeather(this.light,ride.skyMode,r,dt)
+    this.optics.transition=menu?0:ride.fade||0
+    this.optics.motion=this.pov===2&&!menu?.51:1
+    this.fantasy.visible=!ride.mountain;this.peak.visible=ride.alpine;this.ridge.visible=ride.extreme&&!ride.powder
+    this.powderGroup.visible=ride.powder
+    if(ride.powder){this.powder.render(this,ride,dt,menu);return}
+    if(ride.extreme){
+      this.freeride??=new FreerideWorld(this.ridge,this.light,this.art,ride.route)
+      this.freeride.render(this,ride,dt,menu)
+      return
+    }
     if(ride.alpine){this.downhill(ride,dt,menu);return}
     const boost=smooth(0,1,ride.boost)
-    const chase=menu||this.pov!==1,back=chase?4.3:.14
-    const p=route.sample(s-back),ahead=route.sample(s+11)
-    const high=chase?2.15:1.36
-    const hero=this.hero.pose(r,ride,this.clock,base,!chase)
-    this.friend.root.visible=this.companion!==false
+    const first=this.pov===1&&!menu,orbit=menu||this.pov===2
+    const hero=this.hero.pose(r,ride,this.clock,base,first)
+    this.friend.root.visible=this.companion!==false&&Math.abs(ride.guide.s-s)<90
     this.friend.pose(route.sample(ride.guide.s),ride.guide,this.clock,base)
-    cam.position.set(p.x+lane,p.y+high+ride.flying*.78,base-s+back)
-    cam.lookAt(ahead.x+lane*.71,ahead.y+(chase?.35:.94)+ride.flying*.31,base-s-11)
-    cam.rotateZ(-ride.lean*(this.reduced?.04:.15))
-    if(!chase){
-      cam.position.set(0,1.37,.12).applyQuaternion(hero.quaternion).add(hero.position)
-      cam.quaternion.copy(hero.quaternion)
-      cam.rotateX(-.16)
-      cam.rotateZ(-ride.lean*.76)
+    const w=onWater(r,this.clock,lane,ride)
+    const speed=smooth(1,22,ride.speed)
+    const dynamic=this.reduced?.15:1
+    const water=w.surf,flight=r.air
+    const h=this.hero.height
+    const distant=route.sample(s+mix(10,21,speed),false)
+    const distantYaw=Math.atan2(distant.x-r.x,distant.s-s)
+    const turn=clamp(distantYaw+r.yaw,-.73,.73)
+    const waveRoll=water*(.76+.26*sin(this.clock*.74))
+    const u=hero.position.x
+    const px=base-s
+    if(first){
+      // Eye height follows the rider but cancels most of the handlebar roll.
+      cam.position.set(0,1.432+.007*sin(ride.crank*2)*dynamic,.021)
+        .applyQuaternion(hero.quaternion).add(hero.position)
+      const roll=(w.bank+ride.lean)*dynamic
+      cam.rotation.set(w.pitch*(1.-flight*.53-water*.42)-.141+ride.flyV*.008,
+        w.yaw-turn*.258-ride.steer*.022,roll*(.39-.26*flight),'YXZ')
+      cam.fov=75+dynamic*(boost*7+speed*10)
+    }else{
+      const side=menu?(cam.aspect<.85?-.76:-1.42):orbit?1.64*cos(this.clock*.429):-.19+turn*.84-.538*waveRoll
+      const swing=orbit?water*(menu?4.93:4.06+1.53*sin(this.clock*.56)):0
+      const lateral=side-swing
+      const range=orbit?mix(menu?3.92:4.28,menu?2.35:3.14,water):
+        4.46+1.29*flight+speed*dynamic*.38
+      const fall=w.pitch*(.895-.47*flight-.52*water)
+      const pitch=clamp(fall,-.66,.52)
+      const yaw=-r.yaw+turn*(orbit?.134:.29)
+      const hyp=range*cos(pitch)
+      const back=hyp*cos(yaw)+lateral*sin(yaw)
+      const dx=-hyp*sin(yaw)+lateral*cos(yaw)
+      const above=orbit?1.32+.059*sin(this.clock*.42)+.19*water:
+        2.01+speed*.43-.68*water+.14*flight
+      const desired=h+above-range*sin(pitch)-.17*ride.flying
+      const prev=route.sample(s-back,false)
+      let floorY=prev.y+.83
+      if(water>.33){
+        const waterH=onWater(prev,this.clock,u+dx-prev.x)
+        floorY=waterH.y+(u+dx-prev.x)*waterH.bank+.45
+      }
+      cam.position.set(u+dx,max(desired,floorY),px+back)
+      const nudge=menu?-.99:orbit?.28*sin(.3*this.clock):.28*turn
+      const aim=menu?1.096:orbit?1.056:1.08+.46*flight+.17*speed
+      const focus=orbit?0:1.4+flight*.52
+      const axis=-r.yaw+turn*.64
+      cam.lookAt(u+nudge*cos(yaw)+focus*sin(axis),h+aim+focus*sin(pitch),px+nudge*sin(yaw)-focus*cos(axis))
+      const roll=(ride.lean*.368+w.bank*.336-.105*waveRoll-.174*turn)*dynamic
+      cam.rotateZ(menu?0:clamp(roll,-.386,.386))
+      cam.fov=orbit?(menu?(cam.aspect<1?56:42):54+water*4+flight*4):
+        58.5+water*3.6+dynamic*(boost*6.3+speed*12.5)
     }
-    cam.fov=(chase?61:74)+(boost*8+ride.speed*.24)*(this.reduced?.25:1)
-    cam.updateProjectionMatrix()
-    if(menu||this.pov===2){
-      const back=3.58, pos=route.sample(s-back)
-      const side=cam.aspect<.85?-.72:menu?-1.48:-1.39*cos(this.clock*.32)
-      cam.position.set(pos.x+side,pos.y+1.27+.068*sin(this.clock*.47)+ride.flying*.79,base-s+back)
-      cam.lookAt(r.x+r.dx*7-.87+sin(this.clock*.21)*.19,r.y+r.dy*7+1.13,base-s-7)
-      cam.fov=cam.aspect<1?56:42
-      cam.updateProjectionMatrix()
-    }
+    this.compose(menu)
+    cam.userData.pixels=this.canvas.height;cam.userData.low=this.level<2
+    world.ocean.prepare(cam,s,route,base,this.clock,ride)
     this.effects.update(ride,base,this.clock,menu,this.ren.domElement.height,this.hero)
-    world.update(s,route,cam,this.clock)
+    world.update(s,route,cam,this.clock,ride)
     environment(this.light,this.sun,this.sky,this.scene,cam,r,this.clock,base)
     this.optics.render(ride.speed,boost,!this.reduced)
   }
@@ -98,13 +163,20 @@ export class Engine{
       const shift=this.reduced?0:fast
       const micro=(.002*sin(s*2.17)+.0015*cos(s*.89)+.0013*sin(s*4.5))*shift
       // Look into the bend. Stabilise the horizon separately from bike lean.
-      cam.position.set(.008*sin(ride.crank)*shift,1.412-.057*shift+micro,-.045)
+      const stroke=Math.min(1,ride.rpm/56)*Math.min(1,ride.watts/Math.max(60,ride.reference))
+      const sway=.014*sin(ride.crank)*stroke+.006*sin(s*.277)
+      cam.position.set(sway*shift,1.329-.033*shift+micro+.004*stroke*shift*sin(2*ride.crank),-.181)
         .applyQuaternion(hero.quaternion).add(hero.position)
-      const look=route.sample(r.p+1.55+speed*.096,true,true)
-      const turn=Math.atan2(sin(look.yaw-r.yaw),cos(look.yaw-r.yaw))
-      cam.rotation.set(r.pitch-.158+micro*.34,r.yaw+turn*.64-ride.steer*.018,
-        (ride.lean+r.bank)*(this.reduced?.04:.36),'YXZ')
-      cam.fov=75+shift*9
+      // Eyes lead the bike. Blend the entrance and the apex headings using
+      // shortest angles so that looking through a hairpin never wraps at pi.
+      const look=route.sample(r.p+2.06+speed*.22,true,true)
+      const apex=route.sample(r.p+5.84+speed*.445,true,true)
+      const delta=angle=>Math.atan2(sin(angle-r.yaw),cos(angle-r.yaw))
+      const turn=clamp(.53*delta(look.yaw)+.174*delta(apex.yaw),-.304,.304)
+      const tilt=clamp((apex.pitch-r.pitch)*.226,-.034,.034)*shift
+      cam.rotation.set(r.pitch-.127+micro*.451+tilt,r.yaw+turn*(this.reduced?.53:1)-ride.steer*.027,
+        (ride.lean+r.bank)*(this.reduced?.04:.478)+sway*.22*shift,'YXZ')
+      cam.fov=70+shift*9.5
     }else{
       const back=drone?3.44:4.2
       const p=route.sample(r.p-back,true,true)
@@ -119,9 +191,9 @@ export class Engine{
       cam.rotateZ(ride.lean*(this.reduced?.02:.135))
       cam.fov=drone?(cam.aspect<1?57:43):62+speed*(this.reduced?.04:.42)
     }
-    cam.updateProjectionMatrix()
+    this.compose(menu)
     this.alps.update(ride,cam,this.clock,dt,menu)
-    environment(this.light,this.sun,this.sky,this.scene,cam,r,this.clock,0,this.alps.season.value)
+    environment(this.light,this.sun,this.sky,this.scene,cam,{...r,liftFade:menu?0:ride.lift},this.clock,0,this.alps.season.value)
     this.optics.render(speed,0,!this.reduced)
   }
 }

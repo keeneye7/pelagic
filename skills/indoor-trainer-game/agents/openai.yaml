@@ -1,0 +1,4 @@
+interface:
+  display_name: "스마트 트레이너 연동"
+  short_description: "파워와 케이던스를 게임에 연결하고 가상 장비로 저항 제어를 검증합니다"
+  default_prompt: "$indoor-trainer-game으로 이 게임의 파워 입력과 선택형 FTMS 경사 제어를 가상 트레이너에서 검증해 주세요."

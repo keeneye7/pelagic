@@ -6,6 +6,7 @@ export class Descent {
   constructor(data,snow=false){
     this.data=data
     this.alpine=true
+    this.starts=[0,2850,6620,11740]
     this.length=data.length/4-1
     this.mode='bernard';this.snow=snow;this.seed=0
     if(this.length<15000||this.length>17000||!Number.isInteger(this.length))throw Error('Invalid descent track')
@@ -20,6 +21,16 @@ export class Descent {
       this.limits[i]=clamp(Math.sqrt(4.95/max(.0001,abs(turn))),6.75,29)
       this.roadside[i]=this.data[i*4+3]
     }
+    // The inside lane of a right-hand hairpin is much shorter than the
+    // mapped centreline. Reserve lead distance for two full bicycles and
+    // ramp into that allowance well before reaching the bend.
+    this.spacing=new Float32Array(this.length+1)
+    for(let i=0;i<=this.length;i++){
+      const k=Math.max(this.bends[i],this.bends[Math.min(i+3,this.length)])
+      this.spacing[i]=clamp(2.62/(1-Math.min(.55,2.45*k)),3.05,5.82)
+      if(i)this.spacing[i]=max(this.spacing[i],this.spacing[i-1]-.103)
+    }
+    for(let i=this.length-1;i>=0;i--)this.spacing[i]=max(this.spacing[i],this.spacing[i+1]-.084)
     // The co-pilot brakes *before* a blind hairpin, accounting for the
     // finite deceleration available over each metre of approach.
     for(let i=this.length-1;i>=0;i--){
@@ -37,7 +48,7 @@ export class Descent {
   station(s){return mod(s,this.length)}
   x(s){return this.axis(this.station(s),0)}
   y(s){return this.axis(this.station(s),2)-2000}
-  section(s){return s<2850?0:s<6620?1:s<11740?2:3}
+  section(s){return s<this.starts[1]?0:s<this.starts[2]?1:s<this.starts[3]?2:3}
   sample(s,full=true,lock=false){
     const u=lock?clamp(s,0,this.length):this.station(s)
     const i=min(this.length-1,floor(u)),t=u-i
@@ -48,10 +59,10 @@ export class Descent {
     const grade=clamp(100*dy/Math.sqrt(max(.4,1-dy*dy)),-14,6)
     const gallery=this.roadside[i]
     const width=3.15+1.05*smooth(6200,6598,u)-.58*smooth(11650,11890,u)
-    return {alpine:true,s,p:u,x:this.axis(u,0),z:-this.axis(u,1),y:this.axis(u,2)-2000,
+    return {alpine:true,snow:+this.snow,s,p:u,x:this.axis(u,0),z:-this.axis(u,1),y:this.axis(u,2)-2000,
       dx,dy,dn,yaw:-bearing,pitch:Math.asin(clamp(dy,-.3,.3)),curvature,
       bank:clamp(-curvature*1.1,-.046,.046),metric:1,grade,width,
-      gallery,limit:mix(this.limits[i],this.limits[i+1],t),ch:this.section(u),
+      gallery,spacing:mix(this.spacing[i],this.spacing[i+1],t),limit:mix(this.limits[i],this.limits[i+1],t),ch:this.section(u),
       surf:0,air:0,trail:0,seaReach:0,water:0}
   }
   gate(i){
@@ -68,7 +79,7 @@ export function realAcceleration(ride,power,input){
   const tuck=smooth(8,19,v)
   const drag=.5*density*mix(.387,.275,tuck)*(draft?.69:1)*v*v
   const rolling=mass*gravity*(route.snow?.009:.0045)*cos(r.pitch)
-  const drive=.965*power/max(3.1,v)
+  const drive=min(327,.965*power/max(.78,v))
   const forces=(drive-drag-rolling)/mass-gravity*sin(r.pitch)
   const vmax=r.limit*(route.snow?.90:1)
   ride.braking=input.brake||v>vmax+.24

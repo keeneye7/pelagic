@@ -105,15 +105,25 @@ def bake(track,areas):
         shadows[:-1,col]=np.maximum(shadows[:-1,col],shadows[1:,col-2]-3.88)
     lit=gaussian_filter(np.clip(1.1-(shadows-H)*.4,0.,1.),.9)
     sunlight=(lit.reshape(4000,2,2500,2).mean(axis=(1,3))*255).astype('uint8')
-    subprocess.run(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-s','2500x4000','-pix_fmt','gray',
-                    '-i','pipe:0','-frames:v','1',str(dest/'sun.png')],input=sunlight.tobytes(),check=True)
-    del shadows,lit,sunlight
+    del shadows,lit
     # Irregular LOD based on distance to the pass. Adjacent partitions use
     # the exact same vertices on each kilometre boundary.
     nx,ny=H.shape[1],H.shape[0]
     slopeY,slopeX=np.gradient(H,2.)
     slope=np.hypot(slopeX,slopeY)
-    occlusion=np.clip(.95+(H-gaussian_filter(H,6))*.033,.42,1.)
+    # Retain 4 m relief normals on distant, decimated slopes. The red
+    # channel is the terrain shadow, green and blue store the x,z slopes.
+    inv=126/np.sqrt(1.+slope*slope)
+    def pack(s):
+        return (128+(inv*s).reshape(4000,2,2500,2).mean(axis=(1,3))).astype('uint8')
+    lightmap=np.dstack([sunlight,pack(-slopeX),pack(slopeY)])
+    subprocess.run(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-s','2500x4000','-pix_fmt','rgb24',
+                    '-i','pipe:0','-frames:v','1','-pix_fmt','yuvj444p','-q:v','3',str(dest/'solar.jpg')],
+                   input=lightmap.tobytes(),check=True)
+    del lightmap,inv,sunlight
+    coarse=gaussian_filter(H[::4,::4],9)
+    occlusion=np.clip(.918+(H-gaussian_filter(H,6))*.032+
+                      (H-coarse.repeat(4,axis=0).repeat(4,axis=1))*.0045,.43,1.)
     tint=rgb.astype('float32')
     invalid=(tint.max(axis=0)<2)|(tint.min(axis=0)>248)|~valid
     tint[:,invalid]=np.array([[118],[120],[107]])
