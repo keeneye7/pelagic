@@ -252,8 +252,8 @@ export class Garden {
       ;(batches[key]??=[]).push([matrix.clone(),paint(white).multiplyScalar(tint)])
     }
     if(!sea){
-      vegetation(chunk,path,route,this.leaf,put,surface)
       village(path,surface,put,rand)
+      vegetation(chunk,path,route,this.leaf,put,surface)
       viaduct(chunk,path)
       roadside(chunk,path,this.galvanized)
       outcrops(path,surface,put,rand)

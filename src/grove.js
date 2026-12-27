@@ -296,6 +296,7 @@ export function vegetation(chunk,path,route,leaf,put,surface){
     const tilt=Math.hypot(grade[0],grade[1])
     const pitch=rand()*PI,lean=(rand()-.5)*.21,lift=h*(rand()-.5)*.17
     if(tilt>1.53&&h>1.9)return
+    if(surface.onSteps?.(X,Z,span))return
     const fit=detail?.87:.58
     if(h>1.4)surface.shade(r,off,w*.852,.49)
     cluster(detail?foliage:forest,X,y-h*(detail?.245:.228),Z,w,h*(detail?1.18:1),
