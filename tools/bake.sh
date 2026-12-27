@@ -29,7 +29,9 @@ done
 for path in public/art/{air.bin,swell.bin,tropic.bin,fir.png,groves.png,canopy.png}; do
   test -s "$path"
   cp "$path" "$dest/"
-  if cmp -s "$path" "$src/../$path"; then
+  if [[ "$path" == public/art/tropic.bin ]]; then
+    printf '%s  procedural base, see docs/PACIFIC.md for survey layers\n' "$path"
+  elif cmp -s "$path" "$src/../$path"; then
     printf '%s  identical\n' "$path"
   else
     printf '%s  changed, inspect before replacing\n' "$path"

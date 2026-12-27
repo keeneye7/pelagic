@@ -21,15 +21,19 @@ export async function loadArt(){
     return m
   }),fetch(root('air.bin')).then(r=>{if(!r.ok)throw Error('air.bin '+r.status);return r.arrayBuffer()})])
   if(maps.at(-1).byteLength!==128**3*4)throw Error('Invalid atmosphere volume')
-  const [fir,canopy,groves,relief,sky]=await Promise.all([
+  const [fir,canopy,groves,relief,sky,topography,coverField]=await Promise.all([
     loader.loadAsync(root('fir.png')),loader.loadAsync(root('canopy.png')),
-    loader.loadAsync(root('groves.png')),fetch(root('tropic.bin')).then(r=>r.arrayBuffer()),loadSky()
+    loader.loadAsync(root('groves.png')),fetch(root('tropic.bin')).then(r=>r.arrayBuffer()),loadSky(),
+    loader.loadAsync(root('wind-slope.jpg')),loader.loadAsync(root('wind-field.jpg'))
   ])
   if(relief.byteLength!==1024*2048)throw Error('Invalid tropical relief')
   fir.anisotropy=4
   canopy.colorSpace=T.SRGBColorSpace;canopy.anisotropy=4
   groves.flipY=false
-  return {sky,fir,canopy,groves:tile(groves),tropic:new Uint8Array(relief),...Object.fromEntries(['pavement','normal','dirt','rock','grass','bark','sand','air'].map((key,i)=>[key,maps[i]]))}
+  for(const m of [topography,coverField]){
+    m.flipY=false;m.colorSpace=T.NoColorSpace;tile(m,4)
+  }
+  return {sky,topography,coverField,fir,canopy,groves:tile(groves),tropic:new Uint8Array(relief),...Object.fromEntries(['pavement','normal','dirt','rock','grass','bark','sand','air'].map((key,i)=>[key,maps[i]]))}
 }
 export class World {
   constructor(scene,light,art){

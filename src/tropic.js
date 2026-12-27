@@ -103,44 +103,8 @@ export function coastGround(r,off,field=null){
   return mix(seabed,y,land)
 }
 
-// One 4m resolution map supplies the fine normal, occlusion between folds
-// and the long shadows cast by ridgelines, independent of the coarser mesh.
-// Packing it at load time keeps the download down to one byte per sample.
-function mountainLight(data){
-  const count=data.length,mask=count-1,row=1024
-  const height=Float32Array.from({length:256},(_,i)=>(i/255)**2*768-16)
-  const out=new Uint8Array(count*4)
-  const get=i=>height[data[i&mask]]
-  for(let i=0;i<count;i++){
-    const h=get(i),k=4*i
-    if(h<-.42){
-      out[k]=out[k+1]=out[k+2]=127
-      out[k+3]=255
-      continue
-    }
-    const x=get(i-1)-get(i+1),z=get(i+row)-get(i-row)
-    const n=127.5/Math.sqrt(x*x+z*z+64)
-    const short=(get(i+3)+get(i-3)+get(i+row*3)+get(i-row*3))*.25
-    const long=(get(i+13)+get(i-13)+get(i+row*13)+get(i-row*13))*.25
-    const detail=(h-short)*.116+(h-long)*.017
-    let shade=1
-    for(let d=2;d<97;d*=2){
-      const occluder=get(i+d*row+Math.round(.712*d))
-      shade=min(shade,clamp(.67+(h-occluder+4.65*d)/(1.55*d)))
-    }
-    out[k]=128+n*x
-    out[k+1]=128+n*z
-    out[k+2]=255*clamp(.5+detail)
-    out[k+3]=255*shade
-  }
-  const texture=new T.DataTexture(out,1024,2048,T.RGBAFormat)
-  texture.wrapS=texture.wrapT=T.RepeatWrapping
-  texture.generateMipmaps=true
-  texture.minFilter=T.LinearMipMapLinearFilter
-  texture.magFilter=T.LinearFilter
-  texture.needsUpdate=true
-  return texture
-}
+// tools/geo/windward.py computes sub-quantisation slopes and ridge
+// visibility from full precision heights before building the game assets.
 
 export const haze=`
   #ifdef USE_FOG
@@ -184,7 +148,7 @@ const horizon=`
 `
 
 const common=`
-uniform sampler2D cliffs,shoreSand,soil,cover,topography;
+uniform sampler2D cliffs,shoreSand,soil,cover,topography,coverField;
 uniform float sunTime,travel,archipelago;
 varying vec3 worldPos;
 varying vec3 at;
@@ -203,7 +167,7 @@ function shading(mat,art,light,type,fragment){
     Object.assign(shader.uniforms,{
       cliffs:{value:art.rock},shoreSand:{value:art.sand},soil:{value:art.dirt},
       sunTime:light.now,travel:light.zTravel,cover:{value:art.groves},
-      topography:{value:art.topography}
+      topography:{value:art.topography},coverField:{value:art.coverField}
     })
     if(fragment===gradeRock){
       shader.uniforms.archipelago=mat.userData.archipelago
@@ -224,6 +188,7 @@ function shading(mat,art,light,type,fragment){
     if(fragment===gradeRock){
       shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',
         'normal=normalize(mat3(viewMatrix)*n);')
+        .replace('reflectedLight.directDiffuse*=visibleSky;','reflectedLight.directDiffuse*=visibleSky*mix(1.,.061+.939*survey.r,blend);')
     }
   }
   return mat
@@ -238,6 +203,8 @@ const gradeRock=`
   float grassiness=layer.z;
   vec2 mapUV=(p.xz*.25+vec2(512.5,.5))/vec2(1024.,2048.);
   vec4 relief=texture2D(topography,mapUV);
+  vec3 survey=texture2D(coverField,mapUV).rgb;
+  relief.a=survey.r;
   vec2 bn=relief.xy*2.-1.;
   float blend=smoothstep(104.,323.+178.*smoothstep(0.,1.,p.x),d);
   vec3 fine=vec3(bn.x,sqrt(max(.021,1.-dot(bn,bn))),bn.y);
@@ -309,10 +276,33 @@ const gradeRock=`
   vec3 basalt=mix(vec3(.173,.165,.14),vec3(.367,.342,.273),ledges);
   stone=mix(stone,basalt*(.417+crag+.597*leaf.r+2.13*vein),cut*.63);
   shade*=mix(1.,(.765+.66*scar.b)*(.781+.254*scar.a),cut);
-  vec3 ground=mix(garden,stone,bare);
+  // Windward pali. A multi-season optical estimate of vegetation is
+  // registered to the same reprojected patch as the measured hill normals.
+  // Preserve the eroded ridges on either side of the procedural saddle.
+  float measured=blend*(1.-smoothstep(-492.,-143.,p.x))*smoothstep(2.1,29.,p.y);
+  float crowns=clamp(survey.g*1.09+.414*(canopy.g-.5)+.17*(leaf.r-.44),0.,1.);
+  float wood=smoothstep(.18,.76,crowns+.31*(1.-slope));
+  float wind=clamp(.6*canopy.b+.61*field.g+.46*relief.b-.18,0.,1.);
+  float outcrop=smoothstep(.15,.68,slope-.39*crowns+.127*scar.b-.076);
+  float fernBed=clamp(.207+survey.b*.74+.407*leaf.g+.42*(grass.g-variation),.18,1.3);
+  vec3 lowFoliage=mix(vec3(.126,.137,.043),vec3(.061,.11,.038),wind);
+  vec3 highFoliage=mix(vec3(.058,.106,.047),vec3(.011,.048,.026),humid);
+  vec3 rainforest=mix(lowFoliage,highFoliage,wood);
+  rainforest*=mix(.91,1.22,canopy.g)*mix(.659+1.85*canopy.r,.79*tuft,.247);
+  rainforest*=mix(.47,1.44,fernBed)*(.88+.17*leaf.b);
+  vec3 rockwall=mix(vec3(.09,.081,.063),vec3(.264,.128,.073),.55*wind+.36*field.g);
+  rockwall*=clamp(.76*canopy.r+.44*leaf.b+.56*survey.b+2.25*vein+.43*l,.254,2.);
+  vec3 pali=mix(rockwall,rainforest,smoothstep(.23,.787,wood-.621*outcrop+.113*leaf.g));
+  pali*=.58+.81*survey.b;
+  float distantGreen=smoothstep(36.,163.,d);
+  vec3 grade=mix(vec3(.967,.942,.952),vec3(.812,.747,.817),distantGreen);
+  garden*=grade;
+  garden=mix(garden,vec3(dot(garden,vec3(.213,.715,.072))),.096+.049*distantGreen);
+  vec3 ground=mix(mix(garden,stone,bare),pali,measured);
   float distant=smoothstep(4.,59.,d);
   float sharp=smoothstep(.053,.218,billow+grass.g*.34);
   ground*=mix(1.,shade*(.622+sharp*.589+vein*.22),distant);
+  ground*=1.+measured*(relief.b-.5)*.337;
   float sandband=1.-smoothstep(.9,5.9,h-8.*variation+1.7*field.g);
   vec3 strand=texture2D(shoreSand,p.xz*.29).rgb;
   strand*=vec3(1.98,2.04,1.93)*(.85+variation*2.8);
@@ -379,7 +369,6 @@ const highway=`
 `
 
 export function materials(art,light){
-  art.topography=mountainLight(art.tropic)
   const road=shading(new T.MeshStandardMaterial({map:art.pavement,normalMap:art.normal,
     normalScale:new T.Vector2(.385,.385),side:T.DoubleSide,roughness:.85,vertexColors:true}),
     {...art,sand:art.grass,rock:art.bark},light,'coast road',highway)
