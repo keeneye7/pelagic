@@ -29,3 +29,18 @@ python tools/geo/windward.py --input scratch/usgs \
 ```
 
 마지막 명령은 원본 해시를 확인하고 `scratch/pacific`에 게임용 `tropic.bin`, `wind-slope.jpg`와 `wind-field.jpg`를 만든다. `--fetch`는 공개 COG 데이터에서 대상 범위만 가져온다. 캐시가 있으면 생략할 수 있다. `tools/bake.sh`만 실행하면 측정 자료를 합치기 전의 가상 지형까지만 생성된다. JPEG 인코더에 따라 반올림에 차이가 날 수 있다.
+
+## 가까운 잎과 먼 숲
+
+가까이 보이는 두 나무는 [Island Tree 01](https://polyhaven.com/a/island_tree_01)과 [Island Tree 02](https://polyhaven.com/a/island_tree_02)의 줄기와 가지를 줄여서 사용한다. 원본의 잎 삼각형 1,060,032개와 714,744개는 각각 폭 21.6 cm와 19 cm의 공간으로 나눴다. 잎이 모인 위치마다 방향이 다른 두 장의 잔가지를 놓고, 위쪽 반구를 향해 24번 이웃을 읽어 잎이 겹치는 정도를 추정했다. 해안 나무는 미술용으로 원본보다 더 크게 심었다.
+
+[양치식물](https://polyhaven.com/a/fern_02)과 [관목](https://polyhaven.com/a/shrub_02)은 두 가지 형태씩을 가까이 배치했다. 지면의 삼각형에 닿는 위치에서 자라며 나무 그늘과 경사를 따른다. 더 멀리서는 같은 수관을 C++로 투영한 그림으로 바꾼다. Poly Haven의 CC0 자산을 이용했고 원작자는 [크레딧](../public/credits.html)에 기록했다.
+
+```bash
+python tools/geo/flora.py --cache scratch/plants --fetch \
+  --base scratch/procedural/canopy.png --out scratch/grove
+node --test tests/flora.test.js
+npm run audit:verge -- voyage 42000
+```
+
+[입력 목록](../tools/geo/plant-sources.json)에는 파일별 SHA-256이 있다. 새 결과의 `grove.bin`, `canopy.png`, `fern_02.png`와 `shrub_02.png`를 `public/art`와 대조한다. 게임은 변환된 데이터만 사용한다. 원본 모델 또는 외부 서버 접속은 필요 없다. `audit:verge`는 실제로 배치한 나뭇잎 정점까지 좌표를 변환해 주행선 중앙에서 지상 0.6~3.9 m 사이에 들어오는지 검사한다. 픽셀 전체나 충돌을 판정하는 검사는 아니므로 운동 중 화면 검사도 함께 한다.

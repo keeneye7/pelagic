@@ -26,7 +26,7 @@ export function coastRow(r,crossings=[]){
   const slope=mix(mix(.255,1.23,bluff),-.92,ridge)
   const sidewalk=.036*sin(s*.33)+.021*cos(.17*s)
   const softness=1-max(boardwalk,bridge)
-  const line=1-clamp(high+.62*r.trail+.25*jungles)
+  const line=1-clamp(.418*high+.86*r.trail+.15*jungles)
   return {...r,high,low,shore,town,bluff,ridge,span,bridge,boardwalk,salt,jungles,
     drop,slope,sidewalk,softness,line,inlet,presence}
 }
@@ -148,7 +148,7 @@ const horizon=`
 `
 
 const common=`
-uniform sampler2D cliffs,shoreSand,soil,cover,topography,coverField;
+uniform sampler2D cliffs,shoreSand,soil,cover,topography,coverField,paving;
 uniform float sunTime,travel,archipelago;
 varying vec3 worldPos;
 varying vec3 at;
@@ -167,7 +167,7 @@ function shading(mat,art,light,type,fragment){
     Object.assign(shader.uniforms,{
       cliffs:{value:art.rock},shoreSand:{value:art.sand},soil:{value:art.dirt},
       sunTime:light.now,travel:light.zTravel,cover:{value:art.groves},
-      topography:{value:art.topography},coverField:{value:art.coverField}
+      topography:{value:art.topography},coverField:{value:art.coverField},paving:{value:art.paving}
     })
     if(fragment===gradeRock){
       shader.uniforms.archipelago=mat.userData.archipelago
@@ -325,27 +325,57 @@ const gradeRock=`
 `
 
 const highway=`
-  vec2 st=vec2(at.x,at.z)*.297;
+  // Road space in metres. Frequency ratios are integers over the
+  // 8,192 m station wrap. Two survey strides avoid a repeating repair.
+  vec2 st=vec2(at.x,at.z)*.296875;
   float lateral=abs(layer.x);
   float along=layer.y;
   float dirt=layer.z;
   float paintVisibility=vColor.g;
   vec3 asphalt=texture2D(map,st).rgb;
-  float striation=texture2D(map,st.yx*.147).r;
+  vec3 aggregate=texture2D(map,vec2(-st.y,st.x)*2.).rgb;
   vec3 gravel=texture2D(soil,st*.83).rgb;
-  vec3 road=asphalt*(.822+striation*1.93)*vec3(1.14,1.26,1.37);
-  float tread=abs(lateral-.56+sin(along*.34)*.023);
-  road*=.83+.17*smoothstep(.037,.184,tread);
-  float w=max(.004,fwidth(lateral));
-  float stripe=(1.-smoothstep(.012,.012+w,abs(lateral-.915)))*min(1.,.039/w);
-  float line=(1.-smoothstep(.008,.008+w,lateral))*min(1.,.028/w);
-  float dash=1.-smoothstep(1.66,1.757,abs(mod(along,9.)-4.5));
-  float markings=max(stripe,dash*line)*smoothstep(.341,.8,paintVisibility);
-  vec3 pigment=vec3(.711,.729,.694)*(.63+asphalt.r*2.9);
-  road=mix(road,pigment,markings);
+  float striation=texture2D(map,st.yx*.147).r;
+  vec2 rect=vec2(.5+.472*layer.x,along*(117./8192.));
+  float phase=along*(6.2831853/8192.);
+  vec2 skew=vec2(.014*sin(phase*391.)+.018*sin(phase*109.),.257*sin(phase*17.));
+  vec3 breakage=texture2D(paving,rect+skew).rgb;
+  vec3 scars=texture2D(paving,vec2(1.-rect.x,along*(193./8192.)+.71)-skew.yx*.367).rgb;
+  vec3 drift=texture2D(cover,vec2(.041*at.x,along*(137./8192.))).rgb;
+  float grain=breakage.b+.32*(scars.b-.51);
+  float lava=dot(asphalt,vec3(.2126,.7152,.0722));
+  float fineL=dot(aggregate,vec3(.2126,.7152,.0722));
+  float k=clamp(.61+1.8*lava+2.22*fineL+.38*(grain-.54)+.12*drift.b,.32,1.68);
+  vec3 road=mix(vec3(.105,.112,.128),vec3(.178,.165,.152),drift.g*.71+striation*.62);
+  float resurfaced=breakage.g*smoothstep(.16,.58,drift.b)+.28*scars.g;
+  float fracture=clamp(breakage.r*(.518+.738*drift.g)+scars.r*.337,0.,1.);
+  float rubber=smoothstep(.196,.336,cos(12.56637*(lateral-.295)+.11*cos(phase*161.)));
+  float wear=1.-smoothstep(.016,.145,abs(abs(lateral-.517)-.244));
+  road*=k*(.94+.096*drift.r-.13*wear-.024*rubber);
+  road=mix(road,vec3(.057,.062,.074)*k,resurfaced*.807);
+  road*=1.-.65*fracture;
+  float w=max(.001,fwidth(lateral));
+  float stripe=(1.-smoothstep(.013,.013+w,abs(lateral-.892)))*min(1.,.031/w);
+  float lines=(1.-smoothstep(.012,.012+w,abs(lateral-.035)))*min(1.,.033/w);
+  float dash=1.-smoothstep(1.44,1.64,abs(mod(along,8.)-4.));
+  float centre=(1.-smoothstep(.014,.014+w,lateral))*min(1.,.031/w);
+  float dense=smoothstep(.47,.89,1.-paintVisibility);
+  float town=smoothstep(.79,.984,paintVisibility);
+  float markings=mix(lines,centre*dash,town);
+  float chips=smoothstep(.083,.425,grain-.39*fracture);
+  float pigment=clamp((.634+.337*grain-.314*resurfaced)*chips,0.,1.);
+  vec3 salt=vec3(.68,.655,.586)*k;
+  vec3 yellow=vec3(.709,.421,.068)*k;
+  vec3 accent=mix(yellow,salt,town);
+  float fade=(1.-dense)*(.58+.389*paintVisibility);
+  road=mix(road,accent,markings*pigment*fade);
+  road=mix(road,salt,stripe*pigment*min(1.,fade+.083));
+  // The edge is eroded by centimetres, with intermittent encroachment
+  // of pale stone. Taper the paint before a transition to the dirt trail.
   float gravelL=dot(gravel,vec3(.33));
-  float boundary=smoothstep(.911,.999,lateral+gravelL*.145+striation*.076);
-  vec3 grit=gravel*vec3(1.67,1.46,1.31);
+  float abrasion=grain*.061+.057*drift.r+.102*gravelL+.059*fracture;
+  float boundary=smoothstep(.96,1.017,lateral+abrasion-.029);
+  vec3 grit=gravel*vec3(1.47,1.37,1.25);
   road=mix(road,grit,boundary);
   vec3 trail=mix(grit*vec3(1.54,1.11,.863),asphalt*vec3(1.61,1.23,.976),.24);
   trail*=.923+.235*(1.-smoothstep(.021,.36,abs(lateral-.411)));

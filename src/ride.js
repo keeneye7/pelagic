@@ -147,7 +147,7 @@ export class Ride {
     const axis=input.steer||0
     this.manual=axis?2.0:max(0,this.manual-dt)
     const bound=r.width*.81
-    const target=this.powder?-.55*sin(s*.064)-.46*cos(s*.03):this.extreme?clamp(this.route.sample(this.s+6).curvature*5,-.56,.56):this.alpine?racingLine(this.route,this.r.p,this.speed):this.collect===false?(r.surf?r.surf*surfLine(s,this.time,this.watts/this.reference):0)+.22*sin(.025*this.s):this.gate.lane
+    const target=this.powder?-.55*sin(s*.064)-.46*cos(s*.03):this.extreme?clamp(this.route.sample(this.s+6).curvature*5,-.56,.56):this.alpine?racingLine(this.route,this.r.p,this.speed):this.collect===false?(r.surf?r.surf*surfLine(s,this.time,this.watts/this.reference):0)+.22*sin(.025*this.s)+1.016*(1-smooth(.002,.325,r.water))*(1-r.trail):this.gate.lane
     const lateral=this.manual||!this.assist?axis*4.35:clamp((target-this.lane)*(this.alpine?3.76:1.45),-2.4,2.4)
     this.steer=damp(this.steer,lateral*min(1,this.speed*.2),7,dt)
     this.lane=clamp(this.lane+dt*this.steer,-bound,bound)

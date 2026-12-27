@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {sin,cos,PI,TAU,abs,min,max,smooth,noise,mix,clamp,rng,floor,hash} from './route.js'
-import {Model,Foliage,V,paint,palm} from './models.js'
+import {Foliage,V,paint,palm} from './models.js'
 import {cloudShadow} from './atmosphere.js'
 import {coastX,haze} from './tropic.js'
 import {plantingOffset} from './verge.js'
@@ -40,6 +40,9 @@ function leaves(art,light){
         #include <color_fragment>
         float tone=dot(diffuseColor.rgb,vec3(.24,.67,.09));
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(tone),.206)*vec3(.90,.80,1.11);
+        // Distinguish the cooler understorey and the sunlit leaf tips.
+        if(vMapUv.y<.50&&(vMapUv.y>.25||vMapUv.x<.50))
+          diffuseColor.rgb*=vec3(.322,.686,.582);
       `)
       .replace('#include <lights_fragment_end>',`
         #include <lights_fragment_end>
@@ -71,56 +74,77 @@ function cluster(g,x,y,z,w,h,id,angle,shade,pitch=0,lean=0,n=2,east=0,north=0){
     g.quad(k,k+1,k+2,k+3)
   }
 }
-function tropical(seed,kind){
-  const m=new Model(),f=new Foliage(),rand=rng(seed)
-  const wood=0xc8ae8e
-  const hue=kind?10:8
-  const top=kind?8.8:6.8
-  const lean=rand()-.45
-  const stem=t=>[t*lean+.19*sin(t*TAU),top*t-1.2,.28*sin(t*PI)]
-  for(let j=0;j<7;j++){
-    const q=j/7
-    m.line(stem(q),stem((j+1)/7),.34-.23*q,.316-.23*q,wood,8)
-  }
-  for(let j=0;j<5;j++){
-    const a=j*TAU/5,w=.49+rand()*.216
-    m.line(stem(.24),[w*cos(a),-2.57,w*sin(a)],.164,.21,0xa99377,5)
-  }
-  for(let i=0;i<13;i++){
-    const a=i*2.4,c=cos(a),s=sin(a)
-    const t=.48+i*.039
-    const root=stem(t)
-    const side=(3.-.113*i+(rand()-.5)*1.37)*(kind?.78:1.18)
-    const main=[root[0]+c*side,root[1]+1.22+rand()*1.14,root[2]+s*side]
-    const branch=t=>{
-      const f=Math.sin(PI*t)
-      return [mix(root[0],main[0],t)+.189*f*s,
-        mix(root[1],main[1],t)+.181*f,
-        mix(root[2],main[2],t)-.189*f*c]
-    }
-    let end=root
-    for(let j=1;j<=3;j++){
-      const next=branch(j/3)
-      m.line(end,next,.164-.003*i-.031*j,.137-.003*i-.031*j,wood,5)
-      end=next
-    }
-    const size=(2.31+rand()*1.14)*(kind?1.14:1.17)
-    const index=rand()<.63?hue:kind?8:11
-    cluster(f,end[0],end[1]-size*.303,end[2],size,size*.937,index,a+.49,.68+rand()*.41,(rand()-.5)*.35,.36*sin(i),3)
-    for(let k=0;k<3;k++){
-      const b=a+(k-1)*.92,w=.6+rand()*.91
-      const shoot=[end[0]+w*cos(b),end[1]+.28+rand()*1.07,end[2]+w*sin(b)]
-      m.line(k===1?end:branch(.76),shoot,.062,.02,wood,5)
-      cluster(f,shoot[0],shoot[1]-size*.257,shoot[2],size*.74,size*.71,index,b+.9,1.03+rand()*.31,-.41+rand()*.81,.11,2)
-    }
+// Bake one pair of plants once, then instance entire trees. The full crown
+// and the reduced branches share the same object coordinates and scale.
+function tropical(seed,kind,flora){
+  const f=new Foliage(),rand=rng(seed),{wood,canopy}=flora.trees[kind]
+  const hue=8+kind*2,axis=kind?1.94:-.29
+  for(let i=0;i<canopy.length;i+=5){
+    const x=canopy[i],y=canopy[i+1],z=canopy[i+2],ao=canopy[i+3]
+    const size=canopy[i+4]*(1.29+rand()*.247)
+    const pitch=(rand()-.52)*1.38,angle=rand()*TAU
+    const luminance=(.51+rand()*.54)*(.17+ao*1.12)
+    cluster(f,x,y-size*.46*cos(pitch),z,size*1.07,size,hue+(rand()<.61?1:0),angle,
+      luminance,pitch,(rand()-.5)*size*.39,2)
   }
   const geo=f.build(false),p=geo.attributes.position,normal=geo.attributes.normal
-  for(let k=0;k<p.count;k++){
-    const v=V(p.getX(k)*.5,1.4+max(0,p.getY(k)-top)*.66,p.getZ(k)*.5).normalize()
-    normal.setXYZ(k,v.x,v.y,v.z)
+  for(let i=0;i<p.count;i++){
+    const n=V(p.getX(i)*.48,.68+(p.getY(i)-5.)*.41,(p.getZ(i)-axis)*.5)
+    n.x+=.67*normal.getX(i);n.y+=.464*normal.getY(i);n.z+=.67*normal.getZ(i)
+    n.normalize()
+    normal.setXYZ(i,n.x,n.y,n.z)
   }
-  return [m.build(),geo]
+  return [wood,geo]
 }
+
+function fiddleheads(map,light){
+  const mat=new T.MeshStandardMaterial({vertexColors:true,map,roughness:.82,alphaTest:.32,side:T.DoubleSide})
+  mat.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,{tide:light.now,advance:light.zTravel})
+    const uniforms='varying vec3 pos;uniform float tide,advance;\n'
+    shader.vertexShader=uniforms+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      pos=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
+      float phase=(pos.z+advance)*(6.28318530718/92160.);
+      transformed.x+=.043*max(0.,position.y)*sin(1.9*tide+10129.*phase+.53*pos.x);
+      transformed.y-=3.6*smoothstep(58.,91.,distance(cameraPosition,pos));
+    `)
+    shader.fragmentShader=uniforms+cloudShadow+'\n'+shader.fragmentShader
+      .replace('#include <fog_fragment>',haze)
+      .replace('#include <lights_fragment_end>',`
+        #include <lights_fragment_end>
+        float shade=cloudShade(pos,tide,advance);
+        reflectedLight.directDiffuse*=shade;
+        reflectedLight.directSpecular*=.56*shade;
+        reflectedLight.indirectDiffuse+=.154*diffuseColor.rgb;
+      `)
+  }
+  return mat
+}
+
+function understory(put,path,route,surface){
+  const rand=rng(floor(path[0].s*7919+route.seed*67+67491)),grade=[0,0]
+  for(let j=0;j+1<path.length;j++){
+    const r=path[j]
+    if(r.softness<.995||r.water>.025||r.y<.18||r.town>.516)continue
+    for(const side of [-1,1]){
+      const density=noise(.059*r.s+side*176)+.25*r.jungles
+      if(rand()>(.17+.41*density)*(1-.61*r.high))continue
+      const fern=rand()<.55+.274*r.jungles
+      const kind=floor(rand()*2)+(fern?0:2)
+      const scale=fern?1.57+rand()*1.22:.657+rand()*.72
+      const span=scale*(fern?.647:.96)
+      const d=span*Math.hypot(1,r.dx)+.18+rand()**1.72*(fern?1.56:3.45)
+      const off=side*(r.width+d)
+      const x=r.x+off,y=surface(r,off,0,x,grade)
+      if(y<.06||Math.hypot(...grade)>1.106)continue
+      const tint=(.73+rand()*.493)*exposure(grade)
+      surface.shade(r,off,span*1.62,.48)
+      put('leaf'+kind,x,y-.034,-j,scale,scale,scale,TAU*rand(),tint,.35*Math.atan(grade[0]))
+    }
+  }
+}
+
 function flax(){
   const g=new Foliage(),rand=rng(6382)
   const stem=paint(0x589332),edge=paint(0x94ba39),shade=paint(0x205632)
@@ -200,11 +224,13 @@ export function botany(register,art,light){
   register('crown',fronds,null,true,fullDetail)
   register('flax',flax(),null,true,132)
   for(let i=0;i<2;i++){
-    const [stem,top]=tropical(635+i*2464,i)
+    const [stem,top]=tropical(635+i*2464,i,art.flora)
     profiles[i]=top.attributes.position.array
     register('stem'+i,stem,branches,true,fullDetail)
     register('broad'+i,top,canopy,true,fullDetail)
   }
+  const field=art.flora.textures.map(tex=>fiddleheads(tex,light))
+  art.flora.plants.forEach((geo,i)=>register('leaf'+i,geo,field[i>>1],true,96))
   return canopy
 }
 
@@ -235,7 +261,7 @@ export function vegetation(chunk,path,route,leaf,put,surface){
     const h=palm?scale*(.93+rand()*.35):scale,width=palm?scale:scale*(.8+rand()*.47)
     const off=plantingOffset({path,j,side,route,root:d=>surface(r,d),away,angle,tilt,
       w:width,h,positions:crownProfiles.get(leaf)[kind]})
-    const x=r.x+off,y=surface(r,off,0,x,grade)-(palm?.52:.247)
+    const x=r.x+off,y=surface(r,off,0,x,grade)-(palm?.52:.145)
     if(y<.33)return
     surface.shade(r,off,2.847*scale,.522)
     if(palm){
@@ -243,7 +269,7 @@ export function vegetation(chunk,path,route,leaf,put,surface){
       put('palm',x,y,-j,scale,h,scale,angle,brightness*1.62,tilt)
       put('crown',x,y,-j,scale,h,scale,angle,brightness*1.045,tilt)
     }else{
-      cluster(silhouettes,x,y-.65*scale,-j,11.6*width,(kind?13.95:12.25)*scale,12+kind,angle,brightness*.87*exposure(grade))
+      cluster(silhouettes,x,y-.65*scale,-j,10.6*width,(kind?10.34:9.93)*scale,12+kind,angle,brightness*.87*exposure(grade))
       put('stem'+kind,x,y,-j,width,scale,width,angle,brightness*1.54,tilt)
       put('broad'+kind,x,y,-j,width,scale,width,angle,brightness,tilt)
     }
@@ -329,6 +355,7 @@ export function vegetation(chunk,path,route,leaf,put,surface){
     if(r.high<.67||r.ridge<.53||r.trail>.1||r.water>0||r.softness<.995)continue
     tree(r,-1,j,2.12+rand(),1,1.04+.314*rand(),.88)
   }
+  understory(put,path,route,surface)
   woodland(forest,path,route,surface)
   const add=(geo,range,shadow,near=-Infinity)=>{
     if(!geo.pos.length)return

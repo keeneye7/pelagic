@@ -1,3 +1,4 @@
+import {roadside,galvanized,exposedEdge} from './roadEdge.js'
 import {viaduct} from './viaduct.js'
 import {villageModels,village} from './lookout.js'
 import {botany,vegetation} from './grove.js'
@@ -166,7 +167,7 @@ function outcrops(path,surface,put,rand){
     if(r.trail<.27&&r.high<.7&&abs(r.curvature)>.024&&r.s%9===0){
       const d=(r.curvature>0?-1:1)*(r.width+.467)
       const h=surface(r,d)
-      if(h>.47)put('post',coastX(r,d),h,-j,1,1,1,r.yaw)
+      if(h>.47&&exposedEdge(r,d>0?1:-1)<.01)put('post',coastX(r,d),h,-j,1,1,1,r.yaw)
     }
     if(r.trail>.9&&r.s%43===0&&abs(r.curvature)>.019){
       const d=(r.curvature>0?-1:1)*(r.width+.464)
@@ -241,6 +242,7 @@ export class Garden {
       g.userData.shared=true
       this.prototypes[name]={g,mat:mat??solid,cast,range}
     }
+    this.galvanized=galvanized(art)
     this.leaf=botany(register,art,light)
     for(let i=0;i<3;i++){
       register('stone'+i,rocky(i),cliff,true,i===2?680:288)
@@ -273,6 +275,7 @@ export class Garden {
       vegetation(chunk,path,route,this.leaf,put,surface)
       village(path,surface,put,rand)
       viaduct(chunk,path)
+      roadside(chunk,path,this.galvanized)
       outcrops(path,surface,put,rand)
     }
     offshore(path,surface,put,rand)
