@@ -290,3 +290,14 @@ input[type=checkbox]:checked:after{transform:translateX(17px);background:#143132
   #home .lead{top:46%}
   #home .credit{bottom:9px}
 }
+@media(max-width:380px) and (orientation:portrait){
+  #hud .stage{top:96px;left:50%}
+  #hud .gradient{top:159px}
+  #home .course b{font-size:14px}
+  #hud #moment{top:35%}
+}
+@media(max-width:340px){
+  #home nav{gap:4px}
+  #home .locale{left:8px;padding:0 9px}
+  #home nav .preview-open{padding:0 8px}
+}

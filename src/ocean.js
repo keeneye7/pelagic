@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {asset} from './assets.js'
+import {binaryAsset} from './binary.js'
 import {Breaker} from './breaker.js'
 import {skyGLSL,cloudShadow} from './atmosphere.js'
 import {smooth} from './route.js'
@@ -66,9 +66,7 @@ void main(){
 // Cached, tileable slopes generated offline by tools/spectrum.cpp.
 let map,polar
 async function waterTile(name){
-  const resp=await fetch(asset('art/'+name+'.bin'))
-  if(!resp.ok)throw Error('Missing ocean tile '+name)
-  const data=new Uint8Array(await resp.arrayBuffer())
+  const data=new Uint8Array(await binaryAsset('art/'+name+'.bin'))
   if(data.length!==1024*1024*4)throw Error('Invalid ocean tile '+name)
   const tile=new T.DataTexture(data,1024,1024,T.RGBAFormat)
   tile.wrapS=tile.wrapT=T.RepeatWrapping;tile.generateMipmaps=true

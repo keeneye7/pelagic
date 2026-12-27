@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {binaryAsset} from './binary.js'
 import {asset} from './assets.js'
 import {loadBasalt,loadPlants} from './herbarium.js'
 import {loadSky} from './skylight.js'
@@ -16,18 +17,19 @@ export async function loadArt(){
   const loader=new T.TextureLoader()
   const files=['asphalt_01_Diffuse','asphalt_01_nor_gl','grass_path_3_Diffuse','rock_face_03_Diffuse','grass_ground_Diffuse','palm_bark_Diffuse','coast_sand_01_Diffuse']
   const root=f=>asset('art/'+f)
-  const maps=await Promise.all([...files.map(async f=>{
+  const surfaces=files.map(async f=>{
     const m=tile(await loader.loadAsync(root(f+'.jpg')),8)
     if(!f.includes('nor_gl'))m.colorSpace=T.SRGBColorSpace
     return m
-  }),fetch(root('air.bin')).then(r=>{if(!r.ok)throw Error('air.bin '+r.status);return r.arrayBuffer()})])
-  if(maps.at(-1).byteLength!==128**3*4)throw Error('Invalid atmosphere volume')
-  const [fir,canopy,groves,relief,sky,topography,coverField,paving,flora,basalt]=await Promise.all([
+  })
+  const [maps,fir,canopy,groves,relief,sky,topography,coverField,paving,flora,basalt]=await Promise.all([
+    Promise.all([...surfaces,binaryAsset('art/air.bin')]),
     loader.loadAsync(root('fir.png')),loader.loadAsync(root('canopy.png')),
-    loader.loadAsync(root('groves.png')),fetch(root('tropic.bin')).then(r=>r.arrayBuffer()),loadSky(),
+    loader.loadAsync(root('groves.png')),binaryAsset('art/tropic.bin'),loadSky(),
     loader.loadAsync(root('wind-slope.jpg')),loader.loadAsync(root('wind-field.jpg')),
     loader.loadAsync(root('paving.jpg')),loadPlants(loader),loadBasalt(loader)
   ])
+  if(maps.at(-1).byteLength!==128**3*4)throw Error('Invalid atmosphere volume')
   if(relief.byteLength!==1024*2048)throw Error('Invalid tropical relief')
   fir.anisotropy=4
   canopy.colorSpace=T.SRGBColorSpace;canopy.anisotropy=4

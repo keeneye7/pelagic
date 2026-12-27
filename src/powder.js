@@ -17,16 +17,8 @@ async function texture(name,linear=false,atlas=false){
   map.anisotropy=atlas?2:6
   return map
 }
-async function bytes(file){
-  const res=await fetch(root('verbier/'+file))
-  if(!res.ok)throw Error('Powder '+file+' '+res.status)
-  const data=await res.arrayBuffer()
-  const h=new Uint8Array(data,0,2)
-  if(h[0]===31&&h[1]===139){
-    return new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  }
-  return data
-}
+import {binaryAsset} from './binary.js'
+const bytes=file=>binaryAsset('verbier/'+file)
 
 export async function loadPowder(group,art,light){
   const [arcs,terrain,silva,ice,frost,coating]=await Promise.all([

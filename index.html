@@ -22,7 +22,10 @@
     #boot h1{font:italic 800 clamp(66px,12.5vw,242px)/.95 'Barlow Condensed',system-ui,sans-serif;letter-spacing:-.03em;margin:.06em 0 .13em}
     #boot p{font-weight:500;letter-spacing:.01em;margin:.5em 0;max-width:26em}
     #boot progress{accent-color:#ff703c;width:min(305px,64vw);margin:1em 0;height:6px}
-    #boot a{color:#b5fbed;pointer-events:auto;margin-top:1em}
+    #boot a{color:#d4fff1;pointer-events:auto;margin-top:.9em;font-size:14px;text-underline-offset:4px}
+    #boot .meter{display:flex;align-items:center;gap:16px}
+    #boot .meter span{font:600 13px ui-monospace,monospace;color:#e4eef0}
+    #boot button{pointer-events:auto}
     @media(max-width:650px){#boot{justify-content:start;padding-top:16svh}#boot:before{background:linear-gradient(180deg,#071c30c9,transparent 76%)}}
   </style>
 </head>
@@ -34,7 +37,8 @@
       <small>INFINITE CYCLING</small>
       <h1>PELAGIC</h1>
       <p id="loadText">Preparing the coast and sky</p>
-      <progress aria-label="Loading the ride"></progress>
+      <div class="meter"><progress aria-label="Loading the ride"></progress><span id="assetCount" aria-hidden="true"></span></div>
+      <a id="readWhileLoading" target="_blank" rel="noopener noreferrer" href="https://keeneye7.github.io/">Production notes ↗</a>
       <noscript>Play in a browser with JavaScript and WebGL 2 enabled.</noscript>
     </section>
   </main>

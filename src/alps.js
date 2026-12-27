@@ -13,15 +13,8 @@ import {V,paint,Model} from './models.js'
 
 // Raw geo data stays local. The same road and relief serve both seasons.
 import {asset as url} from './assets.js'
-async function binary(name){
-  const r=await fetch(url('bernard/'+name))
-  if(!r.ok)throw Error(name+' missing')
-  const buffer=await r.arrayBuffer()
-  const head=new Uint8Array(buffer,0,2)
-  if(head[0]!==31||head[1]!==139)return buffer
-  const plain=new Blob([buffer]).stream().pipeThrough(new DecompressionStream('gzip'))
-  return new Response(plain).arrayBuffer()
-}
+import {binaryAsset} from './binary.js'
+const binary=name=>binaryAsset('bernard/'+name)
 async function tex(name,geo=false,linear=false){
   const texture=await new T.TextureLoader().loadAsync(url((geo?'bernard/':'art/')+name))
   if(geo)texture.flipY=false

@@ -68,13 +68,8 @@ function readScan(bytes,name){
   return {trees,plants}
 }
 
-async function rawAsset(name){
-  const r=await fetch(asset('art/'+name))
-  if(!r.ok)throw Error(name+' '+r.status)
-  const data=await r.arrayBuffer(),bytes=new Uint8Array(data)
-  return bytes[0]===31&&bytes[1]===139?
-    new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():data
-}
+import {binaryAsset} from './binary.js'
+const rawAsset=name=>binaryAsset('art/'+name)
 
 export async function loadPlants(loader){
   const [raw,...textures]=await Promise.all([

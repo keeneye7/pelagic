@@ -2,6 +2,7 @@
 // A single-file build for offline play, using the same source as the web
 // deployment. Nothing is fetched from a network during build or playback.
 import {build} from 'vite'
+import {packPlanes} from './planes.mjs'
 import {fileURLToPath} from 'node:url'
 import {extname,dirname,resolve} from 'node:path'
 import {mkdir,readFile,readdir,writeFile} from 'node:fs/promises'
@@ -24,7 +25,7 @@ for(const group of ['art','bernard','verbier','cards']){
   for(const file of (await readdir(resolve(publicDir,group))).sort()){
     if(file.startsWith('.'))continue
     const name=group+'/'+file
-    pack.push(tag(name,await read(name)))
+    pack.push(tag(name,packPlanes(name,await read(name))))
   }
 }
 let credits=await text('credits.html'),licences=''

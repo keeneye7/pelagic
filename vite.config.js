@@ -1,6 +1,20 @@
 import {defineConfig} from 'vite'
+import {readFile,writeFile} from 'node:fs/promises'
+import {resolve} from 'node:path'
+import {planes,packPlanes} from './tools/planes.mjs'
 
 export default defineConfig({
+  plugins:[{
+    name:'pelagic-fields',apply:'build',
+    async writeBundle({dir}){
+      // Read only the originals. Vite has copied public/ to the output.
+      if(!dir||resolve(dir)===resolve('public'))throw Error('Choose a separate build directory')
+      for(const [name] of planes){
+        const data=await readFile(resolve('public',name))
+        await writeFile(resolve(dir,name),packPlanes(name,data))
+      }
+    }
+  }],
   build:{
     rollupOptions:{
       output:{

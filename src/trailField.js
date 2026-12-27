@@ -17,15 +17,9 @@ async function loadMap(name,atlas=false,raw=false){
   map.flipY=!atlas;map.anisotropy=atlas?2:6
   return map
 }
+import {binaryAsset} from './binary.js'
 async function loadRidges(){
-  const res=await fetch(asset('bernard/freeride.bin'))
-  if(!res.ok)throw Error('Missing freeride landscape')
-  let data=await res.arrayBuffer()
-  const header=new Uint8Array(data,0,2)
-  if(header[0]===31&&header[1]===139){
-    const plain=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
-    data=await new Response(plain).arrayBuffer()
-  }
+  const data=await binaryAsset('bernard/freeride.bin')
   const [w,h,step,scale]=new Uint16Array(data,0,4)
   const field=new Uint16Array(data,8)
   if(field.length!==w*h||w!==417||h!==667||step!==24||scale!==16)throw Error('Invalid mountain data')

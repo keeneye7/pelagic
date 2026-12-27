@@ -1,4 +1,5 @@
 import './style.css'
+import {DefaultLoadingManager as loading} from 'three'
 import {asset} from './assets.js'
 import {Engine} from './engine.js'
 import {FrameBudget} from './quality.js'
@@ -329,7 +330,8 @@ function show(next){
   }else if(panel==='device'){
     heading=t.pair
     const busy=trainer.state==='scanning'||trainer.state==='connecting'
-    html=(trainer.releaseIssue?releaseWarning():'')+`<div class="note" id="tracker">${tracker()}</div><p>${t.pairing}</p>`+controlCard()
+    html=(trainer.releaseIssue?releaseWarning():'')+`<div class="note" id="tracker">${tracker()}</div>`+
+      (trainer.bt&&!trainer.connected?'<p>'+t.pairing+'</p>':'')+controlCard()
     if(busy)html+=`<small>${t[trainer.state]}</small>`
     else if(trainer.bt){
       if(trainer.connected)html+=large(isStart()?'go':'resume',isStart()?t.go:t.play,'play','primary')
@@ -673,6 +675,12 @@ function draw(now){
       const go=style.querySelector('[data-action="go"],[data-action="resume"]')
       if(go)go.disabled=!trainer.read().valid
       timeUnder=now
+    }else if(hardware&&panel==='pause'&&now-timeUnder>250){
+      // Power can return on an existing connection without a new GATT
+      // event. Offer Resume, but never restart a paused ride on its own.
+      const canResume=!!style.querySelector('[data-action="resume"]')
+      if(canResume!==trainer.read().valid)show('pause')
+      timeUnder=now
     }
   }
   requestAnimationFrame(frame)
@@ -684,7 +692,9 @@ function failure(err){
   if(byId('boot')){
     byId('boot').querySelector('progress')?.remove()
     byId('loadText').textContent=t.failed
-    byId('boot').insertAdjacentHTML('beforeend',large('reload',t.reload)+'<a href="'+studioURL()+'">'+t.notes+' ↗</a>')
+    byId('assetCount').textContent=''
+    loading.onProgress=undefined
+    byId('boot').insertAdjacentHTML('beforeend',large('reload',t.reload))
     return
   }
   ui.innerHTML=`<div class="loading"><b>PELAGIC</b><p>${t.failed}</p>${ride?.time?large('save',t.save,'download'):''}${large('reload',t.reload)}</div>`
@@ -692,14 +702,36 @@ function failure(err){
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();failure('WebGL context lost')})
 async function start(){
   byId('loadText').textContent=t.preparing
-  byId('boot').querySelector('progress').setAttribute('aria-label',t.preparing)
+  const bar=byId('boot').querySelector('progress')
+  const count=byId('assetCount')
+  const note=byId('readWhileLoading')
+  note.textContent=t.notes+' ↗'
+  note.href=studioURL()
+  bar.setAttribute('aria-label',t.preparing)
+  // Each phase schedules all its resources together. Count completed
+  // files including binary data. The final step prepares GPU pipelines.
+  let startCount=0,done=0
+  loading.onProgress=(_url,n,total)=>{
+    done=n
+    bar.max=Math.max(1,total-startCount)
+    bar.value=Math.max(0,n-startCount)
+    count.textContent=bar.value+' / '+bar.max
+  }
   await g.load(canvas)
   let shaderError=''
   g.ren.debug.onShaderError=(gl,program,v,f)=>{
     shaderError=gl.getShaderInfoLog(f)||gl.getShaderInfoLog(v)||gl.getProgramInfoLog(program)
     console.error(shaderError)
   }
-  if(mode>=5){byId('loadText').textContent=t.geo;await prepareMode()}
+  if(mode>=5){
+    startCount=done
+    byId('loadText').textContent=t.geo
+    bar.removeAttribute('value')
+    bar.setAttribute('aria-label',t.geo)
+    count.textContent=''
+    await prepareMode()
+  }
+  loading.onProgress=undefined
   ready=true;home()
   if(shaderError)throw Error(shaderError)
   if(import.meta.env.DEV){
