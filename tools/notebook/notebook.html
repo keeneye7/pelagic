@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; media-src data: blob:; base-uri 'none'; form-action 'none'">
+<title>Pelagic · 움직임을 만드는 법</title>
+<style>
+:root{--paper:#f2f5ed;--base:#08151c;--line:#2c414b;--ink:#c6d7dc;--dim:#96adb6;--mint:#86efdb;--orange:#ff8658;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--base);color:var(--paper);margin:0;font:16px/1.65 'Apple SD Gothic Neo',system-ui,'Noto Sans KR',sans-serif;word-break:keep-all;overflow-wrap:anywhere;letter-spacing:-.018em}
+header,main,footer{width:min(94%,1430px);margin:auto}
+h1,h2,h3,p,figure{margin:0}
+button,input,textarea,select{font:inherit;letter-spacing:inherit;color:inherit}
+button,a,summary{cursor:pointer;touch-action:manipulation}
+button{background:none;border:0;padding:0}
+button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,video:focus-visible{outline:3px solid var(--mint);outline-offset:3px}
+a{color:inherit;text-decoration:none}
+a:hover,summary:hover,button:hover{color:var(--mint)}
+b,strong{font-weight:720}
+.flex{display:flex;align-items:center}
+.tiny{font:600 11px/1.4 var(--mono);letter-spacing:.12em;color:var(--dim);text-transform:uppercase}
+header{justify-content:space-between;padding:22px 0 19px;border-bottom:1px solid var(--line);gap:12px}
+#word{font:italic 1000 28px/.92 'Arial Black',system-ui,sans-serif;letter-spacing:-.072em}
+#mark{display:inline-block;transform:skew(-15deg);width:9px;height:19px;margin:1px 8px 0 0;background:var(--orange);box-shadow:-5px 0 0 var(--base),-8px 0 0 var(--orange)}
+header h1{font-size:14px;font-weight:600;color:var(--ink);margin-left:20px;padding-left:20px;border-left:1px solid #49606a;line-height:16px}
+header nav{gap:24px;font-size:14px;font-weight:630}
+header nav small{color:var(--mint);font:12px var(--mono);margin-left:4px}
+#tabs{display:flex;align-items:stretch;gap:clamp(18px,3vw,58px)}
+#tabs button{position:relative;display:flex;align-items:baseline;gap:8px;color:var(--ink);font-size:17px;font-weight:700;padding:19px 0 16px}
+#tabs button span{font:500 12px/1 var(--mono);color:var(--dim)}
+#tabs button[aria-pressed=true],#tabs button[aria-pressed=true] span,#tabs button:hover{color:var(--mint)}
+#tabs button[aria-pressed=true]::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:3px;background:var(--mint)}
+#stage{display:grid;grid-template-columns:minmax(0,2.05fr) minmax(340px,1fr);gap:clamp(22px,3.4vw,66px);border-top:1px solid var(--line);padding:25px 0 32px}
+#picture{position:relative;background:#050f14;border-radius:5px;isolation:isolate;overflow:hidden;aspect-ratio:16/9}
+video{display:block;width:100%;height:100%;object-fit:contain;background:#031218}
+video:focus-visible{outline-offset:-4px}
+#cues{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:14px}
+#cues button{padding:10px 0 8px;text-align:left;color:var(--dim);font-size:14px;font-weight:670;border-top:2px solid var(--line)}
+#cues button:hover,#cues button[aria-current=true]{color:var(--paper);border-color:var(--mint)}
+time{font:12px/1.4 var(--mono);color:var(--mint);margin-right:10px}
+#cues button:not([aria-current=true]) time{color:var(--dim)}
+#live{display:flex;gap:14px;align-items:baseline;color:var(--ink);font-size:14px;padding-top:7px;min-height:42px}
+#live button{color:var(--mint);flex-shrink:0;font:650 14px/1.6 var(--mono);min-width:4.3em;border:1px solid var(--line);border-radius:3px}
+#live button:hover{background:#24444b}
+#caption{display:block}
+#place{color:var(--orange);letter-spacing:.13em}
+#story{padding-top:4px}
+#story h2{font-size:clamp(25px,2.24vw,37px);font-weight:780;letter-spacing:-.056em;line-height:1.26;text-wrap:balance;margin:12px 0 16px}
+#story h3{font-size:14px;font-weight:760;color:var(--mint);margin:19px 0 4px}
+#story p{font-size:clamp(14px,1.06vw,17px);line-height:1.68;color:var(--ink);text-wrap:pretty}
+#story #lead{font-size:clamp(16px,1.24vw,20px);color:var(--paper);line-height:1.56}
+#storyLinks{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:22px;padding-top:15px;gap:12px;font-size:14px;font-weight:650}
+#sourceLink{color:var(--mint)}
+.arrow{display:inline-block;margin-left:4px;color:var(--orange)}
+section h2{font-size:clamp(24px,2vw,32px);font-weight:740;letter-spacing:-.04em;line-height:1.25}
+.chapter{padding:31px 0 40px;border-top:1px solid var(--line)}
+.title{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:24px}
+.title .tiny{color:var(--orange)}
+#bench{display:grid;grid-template-columns:minmax(265px,.8fr) minmax(0,2fr);gap:clamp(24px,5vw,98px)}
+#skills button{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 2px;border-bottom:1px solid var(--line);text-align:left;font-size:15px;font-weight:620}
+#skills button[aria-pressed=true]{color:var(--mint)}
+#skills button[aria-pressed=true] code{color:var(--mint)}
+code{font:13px/1.45 var(--mono);color:var(--dim)}
+#build{padding:24px 26px;display:flex;flex-direction:column;background:#102630;border-left:3px solid var(--mint);gap:14px}
+#build label{display:flex;align-items:center;gap:15px;font-weight:680;font-size:14px;color:var(--paper)}
+input,select{border-radius:3px;font-size:14px;border:1px solid #506570;background:#0a1a22;padding:7px 10px}
+input{flex:1;min-width:0;width:100%}
+input::placeholder{color:#9eafb6}
+#prompt{flex:auto;font-size:16px;background:transparent;border:0;color:var(--paper);padding:0;margin:0;max-width:100%;white-space:pre-line;user-select:all;word-break:keep-all;overflow-wrap:anywhere}
+#build .flex{gap:15px;justify-content:space-between}
+#build .flex span{color:var(--dim);font-size:13px}
+#copy{border-radius:3px;background:var(--mint);color:#08222a;display:flex;align-items:center;gap:9px;font-size:14px;font-weight:730;padding:10px 16px;flex-shrink:0}
+#copy:hover{background:#baf9ef}
+#copy svg{width:15px;height:17px}
+#filters{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:18px}
+#filters .flex{gap:8px}
+#filters>span{font-size:14px;color:var(--ink)}
+#filters b{color:var(--mint)}
+details{border-top:1px solid var(--line)}
+details[open]{background:#10212a}
+summary{list-style:none;padding:15px 10px;display:grid;align-items:center;grid-template-columns:42px minmax(160px,1fr) 120px minmax(180px,.63fr) 18px;gap:14px}
+summary::-webkit-details-marker{display:none}
+summary b{font-size:16px}
+summary time{color:var(--dim);margin:0;white-space:nowrap}
+#code{text-transform:none}
+summary small{color:var(--ink);font-size:13px}
+summary::after{content:'+';color:var(--mint);font:22px/1 var(--mono)}
+[open] summary::after{content:'−'}
+.body{padding:3px 38px 24px 66px;color:var(--ink)}
+.body p{font-size:15px;margin-bottom:6px}
+.body p b{color:var(--paper);margin-right:12px}
+.body .links{display:flex;gap:18px;flex-wrap:wrap;padding-top:9px;font-size:14px;color:var(--mint)}
+.links a:hover{text-decoration:underline}
+footer{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:20px 0 40px;border-top:1px solid var(--line);color:var(--dim);font-size:12px;line-height:1.65}
+footer b{color:var(--paper)}
+@media(max-width:1120px){
+  #stage{grid-template-columns:minmax(0,1.65fr) minmax(295px,1fr)}
+  #cues time{display:block;margin:0 0 5px}
+  #story h3{margin-top:13px}
+  #storyLinks{margin-top:15px}
+  #build{padding:20px}
+}
+@media(max-width:880px){
+  header,main,footer{width:92%}
+  #stage,#bench{grid-template-columns:1fr}
+  #story{padding-top:0}
+  #story h2{margin:9px 0 13px}
+  #story p{font-size:16px}
+  #story #lead{font-size:18px}
+  #tabs{justify-content:space-between}
+  #storyLinks{justify-content:flex-start;gap:24px}
+  #bench{gap:14px}
+  #skills{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
+  #skills button{width:auto;border-bottom:0;font-size:14px}
+  #skills button code{display:none}
+  #code{letter-spacing:.03em}
+  #skills button[aria-pressed=true]{box-shadow:0 -2px var(--mint) inset}
+  summary{grid-template-columns:28px 1fr 105px .8fr 16px;gap:10px}
+  .body{padding:4px 16px 22px 48px}
+}
+@media(max-width:610px){
+  #word{font-size:22px}
+  #mark{height:15px;width:7px;margin-right:5px}
+  header{padding:17px 0 15px}
+  header h1{font-size:12px;margin-left:11px;padding-left:11px}
+  header nav{gap:13px;font-size:13px}
+  header nav small{display:none}
+  #tabs{gap:5px}
+  #tabs button{font-size:15px;gap:4px;padding:16px 0 13px}
+  #tabs button span{font-size:10px}
+  #stage{padding:15px 0 25px;gap:14px}
+  #cues{gap:4px;margin-top:11px}
+  #cues button{font-size:13px}
+  #live{font-size:13px;gap:10px;min-height:68px}
+  #story h2{font-size:27px}
+  #story h3{margin-top:17px}
+  #story p{font-size:15px}
+  #story #lead{font-size:17px}
+  .title{margin-bottom:12px}
+  .chapter{padding:25px 0 28px}
+  #build{padding:16px;gap:15px}
+  #build label{display:block}
+  #build input{margin-top:6px}
+  #build .flex{flex-wrap:wrap;gap:10px}
+  #build .flex span{font-size:12px}
+  #copy{width:100%;justify-content:center}
+  #prompt{font-size:15px}
+  #filters{flex-wrap:wrap;gap:8px}
+  #filters .flex{flex-wrap:wrap}
+  #filters select{font-size:14px;padding:7px 8px}
+  summary{grid-template-columns:23px 1fr 80px 14px;gap:6px;padding:13px 5px}
+  summary b{font-size:15px}
+  summary code{display:none}
+  .body{padding:4px 12px 20px}
+  .body p{font-size:14px}
+}
+@media(max-width:380px){
+  #tabs button span,header h1{display:none}
+  #skills button{font-size:12px}
+  #cues button{font-size:12px}
+  #storyLinks{justify-content:space-between;gap:6px}
+}
+</style>
+</head>
+<body>
+<header class="flex">
+  <div class="flex"><a id="word" href="#top"><i id="mark"></i>PELAGIC</a><h1>제작 노트</h1></div>
+  <nav class="flex" aria-label="바로가기">
+    <a href="#reuse">스킬 사용법<small>05</small></a>
+    <a id="allNotes" href="#sources">출처와 실험<small id="num"></small></a>
+  </nav>
+</header>
+<main>
+  <nav aria-label="장면 선택" id="tabs"></nav>
+  <section id="stage" aria-labelledby="heading">
+    <figure>
+      <div id="picture">
+        <video id="film" controls playsinline loop muted preload="auto" aria-describedby="caption"></video>
+      </div>
+      <nav id="cues" aria-label="관찰할 시점 선택"></nav>
+      <figcaption id="live"><button id="rate" aria-label="영상 재생 속도">1×</button><span id="caption"></span></figcaption>
+    </figure>
+    <div id="story">
+      <div class="tiny" id="place"></div>
+      <h2 id="heading"></h2><p id="lead"></p>
+      <h3>게임에 넣은 방법</h3><p id="how"></p>
+      <h3>확인한 범위</h3><p id="evidence"></p>
+      <div id="storyLinks">
+        <a id="sourceLink" href="#sources"></a>
+        <a id="game" target="_blank" rel="noreferrer noopener" title="이 컴퓨터에서 Pelagic 서버가 실행 중이면 해당 코스가 열립니다">로컬 코스 열기<span class="arrow">↗</span></a>
+      </div>
+    </div>
+  </section>
+
+  <section id="reuse" class="chapter" aria-labelledby="reuseTitle">
+    <div class="title"><h2 id="reuseTitle">다음 작업에 쓰기</h2><span class="tiny" id="code"></span></div>
+    <div id="bench">
+      <nav id="skills" aria-label="스킬 선택"></nav>
+      <div id="build">
+        <label for="link">참고 링크<input type="url" id="link" placeholder="이 장면의 출처 또는 새 영상 주소" autocomplete="off" spellcheck="false" maxlength="2048"></label>
+        <p id="prompt" tabindex="0" aria-label="복사할 요청문"></p>
+        <div class="flex">
+          <span role="status" id="hint">요청문을 복사해 스킬이 설치된 Codex 대화에 붙여 넣으세요.</span>
+          <button id="copy"><svg viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5" y="5" width="10" height="12" rx="1"/><path d="M10 3V1H1v12h2"/></svg>요청문 복사</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="sources" class="chapter" aria-labelledby="sourcesTitle">
+    <div class="title"><h2 id="sourcesTitle">출처와 실험</h2><span class="tiny">Research log</span></div>
+    <div id="filters">
+      <div class="flex">
+        <select id="category" aria-label="장면 기준으로 걸러보기"><option value="all">장면 전체</option></select>
+        <select id="kind" aria-label="근거 기준으로 걸러보기"><option value="all">모든 근거</option><option value="seen">직접 관찰</option><option value="author">작성자 설명</option><option value="docs">원문 문서</option></select>
+      </div>
+      <span><b id="shown"></b> · 원문을 누르면 외부 사이트가 열립니다.</span>
+    </div>
+    <div id="entries"></div>
+  </section>
+  <noscript>동영상과 조사 기록은 JavaScript를 켜고 이 파일을 Chrome에서 열면 보실 수 있습니다.</noscript>
+</main>
+<footer>
+  <div><b>Pelagic 0.9.0</b> · 2026.12.27 · 게임에서 직접 녹화한 무음 발췌본 960 × 540 · 30fps<br>
+  로컬 코스는 Pelagic 서버가 127.0.0.1의 4865 포트에서 실행 중일 때 열립니다. 영상과 시작 위치는 다를 수 있습니다.</div>
+  <div>© 2026 Pelagic contributors · Derived from © swisstopo<br>Three.js · Poly Haven CC0 · 실제 지역에 가상 코스와 사물을 더했습니다.</div>
+</footer>
+<script type="application/json" id="manifest">%%DATA%%</script>
+<script>
+'use strict'
+const by=id=>document.getElementById(id)
+const {scenes,skills,refs}=JSON.parse(by('manifest').textContent)
+by('manifest').remove()
+const film=by('film')
+const labels={seen:'직접 관찰',author:'작성자 설명',docs:'원문 문서',unavailable:'미확인'}
+const fmt=n=>String(n).padStart(2,'0')
+const reference=topic=>refs.find(r=>r.topic===topic)
+const tag=(name,txt)=>{const el=document.createElement(name);if(txt!=null)el.textContent=txt;return el}
+const makeButton=(label,fn)=>{const el=tag('button',label);el.addEventListener('click',fn);return el}
+const mark=(el,b)=>el.setAttribute('aria-pressed',String(b))
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let current,selected,rate=1,playing=true,lastCue=-1,sceneEpoch=0,userLink=false
+const hint=by('hint').textContent
+function prompt(){
+  const raw=by('link').value.trim()
+  let url=''
+  try{
+    const x=new URL(raw)
+    if((x.protocol==='https:'||x.protocol==='http:')&&!x.password&&!x.username)url=x.href
+  }catch{}
+  by('hint').textContent=raw&&!url?'공개된 웹 주소를 입력하세요. 잘못된 링크는 요청문에서 제외됩니다.':hint
+  const lines=['$'+selected+' Pelagic의 '+current.nav+' 장면을 기준으로 '+skills[selected].action,
+    '특히 '+current.look+' 확인해 줘.']
+  if(url)lines.push(url)
+  by('prompt').textContent=lines.join('\n')
+}
+function pickSkill(name){
+  selected=name
+  by('code').textContent='$'+name
+  for(const b of by('skills').children)mark(b,b.dataset.skill===name)
+  prompt()
+}
+by('link').addEventListener('input',()=>{userLink=true;prompt()})
+by('copy').onclick=async()=>{
+  const value=by('prompt').textContent
+  try{
+    await navigator.clipboard.writeText(value)
+    by('hint').textContent='복사했습니다. Codex에 붙여 넣어 시작하세요.'
+  }catch{
+    const selection=window.getSelection(),r=document.createRange()
+    r.selectNodeContents(by('prompt'));selection.removeAllRanges();selection.addRange(r)
+    by('hint').textContent='요청문을 선택했습니다. ⌘C 또는 Ctrl+C로 복사하세요.'
+  }
+}
+for(const [key,v] of Object.entries(skills)){
+  const b=makeButton(v.label,()=>pickSkill(key))
+  b.append(tag('code','$'+key));b.dataset.skill=key;by('skills').append(b)
+}
+function timeline(){
+  if(!current)return
+  let i=0
+  for(const [n,c] of current.cues.entries())if(film.currentTime>=c[0]-.001)i=n
+  if(i===lastCue)return
+  lastCue=i
+  for(const [n,b] of [...by('cues').children].entries())b.setAttribute('aria-current',String(i===n))
+  by('caption').textContent=current.cues[i][2]
+}
+function resume(){
+  const epoch=sceneEpoch
+  film.play().catch(e=>{
+    if(epoch===sceneEpoch&&e.name!=='AbortError'&&film.paused)playing=false
+  })
+}
+film.addEventListener('ratechange',()=>{
+  rate=film.playbackRate
+  by('rate').textContent=rate+'×'
+})
+by('rate').onclick=()=>{
+  const options=[1,.5,.25]
+  rate=options[(options.indexOf(rate)+1)%options.length]
+  film.playbackRate=rate
+  by('rate').textContent=rate+'×'
+}
+film.addEventListener('timeupdate',timeline)
+film.addEventListener('seeking',timeline)
+film.addEventListener('play',()=>{playing=true})
+film.addEventListener('pause',()=>{if(film.readyState>0&&film.paused)playing=false})
+film.addEventListener('error',()=>{by('caption').textContent='동영상을 읽지 못했습니다. 이 파일을 Chrome에서 열어 보세요.'})
+function cue(at){
+  film.currentTime=at
+  timeline()
+  if(playing)resume()
+}
+function choose(s,index){
+  if(current===s){cue(0);return}
+  const play=current?playing:!reduced.matches
+  current=s
+  sceneEpoch++
+  for(const [n,b] of [...by('tabs').children].entries())mark(b,index===n)
+  by('heading').textContent=s.title
+  by('place').textContent=fmt(index+1)+'  /  '+s.place
+  for(const id of ['lead','how','evidence'])by(id).textContent=s[id]
+  by('game').href='http://127.0.0.1:4865/?route='+encodeURIComponent(s.route)
+  by('sourceLink').textContent=s.nav+' 출처 '+s.sources.length+'건 ↓'
+  by('cues').replaceChildren()
+  for(const [start,label] of s.cues){
+    const b=makeButton(label,()=>cue(start))
+    b.prepend(tag('time',start+'s'))
+    by('cues').append(b)
+  }
+  lastCue=-1
+  if(!userLink)by('link').value=reference(s.sources[0]).source
+  pickSkill(s.skill)
+  film.poster=s.poster;film.src=s.movie;film.setAttribute('aria-label',s.title)
+  film.defaultPlaybackRate=rate;film.playbackRate=rate
+  playing=play;timeline()
+  if(play)resume()
+  by('category').value=s.name;by('kind').value='all';renderEntries()
+}
+function external(url,label){
+  const a=tag('a',label+' ↗')
+  a.target='_blank';a.rel='noopener noreferrer';a.href=url
+  return a
+}
+function renderEntries(){
+  const unit=scenes.find(s=>s.name===by('category').value)
+  const valid=unit?unit.sources.map(reference):refs
+  const filtered=valid.filter(r=>by('kind').value==='all'||r.evidence===by('kind').value)
+  by('shown').textContent=filtered.length+' / '+refs.length+'건'
+  const entries=by('entries')
+  entries.replaceChildren()
+  if(!filtered.length)entries.append(tag('p','해당하는 기록이 없습니다. 다른 장면이나 근거를 골라 보세요.'))
+  for(const [n,r] of filtered.entries()){
+    const d=tag('details'),summ=tag('summary'),detail=tag('div')
+    const src=new URL(r.source)
+    const source=src.hostname==='x.com'?'@'+src.pathname.split('/')[1]:'YouTube'
+    summ.append(tag('time',fmt(refs.indexOf(r)+1)),tag('b',r.topic),tag('small',labels[r.evidence]),tag('code',source))
+    detail.className='body'
+    for(const [key,name] of [['time','관찰 장면'],['observed','근거'],['experiment','구현'],['result','결과와 제약']]){
+      if(!r[key])continue
+      const p=tag('p');p.append(tag('b',name),document.createTextNode(r[key]));detail.append(p)
+    }
+    const row=tag('div');row.className='links'
+    row.append(external(r.source,source+' 원문'))
+    if(r.primary)row.append(external(r.primary,'연결된 기술 자료'))
+    const use=tag('a','이 링크로 조사 요청문 만들기 ↑')
+    use.href='#reuse'
+    use.onclick=()=>{
+      const index=scenes.findIndex(s=>s.sources.includes(r.topic))
+      if(index>=0&&current!==scenes[index])choose(scenes[index],index)
+      userLink=false;by('link').value=r.source
+      pickSkill('x-reference-lab')
+    }
+    row.append(use);detail.append(row);d.append(summ,detail)
+    d.open=n===0
+    entries.append(d)
+  }
+}
+by('num').textContent=refs.length
+by('kind').onchange=by('category').onchange=renderEntries
+by('allNotes').onclick=()=>{
+  by('category').value='all';by('kind').value='all';renderEntries()
+}
+by('sourceLink').onclick=()=>{
+  by('category').value=current.name;by('kind').value='all';renderEntries()
+}
+for(const [n,s] of scenes.entries()){
+  const b=makeButton(s.nav,()=>choose(s,n))
+  b.prepend(tag('span',fmt(n+1)))
+  by('tabs').append(b)
+  by('category').append(new Option(s.nav,s.name))
+}
+const start=Math.max(0,scenes.findIndex(s=>s.name===location.hash.slice(1)))
+choose(scenes[start],start)
+</script>
+</body>
+</html>

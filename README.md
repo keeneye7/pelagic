@@ -4,7 +4,7 @@
 
 ![파도를 타는 자전거, 구름 사이의 글라이더, 한여름 고갯길과 베르비에 설산에서 캡처한 네 게임 화면](docs/preview.jpg)
 
-[한국어로 시작하기](PLAY.md) · [Quick start in English](#english) · [X와 영상 연구](docs/RESEARCH.md) · [오픈소스 대안](docs/ALTERNATIVES.md) · [재사용 스킬](skills/README.md) · [기술 검증](docs/VERIFY.md)
+[한국어로 시작하기](PLAY.md) · [Quick start in English](#english) · [X와 영상 연구](docs/RESEARCH.md) · [오픈소스 대안](docs/ALTERNATIVES.md) · [재사용 스킬](skills/README.md) · [기술 검증](docs/VERIFY.md) · [영상 제작 노트 만들기](docs/VERIFY.md#오프라인-영상-제작-노트)
 
 Pelagic은 WebGL 2에서 실시간으로 그리는 1인용 실내 사이클링 게임입니다. 영상을 재생하지 않습니다. 입력, 120Hz 물리 계산, 동료 라이더의 페이스 학습, 오디오 합성, 기록 저장이 모두 기기에서 이루어집니다. 계정이나 구독은 필요 없습니다.
 

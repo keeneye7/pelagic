@@ -64,6 +64,21 @@ python3 skills/webgl-motion-review/scripts/inspect_video.py recordings/compare/p
 
 [촬영표](../src/takes.js)를 게임 내 미리보기와 공유합니다. `tour`는 120초, 60fps에서 7,200프레임입니다. `compare`는 9초 동안 카메라·보드 위치를 고정한 뒤 6초간 주행합니다. `one-pass`는 고갯길에서 핸들 시점으로 48초를 컷 없이 담습니다. 결과는 `pelagic.mp4`와 프레임·속도·시점을 담은 `timeline.json`입니다. 파일의 60fps는 오프라인 녹화 조건입니다. 출력 하드웨어의 동작 속도를 뜻하지 않습니다.
 
+## 오프라인 영상 제작 노트
+
+위의 세 녹화와 Python 3.10 이상, FFmpeg, ffprobe로 만들 수 있습니다. 아래 경로는 새 이름이어야 합니다. 일반 게임 설치에는 영상 파일이 필요 없습니다.
+
+```sh
+python3 tools/notebook/make.py clips --tour recordings/tour/pelagic.mp4 --wave recordings/compare/pelagic.mp4 --downhill recordings/descent/pelagic.mp4 --media recordings/excerpts
+python3 tools/notebook/make.py page --media recordings/excerpts --out recordings/Pelagic-notes.html
+```
+
+- `clips`는 0.9.0의 120초 투어와 15초 수면 실험, 48초 고갯길에서 5개 무음 클립을 만듭니다. 검토용 발췌본은 960×540, 30fps입니다. 수치 검증에는 원본 녹화를 사용합니다.
+- `page`는 [조사표](sources.csv)와 [노트 구성](../tools/notebook/chapters.json), 클립을 HTML 한 파일에 담습니다. 표의 각 주제는 하나의 고유한 이름을 가지며 하나 이상의 장면에 속해야 합니다. 출처를 바꿨다면 `python3 skills/x-reference-lab/scripts/ledger.py docs/sources.csv > docs/RESEARCH.md`로 조사 문서를 갱신하세요. 녹화 순서가 달라지면 [영상 구간](../tools/notebook/make.py)의 `CUTS`, 노트의 시간과 검증 설명도 다시 확인합니다.
+- Chrome에서 HTML을 열고 파도·설산·고갯길·해안·구름 중 하나를 고릅니다. 영상 아래의 버튼은 표시된 초로 이동합니다. 왼쪽의 배속 버튼은 1배, 0.5배, 0.25배를 순환합니다. **다음 작업에 쓰기**에서 스킬과 참고 주소를 고르면 요청문을 만듭니다. 브라우저의 복사 권한이 없으면 선택된 문장을 직접 복사하세요.
+- 동영상, 조사 내용과 요청문 생성은 로컬에서 동작합니다. 외부 출처는 링크로만 연결합니다. **로컬 코스 열기**는 같은 컴퓨터에서 4865 포트로 실행한 게임을 엽니다. 코스의 기본 출발점과 촬영 지점은 다를 수 있습니다.
+- 노트의 클립과 원본 녹화는 소스 ZIP에서 제외했습니다. 이 컴퓨터에서는 HTML 파일을 직접 열고, 로컬 서버에서도 장면 5개와 관찰 지점 20개, 조사 기록 25건과 스킬 요청문 전환을 확인했습니다.
+
 ## 실물 트레이너 확인 범위
 
 현재 실물 KICKR로 확인한 항목은 없습니다. 모델·펌웨어·운영체제·브라우저에 따라 지원 기능과 반응이 다를 수 있습니다. [시작 가이드](../PLAY.md)와 제조사의 기기 설명을 먼저 확인하세요.
