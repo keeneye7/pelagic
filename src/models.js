@@ -62,22 +62,24 @@ export function palm(){
   }
   for(let i=0;i<21;i++){
     const a=i*2.399+.22*rnd(),x=cos(a),z=sin(a),len=2.8+rnd()*1.47
-    const rise=mix(4.68,.68,i/20)+rnd()*.62,hang=mix(2.4,3.1,i/20)+rnd()*.54
-    const tint=paint(i>=18?0x878244:[0x628737,0x6f913a,0x527330,0x749839,0x497027][i%5])
+    const rise=mix(4.93,.317,i/20)+rnd()*.78,hang=mix(2.52,3.02,i/20)+rnd()*.71
+    const tint=paint(i>=18?0x887435:[0x657a3e,0x6f843c,0x527435,0x70933c,0x4d682e][i%5])
+    const curve=(rnd()-.5)*.497
     const at=(k,u,l)=>{
       const dist=k*len*(1-i/80)+u
+      l+=curve*sin(k*PI)*k+sin(k*5.4)*.053
       return [X+dist*x-z*l,Y+rise*k-hang*k*k-abs(l)*.46,Z+dist*z+x*l]
     }
     for(let j=1;j<=6;j++)m.line(at((j-1)/6,0,0),at(j/6,0,0),.055*(1.16-(j-1)/6),.049*(1.1-j/6),0x868139,4)
-    for(let h=0;h<27;h++){
-      const t=.055+.921*h/27,L=(.25+.5*sin(t*PI))*(1-t*.34)
+    for(let h=0;h<35;h++){
+      const t=.055+.921*h/35,L=(.25+.5*sin(t*PI))*(1-t*.34)
       for(const side of [-1,1]){
-        const w=L*(.76+.34*rnd())*side,slant=.23+.27*rnd(),s=t+.052+rnd()*.023
+        const w=L*(.69+.41*rnd())*side,slant=.23+.27*rnd(),s=t+.026+rnd()*.017
         const c=tint.clone().multiplyScalar(.65+rnd()*.64)
         const ix=f.add(...at(t,0,0),0,0,c.clone().multiplyScalar(.59))
         f.add(...at(s,0,0),1,0,c);f.add(...at(t,slant*.49,w*.6),0,.5,c)
         f.add(...at(s,slant*.45,w*.65),1,.5,c)
-        const tip=at(t+.03,slant,w);tip[1]-=.12+rnd()*.29
+        const tip=at(t+.03,slant,w);tip[1]-=.113+rnd()*.372
         f.add(...tip,.5,1,c.clone().multiplyScalar(1.26))
         f.quad(ix,ix+1,ix+2,ix+3);f.ix.push(ix+2,ix+3,ix+4)
       }

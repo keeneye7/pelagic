@@ -4,24 +4,9 @@ import {villageModels,village} from './lookout.js'
 import {botany,vegetation} from './grove.js'
 import {coastX,haze} from './tropic.js'
 import * as T from 'three'
-import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js'
 import {sin,cos,PI,TAU,abs,mod,rng,noise,min,max,floor} from './route.js'
 import {Model,paint,V} from './models.js'
 const white=0xffffff
-function rocky(seed){
-  const g=new T.IcosahedronGeometry(1,seed===2?5:3)
-  const a=g.attributes.position,b=g.attributes.uv
-  for(let i=0;i<a.count;i++){
-    const x=a.getX(i),y=a.getY(i),z=a.getZ(i)
-    const f=1+.09*cos(6*x-4*z+seed)+.115*sin(z*7+y*2-seed)+.078*cos(y*13+x*4+seed)
-    const h=(y*f+.035*sin(z*11+seed*3))*min(1,1.21-.33*abs(y))
-    a.setXYZ(i,x*f+.19*y,h,z*f-.089*y)
-    b.setXY(i,1.8*(x+z*.55),1.8*y+.33*z)
-  }
-  g.deleteAttribute('normal')
-  const rock=mergeVertices(g,.0001)
-  rock.computeVertexNormals();return rock
-}
 function beacon(){
   const m=new Model()
   m.cyl([0,-4.86,0],4.137,5.983,10.563,0x7c756a,21)
@@ -94,31 +79,26 @@ function aerostat(teal=false){
 
 // Weathered basalt on the inside edges of mountain bends.
 function basalt(art){
-  const material=new T.MeshStandardMaterial({map:art.rock,roughness:.967})
+  const material=new T.MeshStandardMaterial({
+    map:art.basalt.diffuse,normalMap:art.basalt.normal,vertexColors:true,
+    normalScale:new T.Vector2(.842,.842),roughness:.937
+  })
   material.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{moss:{value:art.grass},cover:{value:art.groves}})
-    shader.vertexShader='varying vec3 stonePoint;varying float height;\n'+shader.vertexShader
-      .replace('#include <begin_vertex>',`
-        #include <begin_vertex>
-        stonePoint=(instanceMatrix*vec4(position,1.)).xyz;
-        height=position.y;
-      `)
-    shader.fragmentShader='varying vec3 stonePoint;varying float height;uniform sampler2D moss,cover;\n'+shader.fragmentShader
+    shader.vertexShader='varying vec3 stonePoint;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      stonePoint=(instanceMatrix*vec4(position,1.)).xyz;
+    `)
+    shader.fragmentShader='varying vec3 stonePoint;uniform sampler2D moss,cover;\n'+shader.fragmentShader
       .replace('#include <map_fragment>',`
+        #include <map_fragment>
         vec3 n=inverseTransformDirection(normalize(vNormal),viewMatrix);
-        vec3 powers=pow(abs(n),vec3(4.));
-        powers/=max(.0001,dot(powers,vec3(1.)));
-        vec3 q=stonePoint*.31;
-        vec3 strata=texture2D(map,q.xy).rgb*powers.z+
-          texture2D(map,q.xz).rgb*powers.y+texture2D(map,q.zy).rgb*powers.x;
-        vec2 st=vec2(q.x+q.z,q.y-.21*q.x+.03*q.z);
-        float cracks=texture2D(cover,st*.074).g;
-        float grass=texture2D(moss,st*.94).g;
-        vec3 fern=vec3(.092,.173,.044)*(.427+grass*2.36);
-        float value=dot(strata,vec3(.29,.61,.10));
-        vec3 granite=mix(strata,value*vec3(.716,.853,.983),.716)*(.507+.794*cracks);
-        float soil=smoothstep(.72,1.367,n.y+cracks*.53+grass*.79);
-        diffuseColor.rgb*=mix(granite,fern,soil*.743)*(.44+.56*smoothstep(-.31,.68,height));
+        vec2 st=stonePoint.xz*.41+vec2(.11,.26)*stonePoint.y;
+        float cracks=texture2D(cover,st*.086).g;
+        float grass=texture2D(moss,st*.716).g;
+        vec3 fern=vec3(.147,.184,.076)*(.33+grass*2.36);
+        float soil=smoothstep(.832,1.564,n.y+cracks*.58+grass*.73);
+        diffuseColor.rgb*=mix(vec3(1.33,1.31,1.57),4.16*fern,.717*soil);
       `)
       .replace('#include <fog_fragment>',haze)
   }
@@ -245,7 +225,7 @@ export class Garden {
     this.galvanized=galvanized(art)
     this.leaf=botany(register,art,light)
     for(let i=0;i<3;i++){
-      register('stone'+i,rocky(i),cliff,true,i===2?680:288)
+      register('stone'+i,art.basalt.stones[i],cliff,true,i===2?680:288)
     }
     villageModels(register,art,light)
     const sky=drifting(false,light,this.surf)

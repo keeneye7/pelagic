@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {abs,cos,sin,smooth,mix,clamp,floor,max,min,mod,noise} from './route.js'
 import {cloudShadow} from './atmosphere.js'
+import {strata} from './strata.js'
 import {spans} from './viaduct.js'
 
 // Tiled volcanic relief under a continuous, graded ribbon. The ribbon
@@ -98,6 +99,19 @@ export function coastGround(r,off,field=null){
     }
   }
   const depth=r.bridge*max(21,r.y*.36)+r.boardwalk*21
+  // Weathering follows the fall line. Leave the verge and the island
+  // silhouette untouched. Stations and offsets stay continuous at tile
+  // boundaries even as the front wheel crosses the origin of a new chunk.
+  if(h>4.55&&h<226&&y>1.8&&land>.08){
+    const steep=clamp(.39+.51*r.high+.44*r.bluff+.189*r.ridge)
+    const n=s+.21*h,axis=1.73*noise(.084*n-.054*off+78)
+    const fissures=abs(noise(.139*n+.18*off+axis+34)-.45)
+    const wide=abs(noise(.057*n-.062*off+.75*axis+249)-.47)
+    const rill=noise(.091*n+.047*off+195)
+    const height=smooth(4.55,41,h)*(1-smooth(99,226,h))*(1-r.town)
+    const rock=2.08*(fissures-.253)+4.67*(wide-.24)+4.56*(rill-.56)
+    y+=rock*height*steep*smooth(1.8,11,y)
+  }
   y-=depth*(1-smooth(4,86,d))
   y-=.316*r.town*(1-smooth(.95,1.786,h))
   return mix(seabed,y,land)
@@ -148,7 +162,7 @@ const horizon=`
 `
 
 const common=`
-uniform sampler2D cliffs,shoreSand,soil,cover,topography,coverField,paving;
+uniform sampler2D cliffs,shoreSand,soil,cover,topography,coverField,paving,strataColor,strataSlope;
 uniform float sunTime,travel,archipelago;
 varying vec3 worldPos;
 varying vec3 at;
@@ -170,6 +184,8 @@ function shading(mat,art,light,type,fragment){
       topography:{value:art.topography},coverField:{value:art.coverField},paving:{value:art.paving}
     })
     if(fragment===gradeRock){
+      shader.uniforms.strataColor={value:art.basalt.face}
+      shader.uniforms.strataSlope={value:art.basalt.relief}
       shader.uniforms.archipelago=mat.userData.archipelago
       shader.uniforms.rearCoast=mat.userData.rearCoast
       shader.uniforms.aftRange=mat.userData.aftRange
@@ -276,6 +292,7 @@ const gradeRock=`
   vec3 basalt=mix(vec3(.173,.165,.14),vec3(.367,.342,.273),ledges);
   stone=mix(stone,basalt*(.417+crag+.597*leaf.r+2.13*vein),cut*.63);
   shade*=mix(1.,(.765+.66*scar.b)*(.781+.254*scar.a),cut);
+  ${strata}
   // Windward pali. A multi-season optical estimate of vegetation is
   // registered to the same reprojected patch as the measured hill normals.
   // Preserve the eroded ridges on either side of the procedural saddle.
@@ -296,6 +313,14 @@ const gradeRock=`
   pali*=.58+.81*survey.b;
   float distantGreen=smoothstep(36.,163.,d);
   vec3 grade=mix(vec3(.967,.942,.952),vec3(.812,.747,.817),distantGreen);
+  // Narrow strips of exposed ochre earth run through the short grass.
+  vec3 straw=texture2D(soil,vec2(hill.x*.427,hill.y*.29)).rgb;
+  float grassBreak=smoothstep(.01,.064,variation-.24*grass.g-.037*field.b-.044*canopy.r);
+  float margin=smoothstep(.2,1.84,d)*(1.-smoothstep(4.8,31.,d));
+  vec3 ochre=mix(straw*vec3(1.087,1.021,.686),vec3(.097,.127,.044)*(1.+.92*leaf.g),.29);
+  float earthPatch=smoothstep(.448,.876,leaf.g*.63+grass.g+variation*1.35+.217*grassBreak+.28*slope);
+  garden=mix(garden,ochre,.372*margin*earthPatch);
+  garden*=mix(1.,clamp(.267+1.24*leaf.r+1.92*straw.g+.613*grass.g,.379,1.38),margin);
   garden*=grade;
   garden=mix(garden,vec3(dot(garden,vec3(.213,.715,.072))),.096+.049*distantGreen);
   vec3 ground=mix(mix(garden,stone,bare),pali,measured);
@@ -436,7 +461,7 @@ function finish(p,uv,c,attr,ix,material){
   mesh.receiveShadow=true
   return mesh
 }
-const profile=[-.31,-.078,.01,.14,.32,.56,.86,1.27,1.85,2.6,3.5,4.55,5.87,7.32,9.15,11.37,14.1,17.4,21.28,25.73,31.6,38.3,46.1,55.2,65.5,77.4,90.4,105,121,138,156,174,192,211,231,252,274,297,321,346,372,399,427,456,486,517]
+const profile=[-.31,-.078,.01,.14,.32,.56,.86,1.27,1.85,2.6,3.5,4.55,5.87,7.32,9.15,11.37,12.73,14.1,15.72,17.4,19.1,21.28,23.33,25.73,28.51,31.6,34.9,38.3,42,46.1,50.5,55.2,60.6,65.5,71.3,77.4,83.1,90.4,105,121,138,156,174,192,211,231,252,274,297,321,346,372,399,427,456,486,517]
 for(let q=544;q<1300;q+=16)profile.push(q)
 for(let q=1304;q<=2047;q+=31)profile.push(q)
 export function land(start,route,mats,field,rows=72){
@@ -449,7 +474,7 @@ export function land(start,route,mats,field,rows=72){
     const from=columns.length
     for(const h of profile){
       if(sea&&h<59)continue
-      const step=h<3.75?1:h<14?2:h<48?3:h<107?6:h<443?8:h<1277?9:12
+      const step=h<3.75?1:h<26?2:h<59?3:h<107?4:h<443?8:h<1277?9:12
       const col=[p.length/3,rows/step]
       columns.push(col)
       for(let i=0;i<=rows;i+=step){

@@ -7,6 +7,16 @@ import {glide,carve} from './powderLine.js'
 import {realAcceleration} from './descent.js'
 import {surfLine} from './surfFlow.js'
 import {Pacing,racingLine,descendTogether} from './pacing.js'
+// Start alongside the centre lines even on the first frame of a jump
+// into a coastal segment. The turn offset follows the lane through the
+// apex and fades before a launch or the start of a wooden trail.
+export function coastLine(r,leader=false){
+  const road=(1-smooth(.002,.325,r.water))*(1-r.trail)
+  const apex=clamp(r.curvature*8,-.266,.266)
+  const onRoad=r.width*(leader?.426:.49)+apex+(leader?.26:.12)*sin(r.s*(leader?.043:.025))
+  return mix(leader?.72*sin(r.s*.043)+.87*(1-.47*r.trail):.22*sin(.025*r.s),onRoad,road)
+}
+
 export class Ride {
   constructor({mode='voyage',seed=0,reference=165,start=0,assist=true,route=null}={}){
     this.route=route||new Route(mode,seed)
@@ -44,10 +54,11 @@ export class Ride {
     this.lift=0;this.lifting=false;this.fromHere=0
     this.nextGate=Math.floor((s-52)/66)+1
     this.gate=this.route.gate(this.nextGate)
-    this.lane=this.alpine?.85:0;this.lean=0;this.steer=0;this.flying=0;this.flyV=0
+    this.lane=this.alpine?.85:this.extreme?0:coastLine(this.r)*(1-this.r.water)*(1-this.r.trail);this.lean=0;this.steer=0;this.flying=0;this.flyV=0
     this.splash=null
     this.landing=0;this.airTime=0;this.jumpTimer=0;this.manual=0;this.boost=0;this.pulse=0
     this.guide={s:s+(this.powder?7.8:this.alpine?Math.max(this.r.spacing,4.69):10),lane:.85,speed:this.speed,crank:0,wheel:0,power:0,lean:0}
+    if(!this.mountain&&this.r.water<.001&&this.r.trail<.001)this.guide.lane=coastLine(this.route.sample(this.guide.s),true)
   }
   skip(index=(this.r.ch+1)%(this.route.starts?.length??chapters.length)){
     if(this.mountain){
@@ -147,7 +158,14 @@ export class Ride {
     const axis=input.steer||0
     this.manual=axis?2.0:max(0,this.manual-dt)
     const bound=r.width*.81
-    const target=this.powder?-.55*sin(s*.064)-.46*cos(s*.03):this.extreme?clamp(this.route.sample(this.s+6).curvature*5,-.56,.56):this.alpine?racingLine(this.route,this.r.p,this.speed):this.collect===false?(r.surf?r.surf*surfLine(s,this.time,this.watts/this.reference):0)+.22*sin(.025*this.s)+1.016*(1-smooth(.002,.325,r.water))*(1-r.trail):this.gate.lane
+    let target=this.gate.lane
+    if(this.powder)target=-.55*sin(s*.064)-.46*cos(s*.03)
+    else if(this.extreme)target=clamp(this.route.sample(this.s+6).curvature*5,-.56,.56)
+    else if(this.alpine)target=racingLine(this.route,this.r.p,this.speed)
+    else if(this.collect===false){
+      target=coastLine(r)
+      if(r.surf)target+=r.surf*surfLine(s,this.time,this.watts/this.reference)
+    }
     const lateral=this.manual||!this.assist?axis*4.35:clamp((target-this.lane)*(this.alpine?3.76:1.45),-2.4,2.4)
     this.steer=damp(this.steer,lateral*min(1,this.speed*.2),7,dt)
     this.lane=clamp(this.lane+dt*this.steer,-bound,bound)
@@ -178,13 +196,20 @@ export class Ride {
     g.power=this.reference*(cruise+(attack?.23:0))*mix(.60,1.31,clamp(this.pace.forecast/1.78))*min(1,this.speed*.2)
     const pacing=clamp((10+3.27*sin(this.time*.22)-gap)*.67,-5,10)
     g.speed=damp(g.speed,clamp(.74*this.speed+3.19*Math.cbrt(g.power/this.reference)+pacing+(attack?.9:0),0,max(0,this.speed*1.55)),1.25,dt)
+    const gr=this.route.sample(g.s)
     if(this.mountain){
-      const gr=this.route.sample(g.s)
       g.speed=damp(g.speed,clamp(this.speed+(8-gap)*.61,0,gr.limit*1.016),4,dt)
       g.lean=damp(g.lean,clamp(-gr.curvature*g.speed*g.speed*.082,-.54,.54),6,dt)
     }
-    g.s+=g.speed*dt/this.route.sample(g.s).metric
-    g.lane=damp(g.lane,.72*sin(g.s*.043)+.87*(1-.47*r.trail),1.5*min(1,g.speed*.3),dt)
+    g.s+=g.speed*dt/gr.metric
+    const lane=this.mountain?.72*sin(g.s*.043)+.87*(1-.47*r.trail):coastLine(gr,true)
+    const prev=g.lane
+    g.lane=damp(prev,lane,1.5*min(1,g.speed*.3),dt)
+    if(!this.mountain){
+      g.steer=(g.lane-prev)/dt
+      const angle=Math.atan(gr.curvature*g.speed*g.speed/9.80665)
+      g.lean=damp(g.lean,clamp(-angle-.074*g.steer,-.56,.56)*(1-.77*gr.water),6.2,dt)
+    }
     if(!this.mountain){
       const separation=g.s-this.s
       // The adaptive companion matches a surge or eases off when the

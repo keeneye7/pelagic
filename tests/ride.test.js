@@ -200,3 +200,23 @@ test('Paused course switch preserves partial power samples, time, work and gate 
   assert.ok(next.distance>stats.distance&&next.distance<stats.distance+25)
   assert.equal(next.time,22)
 })
+
+test('assisted island starts stay in the right lane, the pacer leans and manual steering still works',()=>{
+  const r=new Ride({mode:'coast'})
+  r.collect=false
+  for(let s=0;s<LENGTH;s+=8){
+    r.seek(s)
+    for(const lane of [r.lane,r.guide.lane])assert.ok(lane>.6&&lane<r.r.width*.77)
+  }
+  r.seek(1022)
+  r.speed=r.guide.speed=16
+  let peak=0
+  for(let i=0;i<240;i++){
+    r.step(1/60,{watts:198})
+    assert.ok(r.lane>.61&&r.guide.lane>.41)
+    peak=Math.max(peak,Math.abs(r.guide.lean))
+  }
+  assert.ok(peak>.07&&peak<=.56)
+  r.step(.623,{watts:186,steer:-1})
+  assert.ok(r.lane<0)
+})

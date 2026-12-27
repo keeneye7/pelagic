@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {readPlants} from '../src/herbarium.js'
+import {readPlants,readRocks} from '../src/herbarium.js'
 const raw=gunzipSync(readFileSync(new URL('../public/art/grove.bin',import.meta.url)))
 
 test('vegetation retains the two woody crowns and four separate understory meshes',()=>{
@@ -35,4 +35,18 @@ test('a truncated or unknown plant asset cannot create partial geometry',()=>{
   for(const data of [raw.subarray(1),raw.subarray(0,-13),raw.subarray(0,7),
     Buffer.concat([raw,Buffer.alloc(1)]),Buffer.from('PRT1xffffffff')])
     assert.throws(()=>readPlants(data),/Invalid grove.bin/)
+})
+
+test('all three named stone meshes keep the radius assumed by the placement code',()=>{
+  const data=gunzipSync(readFileSync(new URL('../public/art/pali.bin',import.meta.url)))
+  const {stones}=readRocks(data)
+  assert.equal(stones.length,3)
+  for(const g of stones){
+    const pos=g.attributes.position
+    let max=0
+    for(let i=0;i<pos.count;i++)max=Math.max(max,Math.hypot(pos.getX(i),pos.getZ(i)))
+    assert.ok(max>=.9997&&max<=1.0003)
+  }
+  assert.throws(()=>readRocks(raw),/Invalid pali.bin/)
+  assert.throws(()=>readPlants(data),/Invalid grove.bin/)
 })

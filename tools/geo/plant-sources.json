@@ -63,6 +63,26 @@
     "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/island_tree_02/island_tree_02_leaves_diff_1k.jpg",
     "f56d762a1507754752abf164cc12acbc1e87ce87fa609ac44b98a1b0037c89d8"
   ],
+  "pachira_aquatica_01.bin": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/pachira_aquatica_01/pachira_aquatica_01.bin",
+    "a803777635a4744cc304bd936806242d8875430cc588295c9fa2792a64747c8e"
+  ],
+  "pachira_aquatica_01_1k.gltf": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/gltf/1k/pachira_aquatica_01/pachira_aquatica_01_1k.gltf",
+    "e73b77c0ffadd8b9fa686faabfecf37799123fe4bc756f816145a4f8c9f53364"
+  ],
+  "pachira_aquatica_01_bark_diff_1k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pachira_aquatica_01/pachira_aquatica_01_bark_diff_1k.jpg",
+    "9ca175a1c105a3555c47626ebead36505c29482ea0018f4c6e9a5828ce6d7b25"
+  ],
+  "pachira_aquatica_01_leaves_alpha_1k.png": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/png/1k/pachira_aquatica_01/pachira_aquatica_01_leaves_alpha_1k.png",
+    "2021600eca558c0b38d342168f0086550143fc7f676113b3dc5b47f56f4e3a82"
+  ],
+  "pachira_aquatica_01_leaves_diff_1k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/1k/pachira_aquatica_01/pachira_aquatica_01_leaves_diff_1k.jpg",
+    "b3211c240dd2ea7913326e7f21f9db9d029ee487b5e59d58d0e10c8cc77d203f"
+  ],
   "shrub_02.bin": [
     "https://dl.polyhaven.org/file/ph-assets/Models/gltf/4k/shrub_02/shrub_02.bin",
     "5c1b79da1cfdbac90599542ccd1f75ba433a3a4d356b1ea03655adb39b0e2c96"

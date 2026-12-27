@@ -4,7 +4,7 @@
 import {createServer} from 'vite'
 import {Group,Matrix4,Vector3} from 'three'
 import {gunzipSync} from 'node:zlib'
-import {readPlants} from '../src/herbarium.js'
+import {readPlants,readRocks} from '../src/herbarium.js'
 import {readFileSync} from 'node:fs'
 import {Route,LENGTH} from '../src/route.js'
 
@@ -17,7 +17,8 @@ try{
   const {land}=await loader.ssrLoadModule('/src/tropic.js')
   const field=readFileSync(new URL('../public/art/tropic.bin',import.meta.url))
   const plants=readPlants(gunzipSync(readFileSync(new URL('../public/art/grove.bin',import.meta.url))))
-  const garden=new Garden({}, {bark:null,rock:null,canopy:null,flora:{...plants,textures:[null,null]}}, {})
+  const basalt=readRocks(gunzipSync(readFileSync(new URL('../public/art/pali.bin',import.meta.url))))
+  const garden=new Garden({}, {basalt:{...basalt,diffuse:null,normal:null},bark:null,rock:null,canopy:null,flora:{...plants,textures:[null,null]}}, {})
   const registry=new Map(Object.entries(garden.prototypes).map(([key,item])=>[item.g,key]))
   const route=new Route(mode),m=new Matrix4(),v=new Vector3()
   const hits={},total={},places=new Set()

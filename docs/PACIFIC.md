@@ -44,3 +44,19 @@ npm run audit:verge -- voyage 42000
 ```
 
 [입력 목록](../tools/geo/plant-sources.json)에는 파일별 SHA-256이 있다. 새 결과의 `grove.bin`, `canopy.png`, `fern_02.png`와 `shrub_02.png`를 `public/art`와 대조한다. 게임은 변환된 데이터만 사용한다. 원본 모델 또는 외부 서버 접속은 필요 없다. `audit:verge`는 실제로 배치한 나뭇잎 정점까지 좌표를 변환해 주행선 중앙에서 지상 0.6~3.9 m 사이에 들어오는지 검사한다. 픽셀 전체나 충돌을 판정하는 검사는 아니므로 운동 중 화면 검사도 함께 한다.
+
+## 절벽과 도로
+
+첫 버전의 해안 절벽은 먼 곳에서 보면 한 가지 회색으로 뭉쳤다. [Coastal Cliff 02](https://polyhaven.com/a/coastal_cliff_02), [Namaqualand Cliff 02](https://polyhaven.com/a/namaqualand_cliff_02), [Rock Face 01](https://polyhaven.com/a/rock_face_01) 모델의 표면, 색상, 미세 법선과 가림 정보를 C++로 투영했다. 4,096×2,048개 지점을 채우고 주변 깊이 차이를 계산한 뒤 2×2로 줄인다. 지형은 골에 따라 굴곡지고, 셰이더는 사면 방향에 따라 두 평면의 색과 굴곡을 섞는다. 주변 산과 절벽은 같은 곳을 측량한 자료가 아니다.
+
+도로 옆 세 가지 바위는 [Rock Moss Set 01](https://polyhaven.com/a/rock_moss_set_01)에서 가져왔다. 좌표가 가까운 정점을 합치되 재질이 접히는 선의 양쪽은 따로 보존했다. 울타리의 덤불은 [Pachira Aquatica 01](https://polyhaven.com/a/pachira_aquatica_01) 14그루를 묶어 투영한 뒤 원래 꽃잎을 남겼다. 원본은 CC0이다. `tools/geo/plant-sources.json`과 `tools/geo/rock-sources.json`이 입력을 고정한다.
+
+```bash
+python tools/geo/escarpment.py --cache scratch/rock --fetch --out scratch/strata
+npm run audit:verge -- coast 42000
+npm run audit:verge -- trail 42000
+```
+
+재생성한 다섯 파일은 `public/art`의 `pali.bin`, `pali-diff.jpg`, `pali-nor_gl.jpg`, `strata.jpg`, `strata-slope.jpg`와 비교한다. 식생과 암벽 자료를 만드는 컴파일러는 게임 실행 경로에 포함되지 않는다. 새 지형을 적용할 때는 이동 중의 그림자, 가파른 길 바깥쪽의 나무, 저녁에 다리 위에서 보이는 절벽까지 확인한다.
+
+해안 도로는 `tools/paving.cpp`에서 포장 균열·보수층·골재를 한 장에 기록한다. 직선과 곡선에서 페인트가 도로 폭을 따라가며, 수집을 끄면 오른쪽 차로에서 출발하고 앞선 동료는 곡률과 속도에 따라 기울어진다. 이 동작은 가상 코스 연출이며 실제 안전 주행선이나 타이어의 한계를 추정하지 않는다.

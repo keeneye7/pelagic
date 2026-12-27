@@ -1,14 +1,17 @@
-// Runtime counterpart to tools/geo/flora.py. The handoff is little endian
+// Runtime reader for trees and stones from tools/geo. The format is little endian
 // and the variable-length streams align to two bytes, not four.
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {asset} from './assets.js'
 
-export function readPlants(bytes){
+export const readPlants=bytes=>readScan(bytes,'grove.bin')
+export const readRocks=bytes=>readScan(bytes,'pali.bin')
+
+function readScan(bytes,name){
   const view=ArrayBuffer.isView(bytes)?
     new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength):new DataView(bytes)
   let offset=0
-  const invalid=()=>{throw Error('Invalid grove.bin at byte '+offset)}
+  const invalid=()=>{throw Error('Invalid '+name+' at byte '+offset)}
   const need=n=>{if(offset+n>view.byteLength)invalid()}
   const integer=()=>{need(4);const n=view.getUint32(offset,true);offset+=4;return n}
   const signed=()=>{const n=view.getInt16(offset,true);offset+=2;return n}
@@ -52,6 +55,12 @@ export function readPlants(bytes){
     }
     return {wood,canopy}
   }
+  if(name==='pali.bin'){
+    if(integer()!==0x31465352)invalid() // RSF1
+    const stones=[mesh(1),mesh(1),mesh(1)]
+    if(offset!==view.byteLength)invalid()
+    return {stones}
+  }
   if(integer()!==0x31545250)invalid() // PRT1
   const trees=[tree(1.81),tree(2.44)]
   const plants=[mesh(1),mesh(1),mesh(1),mesh(1)]
@@ -59,12 +68,17 @@ export function readPlants(bytes){
   return {trees,plants}
 }
 
+async function rawAsset(name){
+  const r=await fetch(asset('art/'+name))
+  if(!r.ok)throw Error(name+' '+r.status)
+  const data=await r.arrayBuffer(),bytes=new Uint8Array(data)
+  return bytes[0]===31&&bytes[1]===139?
+    new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():data
+}
+
 export async function loadPlants(loader){
-  const [data,...textures]=await Promise.all([
-    fetch(asset('art/grove.bin')).then(r=>{
-      if(!r.ok)throw Error('grove.bin '+r.status)
-      return r.arrayBuffer()
-    }),
+  const [raw,...textures]=await Promise.all([
+    rawAsset('grove.bin'),
     ...['fern_02','shrub_02'].map(f=>loader.loadAsync(asset('art/'+f+'.png')))
   ])
   for(const map of textures){
@@ -72,8 +86,19 @@ export async function loadPlants(loader){
     map.colorSpace=T.SRGBColorSpace
     map.anisotropy=4
   }
-  const bytes=new Uint8Array(data)
-  const raw=bytes[0]===31&&bytes[1]===139?
-    await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer():data
   return {...readPlants(raw),textures}
+}
+
+export async function loadBasalt(loader){
+  const [bytes,diffuse,normal,face,relief]=await Promise.all([
+    rawAsset('pali.bin'),
+    ...['pali-diff','pali-nor_gl','strata','strata-slope'].map(f=>loader.loadAsync(asset('art/'+f+'.jpg')))
+  ])
+  for(const m of [diffuse,normal,face,relief]){
+    m.flipY=false
+    m.anisotropy=4
+    m.wrapS=m.wrapT=T.RepeatWrapping
+  }
+  diffuse.colorSpace=face.colorSpace=T.SRGBColorSpace
+  return {...readRocks(bytes),diffuse,normal,face,relief}
 }

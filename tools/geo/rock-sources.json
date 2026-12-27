@@ -1,0 +1,78 @@
+{
+  "coastal_cliff_02.bin": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/coastal_cliff_02/coastal_cliff_02.bin",
+    "6717f1e620f71d2085a06be3ecc46c457d99780e4e3c9518f7d4ce55982b8fa7"
+  ],
+  "coastal_cliff_02_2k.gltf": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/coastal_cliff_02/coastal_cliff_02_2k.gltf",
+    "6a2a3e01af4479a298f82cefe9af4fe44a44c2300b2fb1b3ada1053a28c35fcc"
+  ],
+  "coastal_cliff_02_arm_2k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/coastal_cliff_02/coastal_cliff_02_arm_2k.jpg",
+    "0aa3a5dc63df835a60cda51839d89fb83a7f5fbe6588d32569407c43f7c25c62"
+  ],
+  "coastal_cliff_02_diff_2k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/coastal_cliff_02/coastal_cliff_02_diff_2k.jpg",
+    "f2d65dfc3480ee2df23f47d768aa2a285cf1cd1a1b8be5173aa333f8ece854b8"
+  ],
+  "coastal_cliff_02_nor_gl_2k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/coastal_cliff_02/coastal_cliff_02_nor_gl_2k.jpg",
+    "98f4d74f4f073c2a3b57b736fd30638381cc354a3955284ba4aa094d381086d1"
+  ],
+  "namaqualand_cliff_02.bin": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/namaqualand_cliff_02/namaqualand_cliff_02.bin",
+    "da05a038b3a1f3b46cd8cf074d20b8d3e2b2148d30806e1feb0309e941200595"
+  ],
+  "namaqualand_cliff_02_2k.gltf": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/namaqualand_cliff_02/namaqualand_cliff_02_2k.gltf",
+    "42b5aa0c33e4aab50dd04f01dc0b24a57e48043ea16cefeb8a7292e243a05630"
+  ],
+  "namaqualand_cliff_02_arm_2k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/namaqualand_cliff_02/namaqualand_cliff_02_arm_2k.jpg",
+    "3b4d733be37186ab6b62b8ddde90f9dc439f5b42a17293f1b65844a0f0d9e02f"
+  ],
+  "namaqualand_cliff_02_diff_2k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/namaqualand_cliff_02/namaqualand_cliff_02_diff_2k.jpg",
+    "9618e2a42155b93189e0bac9edebcc46a6af1357f4f6ed56f79ca1714690d4f0"
+  ],
+  "namaqualand_cliff_02_nor_gl_2k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/namaqualand_cliff_02/namaqualand_cliff_02_nor_gl_2k.jpg",
+    "634bc52174130d6992a7539d1f7bb923c4a103f117ab09966782c0e89eb571f6"
+  ],
+  "rock_face_01.bin": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_face_01/rock_face_01.bin",
+    "873eac0319333e92bc96ddeedf8ebf69dc3c68ff1dfe32d8c14ddc165cdb20ac"
+  ],
+  "rock_face_01_2k.gltf": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/rock_face_01/rock_face_01_2k.gltf",
+    "5ab7fa969b57de507db72627d41f1b901e11ae406e52024b1c267c7c1caad40a"
+  ],
+  "rock_face_01_arm_2k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_face_01/rock_face_01_arm_2k.jpg",
+    "4738d73c0cd757971dcb32e52ba644b9e520173127108a342a3478a8586a805d"
+  ],
+  "rock_face_01_diff_2k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_face_01/rock_face_01_diff_2k.jpg",
+    "447525a84e88138bdaecd90d6a3dd957bd81031a8652fa1809c7a3af0033f465"
+  ],
+  "rock_face_01_nor_gl_2k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_face_01/rock_face_01_nor_gl_2k.jpg",
+    "751749444a78cedbb0e1fcde38eb5cbb8ac30095fafec823c64f67fb7a04d8c6"
+  ],
+  "rock_moss_set_01.bin": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/gltf/8k/rock_moss_set_01/rock_moss_set_01.bin",
+    "de8360e6175879aaf02c171911069cf5f1852547f9ca7f10e440085dbcc3315e"
+  ],
+  "rock_moss_set_01_2k.gltf": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/gltf/2k/rock_moss_set_01/rock_moss_set_01_2k.gltf",
+    "794beaf2f4dc0ab155114f286049dc912a8f3287520965ca8bf6bb0d821ae3e2"
+  ],
+  "rock_moss_set_01_diff_2k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_moss_set_01/rock_moss_set_01_diff_2k.jpg",
+    "bdee6da8baba67bd7e85e414e669cd46aab9afaf755114fb5163f0e68775c3d6"
+  ],
+  "rock_moss_set_01_nor_gl_2k.jpg": [
+    "https://dl.polyhaven.org/file/ph-assets/Models/jpg/2k/rock_moss_set_01/rock_moss_set_01_nor_gl_2k.jpg",
+    "f11c238a203eebd5e82da3a50468040a78d25fd2e46783c4ad79b1022b144c0d"
+  ]
+}

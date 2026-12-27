@@ -20,8 +20,8 @@ from scipy.spatial.transform import Rotation
 ROOT = Path(__file__).parent
 
 
-def sources(folder, fetch):
-    manifest = json.loads((ROOT / 'plant-sources.json').read_text())
+def sources(folder, fetch, filename='plant-sources.json'):
+    manifest = json.loads((ROOT / filename).read_text())
     folder.mkdir(exist_ok=True)
     for file, (url, digest) in manifest.items():
         path = folder / file
@@ -107,7 +107,9 @@ def simplify(surface, step):
     keep = np.all(tris != np.roll(tris, 1, axis=1), axis=1)
     tris = tris[keep]
     _, unique = np.unique(np.sort(tris, axis=1), axis=0, return_index=True)
-    return points, unit(mean(n)), mean(uv), tris[np.sort(unique)]
+    triangles = tris[np.sort(unique)]
+    used, index = np.unique(triangles.ravel(), return_inverse=True)
+    return points[used], unit(mean(n)[used]), mean(uv)[used], index.reshape(-1, 3)
 
 
 def exposure(tree):
@@ -211,6 +213,87 @@ def crown(folder, name, kind, binary, atlas, tmp):
         atlas[y*512:y*512+512, x*512:x*512+512] = image
 
 
+def understory(folder, atlas, tmp):
+    # A clump has an irregular outline. Keep the real 3D variants in the
+    # foreground and use these same fronds for distant planting bands.
+    name, slot = 'fern_02', 2
+    model = list(primitives(folder, name))
+    data = bytearray()
+    tex = texture(folder/(name+'_diff_1k.jpg'), folder/(name+'_alpha_1k.png'))
+    spread = .213
+    extent = 1.092
+    for i, yaw, x in [(0, 2.2, -.68), (1, -.9, .814), (3, 3.94, .051)]:
+        p, n, uv, face = model[i]
+        p = Rotation.from_euler('y', yaw).apply(p)
+        h = np.clip(p[:, 1]/np.max(p[:, 1]), 0, 1)
+        p[:, 0] += x*spread
+        p[:, 2] += spread*(1.-abs(x))
+        light = (.71+.612*np.sqrt(h))*(.89+n[:, 2]*.16+n[:, 1]*.13)
+        data.extend(struct.pack('<II', len(p), len(face)))
+        data.extend(np.column_stack((p, uv, light)).astype('<f4').tobytes())
+        data.extend(face.astype('<u4').tobytes())
+        data.extend(tex)
+    data.extend(np.array([[0, extent*.43, 0, extent, a, .16, 0]
+                         for a in [0., 1.9, 2.31]], '<f4').tobytes())
+    out = subprocess.check_output([tmp/'crown'], input=data)
+    image = np.frombuffer(out, 'uint8').reshape(3, 512, 512, 4)
+    y, x = divmod(slot, 4)
+    atlas[y*512:y*512+512, x*512:x*512+512] = image[0]
+
+
+def hedge(folder, atlas, tmp):
+    # Lay out a row of woody saplings in 3D. Render four directions with
+    # different crown outlines for the road-edge cards and village hedges.
+    name = 'pachira_aquatica_01'
+    model = list(primitives(folder, name))
+    stem = texture(folder/(name+'_bark_diff_1k.jpg'))
+    leaves = texture(folder/(name+'_leaves_diff_1k.jpg'), folder/(name+'_leaves_alpha_1k.png'))
+    patches = [[], []]
+    rng = np.random.default_rng(8548)
+    for j in range(14):
+        r = np.sqrt(j/14)*.632
+        x, z = r*np.sin(j*2.4), r*np.cos(j*2.4)
+        matrix = Rotation.from_euler('y', rng.uniform(0., 6.28))
+        kind = [3, 2, 0, 1, 3, 1, 2][j % 7]
+        height = [.983, .639, 1.347, 1.643][kind]
+        scale = (1.42-.49*r+rng.uniform(-.21, .18))/height
+        for k in [0, 1]:
+            p, n, uv, face = model[kind+4*k]
+            n = matrix.apply(n)
+            points = matrix.apply(p)*[min(1., scale), scale, min(1., scale)]
+            points += [x, -.05, z]
+            light = np.clip(.72+points[:, 1]*.436+n[:, 0]*.19+n[:, 1]*.131, .52, 1.51)
+            patches[k].append((np.column_stack((points, uv, light)), face))
+
+    def group(surfaces, tex):
+        verts, faces = [], []
+        offset = 0
+        for v, face in surfaces:
+            verts.append(v)
+            faces.append(face.astype('<u4')+offset)
+            offset += len(v)
+        a, b = np.vstack(verts), np.vstack(faces)
+        return (struct.pack('<II', len(a), len(b))+a.astype('<f4').tobytes()+
+                b.astype('<u4').tobytes()+tex)
+
+    raw = group(patches[0], stem)+group(patches[1][:7], leaves)+group(patches[1][7:], leaves)
+    views = np.array([[0., .808, 0., 2.035, a, .063, 0.] for a in [.2, 2.62, 4.14]], '<f4')
+    out = subprocess.check_output([tmp/'crown'], input=raw+views.tobytes())
+    images = np.frombuffer(out, 'uint8').reshape((3, 512, 512, 4))
+    for i in range(4):
+        tile = images[i % 3].copy()
+        if i:
+            # Keep the coloured blossoms from the procedural atlas in the
+            # outermost layer. The foliage and the shape come from the scan.
+            previous = atlas[512:1024, i*512:(i+1)*512]
+            r, g, b = previous[..., :3].astype('float32').transpose(2, 0, 1)
+            petals = (r > 121) & ((r > 1.37*g) | ((b > 149) & (r > 178)))
+            body = gaussian_filter((tile[..., 3] > 0).astype('float32'), 5.8)
+            use = petals & (body > .53)
+            tile[use] = previous[use]
+        atlas[512:1024, i*512:(i+1)*512] = tile
+
+
 def bake(folder, base, output, tmp):
     subprocess.run([os.environ.get('CXX', 'c++'), '-std=c++17', '-O3',
                     ROOT/'crown.cpp', '-o', tmp/'crown'], check=True)
@@ -221,6 +304,8 @@ def bake(folder, base, output, tmp):
         crown(folder, f'island_tree_0{i+1}', i, binary, atlas, tmp)
     plant(folder, 'fern_02', binary, output)
     plant(folder, 'shrub_02', binary, output)
+    understory(folder, atlas, tmp)
+    hedge(folder, atlas, tmp)
     encode(atlas.tobytes(), output/'canopy.png', '2048x2048', 96)
     (output/'grove.bin').write_bytes(gzip.compress(binary, compresslevel=8, mtime=0))
 

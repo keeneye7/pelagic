@@ -42,7 +42,7 @@ function leaves(art,light){
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(tone),.206)*vec3(.90,.80,1.11);
         // Distinguish the cooler understorey and the sunlit leaf tips.
         if(vMapUv.y<.50&&(vMapUv.y>.25||vMapUv.x<.50))
-          diffuseColor.rgb*=vec3(.322,.686,.582);
+          diffuseColor.rgb*=vec3(.368,.744,.592);
       `)
       .replace('#include <lights_fragment_end>',`
         #include <lights_fragment_end>
@@ -147,7 +147,7 @@ function understory(put,path,route,surface){
 
 function flax(){
   const g=new Foliage(),rand=rng(6382)
-  const stem=paint(0x589332),edge=paint(0x94ba39),shade=paint(0x205632)
+  const stem=paint(0x597e38),edge=paint(0x82a73e),shade=paint(0x315033)
   for(let i=0;i<21;i++){
     const theta=i*2.399+.11*rand(),s=sin(theta),c=cos(theta)
     const length=1.83+rand()*1.21
@@ -170,6 +170,53 @@ function flax(){
     }
   }
   return g.build(true)
+}
+
+// Thin, wind-loaded leaves twist more at a free end than at the stalk.
+// The palm and flax share a gust field with the smaller leafy plants.
+function blades(light,agave){
+  const mat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.75})
+  mat.customProgramCacheKey=()=>agave?'strappy leaves':'palm leaves'
+  mat.onBeforeCompile=shader=>{
+    Object.assign(shader.uniforms,{tide:light.now,advance:light.zTravel})
+    const uniforms='varying vec3 pos;varying vec2 blade;uniform float tide,advance;\n'
+    shader.vertexShader=uniforms+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      blade=uv;
+      pos=(modelMatrix*instanceMatrix*vec4(position,1.)).xyz;
+      float phase=(pos.z+advance)*(6.28318530718/92160.);
+      float wave=sin(2.17*tide+7875.*phase+.538*pos.x);
+      float wag=sin(tide*3.55+14149.*phase+pos.x+pos.y*.77);
+      float weight=${agave?'uv.y*uv.y':'smoothstep(.382,4.52,length(position.xz))'};
+      transformed.x+=weight*(.131*wave+.063*wag);
+      transformed.y+=weight*(.051*wave+.072*wag);
+      transformed.z+=weight*.054*wag;
+    `)
+    shader.fragmentShader=uniforms+cloudShadow+'\n'+shader.fragmentShader
+      .replace('#include <fog_fragment>',haze)
+      .replace('#include <color_fragment>',`
+        #include <color_fragment>
+        ${agave?`
+        float r=abs(blade.x-.5)*2.;
+        float veins=blade.y*218.-r*3.4+sin(blade.x*8.)*1.72;
+        float lines=1.-smoothstep(.4,3.5,fwidth(veins));
+        float rib=smoothstep(.947,.998,1.-r);
+        diffuseColor.rgb*=.71+.47*blade.y+.144*rib+lines*(.153*sin(veins)+.096*cos(1.28*veins));
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.72,1.09,.68),
+          smoothstep(.817,.974,r+.14*sin(6.94*blade.y)));
+        `:`
+        diffuseColor.rgb*=.87+.32*blade.y;
+        `}
+      `)
+      .replace('#include <lights_fragment_end>',`
+        #include <lights_fragment_end>
+        float shade=cloudShade(pos,tide,advance);
+        reflectedLight.directDiffuse*=shade;
+        reflectedLight.directSpecular*=.383*shade;
+        reflectedLight.indirectDiffuse+=diffuseColor.rgb*.173;
+      `)
+  }
+  return mat
 }
 
 // Shadowed gullies receive less direct light than exposed crowns.
@@ -221,8 +268,8 @@ export function botany(register,art,light){
   profiles[2]=fronds.attributes.position.array
   crownProfiles.set(canopy,profiles)
   register('palm',trunk,wood,true,fullDetail)
-  register('crown',fronds,null,true,fullDetail)
-  register('flax',flax(),null,true,132)
+  register('crown',fronds,blades(light,false),true,fullDetail)
+  register('flax',flax(),blades(light,true),true,132)
   for(let i=0;i<2;i++){
     const [stem,top]=tropical(635+i*2464,i,art.flora)
     profiles[i]=top.attributes.position.array
