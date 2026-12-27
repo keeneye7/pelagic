@@ -1,0 +1,20 @@
+Skylight · Pelagic
+Sky fields derived from Poly Haven HDRIs, CC0
+https://polyhaven.com/license
+
+Kloofendal series by Greg Zaal, sky edits by Jarod Guest.
+Evening Road and Overcast Soil by Sergej Majboroda, sky edits by Jarod Guest.
+
+Rebuild from repository root using Node and FFmpeg.
+Use node tools/skylight.mjs --urls for source files. Put the four HDR files
+in a local directory. Run node tools/skylight.mjs HDR_DIR NEW_DIR.
+Compare the input hashes against the list below. Source images are linear
+HDR, cropped to the upper hemisphere and aligned by the brightest pixel.
+This is a direction cue. For the overcast field the peak is diffuse.
+Reproduction may vary slightly with encoder and driver versions.
+
+Input name, SHA-256, brightest elevation in degrees
+kloofendal_48d_partly_cloudy_puresky_4k.hdr 3061c00a16ecae748e84fd6c44c04804f539c118bb66325db858bad87b11bf88 sun 47.8564
+kloofendal_38d_partly_cloudy_puresky_4k.hdr 257fa01e23f33197156c4d69234a89111b143f747c8f1a356846256b747d150e sun 37.8369
+evening_road_01_puresky_4k.hdr 13619d89635fc0bcce3ad41cc5b62350e328551a5370da34f570a36dd9e6e4a0 sun 9.9756
+overcast_soil_puresky_2k.hdr 5414e1ac0c35e451d28595b2a2cba05e2ca301fdeb755b0a469408443093dafc sun 34.7168
