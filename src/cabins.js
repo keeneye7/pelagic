@@ -1,10 +1,11 @@
 import * as T from 'three'
+import {surveyAir} from './snowV1Light.js'
 import {Model,paint} from './models.js'
 import {rng,hash,floor,sin,cos} from './route.js'
 
 // Alpine eaves, recessed galleries and stone footings. The same roof can
 // accumulate snow or expose slate without replacing a mesh during a ride.
-function building(type,detail){
+function building(type,detail,winter=false){
   const g=new Model(),oak=[0x5e4435,0x613e2a,0x785646,0x493a33][type]
   const wall=[0xc4b5a1,0xe1d2b6,0xc4ac93,0x988a81][type]
   const tile=0xdde4ed,board=0x372724,frames=0x635044
@@ -44,7 +45,7 @@ function building(type,detail){
             }
           }
         }
-        if(type%2||y>h-2.){
+        if(type%2||y>h-2.||winter&&type===2&&y>h-5.57){
           const front=side*(d*.5+1.19)
           g.box([0,y-.71,front],[w*.939,.926,.17],oak)
           g.box([0,y-.191,front],[w*.949,.128,.263],tile)
@@ -63,6 +64,53 @@ function building(type,detail){
     g.box([w*.29,h+1.42,d*-.31],[.97,3.17,.95],0x675f59)
     g.box([w*.29,h+3.04,d*-.31],[1.19,.18,1.16],tile)
   }
+  if(winter&&detail){
+    // Different rooflines read well across a valley. One type has a
+    // lean-to woodshed, another an enclosed, glazed side gallery.
+    if(type===0||type===2){
+      const front=type===0?-1:1
+      const wing=w*.5+1.622
+      const raised=type===0?3.43:4.135
+      g.box([front*wing,(raised-5.)*.5,-1.29],[3.676,raised+5.,8.583],oak)
+      g.box([front*wing,raised+.25,-1.29],[4.91,.31,9.42],tile,[0,0,-front*.171])
+      g.box([front*wing,1.13,3.054],[2.882,2.941,.126],board)
+      g.box([front*wing,2.042,3.149],[1.781,.567,.093],pane[0])
+      for(let i=-1;i<=1;i++)g.box([front*(wing+1.88),1.955,-1.29+i*2.33],[.124,1.317,1.46],pane[1])
+    }
+    if(type===1||type===3){
+      for(const side of [-1,1]){
+        const x=side*(w*.5+.71)
+        const y=h-2.72
+        g.box([x,y,0],[1.43,.23,d*.941],board)
+        g.box([x+.571*side,y+.532,0],[.151,.817,d*.941],oak)
+        g.box([x+.571*side,y+.974,0],[.213,.12,d*.952],tile)
+        if(detail===2)for(let k=-2;k<=2;k++)g.box([x+.622*side,y+.506,k*d*.22],[.119,1.07,.187],board)
+      }
+    }
+  }
+  if(winter&&detail===2){
+    // Sheltered lower galleries, a stone skirt and snow piled along the
+    // sills keep neighbouring timber lodges distinct under flat light.
+    g.box([0,-1.85,0],[w+.18,4.46,d+.18],0x665f59)
+    for(const side of [-1,1]){
+      const ledge=side*(d*.5+1.16)
+      const z=side*(d*.5+.19)
+      const shingle=type%2?0x463129:0x674935
+      g.box([0,h-.096,z],[w+.067,.193,.228],board)
+      for(let j=-2;j<=2;j++){
+        g.box([j*w*.226,h-.046,ledge],[.166,.291,.542],shingle)
+      }
+      if(type%2)for(let j=-1;j<=1;j++){
+        g.box([j*w*.398,h*.5-1.539,ledge],[.235,h+.91,.239],oak)
+      }
+      const offset=side*w*.169
+      g.box([offset,1.26,z],[1.365,2.87,.237],board)
+      g.box([offset,1.981,z+side*.193],[.874,.62,.116],pane[1])
+      for(const end of [-1,1]){
+        g.box([end*(w*.5+.032),2.09,side*(d*.5-.264)],[.247,7.78,.218],frames)
+      }
+    }
+  }
   const geo=g.build()
   const {color,position}=geo.attributes
   const mask=new Float32Array(position.count)
@@ -78,8 +126,9 @@ function building(type,detail){
   return geo
 }
 
-function timber(frost){
+function timber(frost,survey){
   const m=new T.MeshStandardMaterial({roughness:.85,vertexColors:true})
+  m.customProgramCacheKey=()=>survey?'verbier-winter-lodge':'pass-alpine-lodge'
   m.onBeforeCompile=shader=>{
     shader.uniforms.cover=frost
     const vars='varying vec4 timberPos;\n'
@@ -99,6 +148,59 @@ function timber(frost){
       vec3 slate=vec3(.097,.084,.081)*(.931+.186*sin(face*.5));
       diffuseColor.rgb=mix(base,mix(slate,diffuseColor.rgb,cover),timberPos.w);
       `)
+    if(survey){
+      // Low LOD keeps the same floor spacing and sheltered galleries at
+      // the distance where window frames become narrower than a pixel.
+      shader.uniforms.reliefLight={value:survey.art.reliefLight}
+      shader.uniforms.gables={value:survey.art.sastrugi}
+      shader.vertexShader='uniform sampler2D reliefLight;varying vec3 cabinShading;\n'+shader.vertexShader.replace(
+        '#include <project_vertex>',`
+        #include <project_vertex>
+        vec3 site=instanceMatrix[3].xyz;
+        vec3 sky=textureLod(reliefLight,(site.xz+vec2(4872.,7048.))/vec2(9728.,11776.),0.).rgb;
+        float seed=fract(dot(site.xz,vec2(.713,.193)));
+        cabinShading=vec3(sky.r,sky.g,seed);`)
+      shader.fragmentShader='varying vec3 cabinShading;uniform sampler2D gables;\n'+shader.fragmentShader
+        .replace('#include <alphamap_fragment>',`
+          #include <alphamap_fragment>
+          vec3 wall=timberPos.xyz;
+          float height=wall.y;
+          float range=length(vViewPosition);
+          float phase=cabinShading.z;
+          float u=abs(wall.z)>7.27?wall.x:wall.z;
+          vec2 pane=vec2((u+1.682)/3.37,(height+.522)/3.19);
+          vec2 dw=clamp(fwidth(pane),vec2(.003),vec2(.341));
+          vec2 shutter=1.-smoothstep(vec2(.193)-.31*dw,vec2(.29)+.52*dw,abs(fract(pane)-.5));
+          float glazing=shutter.x*shutter.y * smoothstep(180.,402.,range);
+          float balcony=1.-smoothstep(.274,.48,abs(fract(pane.y+.168)-.5));
+          float facing=mix(.822,1.042,phase);
+          float lower=.287+.713*smoothstep(-2.35,3.28,height);
+          float wallDark=lower*facing*(.924-.096*balcony-.685*glazing);
+          vec3 roofIce=mix(vec3(.663,.713,.774),vec3(1.12,1.11,1.06),phase);
+          diffuseColor.rgb*=mix(vec3(wallDark),roofIce,timberPos.w);
+          diffuseColor.rgb*=.703+.282*cabinShading.y;
+          vec3 grain=texture2D(gables,vec2(.139*u,.21*height)+phase).rgb-.5;
+          float washed=mix(.703,1.19,phase)*(.974+.216*grain.b+.081*grain.r);
+          float flakes=(1.-smoothstep(-.466,.642,height+grain.b*.67))*(1.-timberPos.w);
+          float cap=timberPos.w;
+          float panelling=step(base.b+.021,base.r)*(1.-cap);
+          diffuseColor.rgb*=mix(vec3(1.),vec3(washed,washed*.987,washed*.968),panelling);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.358,.409,.463),flakes*.64);
+          diffuseColor.rgb+=vec3(.012,.009,.006)*glazing*(1.-cap);
+          // Sparse warm panes, only on dark window glass. Avoid a noisy
+          // grid of pin lights on the opposite side of the village.
+          float glass=step(.007,base.b-base.r)*step(base.r,.047)*(1.-cap);
+          float lamp=smoothstep(.933,.961,fract(floor(pane.x)*.618+floor(pane.y)*.465+phase));
+          lamp*=1.-smoothstep(128.,302.,range);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.862,.468,.183),glass*lamp*.774);
+          diffuseColor.rgb*=1.+cap*grain.z*.181;
+        `)
+        .replace('#include <lights_fragment_end>',`
+          #include <lights_fragment_end>
+          reflectedLight.directDiffuse*=cabinShading.x;
+        `)
+      surveyAir(shader,survey.light,'(instanceMatrix*vec4(position,1.)).xyz')
+    }
   }
   return m
 }
@@ -106,10 +208,11 @@ function timber(frost){
 // Reuse the geometry at three distances. Tilt is reserved for the roof.
 // A building stays vertical even if its foundation cuts into a steep grade.
 export class Hamlets{
-  constructor(parent,frost,rows){
+  constructor(parent,frost,rows,survey=null){
     this.blocks=[]
     this.count=rows.length
-    const chunks=new Map(),pose=new T.Object3D(),material=timber(frost),geom=new Map()
+    const chunks=new Map(),pose=new T.Object3D(),material=timber(frost,survey),geom=new Map()
+    const pages=new Map()
     for(const row of rows){
       const {x,y,z,kind,angle,width,height,depth}=row
       const key=floor(x/290)*500+floor(z/290)*5+kind
@@ -120,7 +223,7 @@ export class Hamlets{
     }
     for(const items of chunks.values()){
       const kind=items[0][1]
-      if(!geom.has(kind))geom.set(kind,[0,1,2].map(d=>building(kind,d)))
+      if(!geom.has(kind))geom.set(kind,[0,1,2].map(d=>building(kind,d,!!survey)))
       const lods=geom.get(kind)
       const batch=new T.InstancedMesh(lods[0],material,items.length)
       items.forEach(([m,k,t],i)=>{
@@ -131,15 +234,53 @@ export class Hamlets{
       batch.computeBoundingSphere()
       batch.boundingSphere.radius+=5
       parent.add(batch)
-      this.blocks.push({batch,lods})
+      const block={batch,lods}
+      this.blocks.push(block)
+      if(survey){
+        const site=batch.boundingSphere.center
+        const id=kind+floor(site.x/960)*8+floor(site.z/960)*128
+        if(!pages.has(id))pages.set(id,{chunks:[],n:0,dirty:true})
+        const page=pages.get(id)
+        page.chunks.push(block);page.n+=items.length
+        block.page=page
+      }
+    }
+    // A high lookout can see the entire town. Consolidate far houses
+    // into larger batches, updating only when a smaller block changes LOD.
+    this.pages=Array.from(pages.values())
+    for(const page of this.pages){
+      const m=new T.InstancedMesh(page.chunks[0].lods[0],material,page.n)
+      m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(page.n*3),3)
+      m.boundingSphere=new T.Sphere()
+      for(const {batch} of page.chunks)m.boundingSphere.union(batch.boundingSphere)
+      m.visible=false;page.mesh=m;parent.add(m)
     }
   }
   update(cam){
-    for(const {batch,lods} of this.blocks){
+    for(const block of this.blocks){
+      const {batch,lods,page}=block
       const b=batch.boundingSphere,d=cam.position.distanceTo(b.center)-b.radius
       batch.visible=d<3450
       batch.castShadow=d<85
       batch.geometry=lods[d<72?2:d<301?1:0]
+      if(!page)continue
+      const far=d>=301&&d<3230
+      if(block.far!==far){block.far=far;page.dirty=true}
+      batch.visible=d<301
+    }
+    for(const page of this.pages){
+      if(!page.dirty)continue
+      page.dirty=false
+      const m=page.mesh
+      let n=0
+      for(const {far,batch} of page.chunks){
+        if(!far)continue
+        m.instanceMatrix.array.set(batch.instanceMatrix.array,n*16)
+        m.instanceColor.array.set(batch.instanceColor.array,n*3)
+        n+=batch.count
+      }
+      m.count=n;m.visible=n>0
+      m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true
     }
   }
 }

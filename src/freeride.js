@@ -3,7 +3,8 @@ import {environment} from './atmosphere.js'
 import {min,max,clamp,mix,smooth,sin,cos,floor,damp,abs} from './route.js'
 import {mountainAssets,prepareFreeride,fieldBlock,fieldMaterial,trailSample,ranges,WheelTracks} from './trailField.js'
 import {TrailFurniture} from './trailProps.js'
-import {TrailParticles} from './trailSpray.js'
+import {TrailParticles,sprayPrints} from './trailSpray.js'
+import {ParkSun} from './snowV1Shade.js'
 export {Freeride,freerideAcceleration,advanceFreeride} from './trailLine.js'
 export {prepareFreeride} from './trailField.js'
 
@@ -22,12 +23,15 @@ export class FreerideWorld {
   }
   install(extra){
     const art={...this.art,...extra}
+    art.parkSun=this.sunMap=new ParkSun(art,this.light)
+    art.sprayCentres=sprayPrints()
     this.tracks=new WheelTracks()
     this.mats={field:fieldMaterial(art,this.season,this.tracks),deck:fieldMaterial(art,this.season,this.tracks,true)}
     this.horizon=ranges(art,this.season,this.light)
     this.root.add(this.horizon)
     this.props=new TrailFurniture(art,this.season,this.light)
-    this.particles=new TrailParticles(this.root,this.season,this.light)
+    this.particles=new TrailParticles(this.root,this.season,this.light,{crust:art.plume,
+      park:art.parkSun,centres:art.sprayCentres})
     this.ready=true
   }
   stage(route,s){
@@ -41,24 +45,26 @@ export class FreerideWorld {
     const group=new T.Group()
     const land=fieldBlock(rows,start,this.mats)
     group.add(...land)
-    this.props.dress(group,rows,route,start)
+    this.props.dress(group,rows,route,start,land[0])
     return {group,first:rows[0],land}
   }
   build(id,route){
     const block=this.queue?.take('park',id)??this.make(id,route)
     this.root.add(block.group)
+    if(block.group.userData.lift)this.props.cars.add(block.group.userData.lift)
     this.parts.set(id,block)
     return block
   }
   drop(id,block){
     this.root.remove(block.group)
+    if(block.group.userData.lift)this.props.cars.delete(block.group.userData.lift)
     block.group.traverse(o=>{
       if(o.isInstancedMesh)o.dispose()
       if(o.geometry&&!o.geometry.userData.shared)o.geometry.dispose()
     })
     this.parts.delete(id)
   }
-  update(ride,cam,time,dt,menu){
+  update(ride,cam,time,dt,menu,showGuide=true,motion=true){
     if(!this.ready)return
     const {route,r,s}=ride
     const b=floor(s/BLOCK)
@@ -77,10 +83,15 @@ export class FreerideWorld {
         if(child.userData.caster)child.castShadow=abs(i-b)<2
       }
     }
-    this.horizon.position.set(r.x-origin.x-141*sin(s*.00086),r.y-origin.y+37*sin(s*.0026),r.z-origin.z+113*cos(s*.00079))
+    // Distant terrain follows the long descent and ignores short lips.
+    // Lateral motion and the sudden drop at a jump keep their parallax.
+    const a0=route.sample(s-103),a1=route.sample(s+103)
+    const b0=route.sample(s-51),b1=route.sample(s+51)
+    const rolling=k=>.21*(a0[k]+a1[k])+.29*(b0[k]+b1[k])-origin[k]
+    this.horizon.position.set(rolling('x')-141*sin(s*.00086),rolling('y')+37*sin(s*.0026),rolling('z')+113*cos(s*.00079))
     this.horizon.rotation.y=-.12+.18*sin(s*.00063)
     this.tracks.update(ride)
-    this.particles.update(ride,origin,cam,time,dt,menu)
+    this.particles.update(ride,origin,cam,time,dt,menu,showGuide,motion)
     this.props.update(time,s)
   }
   cyclist(mount,rider,r,origin,time,first=false){
@@ -175,10 +186,11 @@ export class FreerideWorld {
     friend.root.visible=engine.companion!==false&&guide.s>s+2.4&&guide.s<s+99
     this.cyclist(friend,guide,route.sample(guide.s),origin,time)
     this.camera(engine,ride,menu,origin,time)
-    this.update(ride,cam,time,dt,menu)
+    this.update(ride,cam,time,dt,menu,friend.root.visible,!engine.reduced)
     const sample={...shifted(r,origin),snow:this.season.value}
     environment(light,engine.sun,engine.sky,scene,cam,sample,time,0,this.season.value)
     light.drift.value.x+=origin.x;light.drift.value.y+=origin.z
+    this.sunMap?.bake(engine,route,origin,this.parts)
     engine.optics.render(speed,0,!engine.reduced,origin)
   }
 }

@@ -1,11 +1,15 @@
 import * as T from 'three'
 import {V,paint,Model,Foliage} from './models.js'
 import {toCreasedNormals} from 'three/addons/utils/BufferGeometryUtils.js'
-import {fir,needles,rocks} from './forest.js'
+import {fir,rocks} from './forest.js'
+import {bankContact,parkNeedles,juniper,pasture} from './snowV1Grove.js'
+import {cableMaterial,cableMesh} from './snowV1Skyline.js'
+import {parkLight} from './snowV1Shade.js'
+import {crownDepth} from './snowV1Light.js'
 import {crossSection,trailSample} from './trailField.js'
-import {sin,cos,PI,TAU,hash,noise,smooth,clamp,mix,abs,max,min,floor,rng,mod} from './route.js'
+import {sin,cos,PI,TAU,hash,noise,abs,max,min,floor,rng,mod} from './route.js'
 
-const steel=0x525b61, white=0xf1f4ef, orange=0xf2300d,teal=0x138cad
+const steel=0x525b61, white=0xf1f4ef, orange=0xd74424,teal=0x246a86
 const broad=0x684329,amber=0xc6894b,dark=0x151f2a
 
 function chalet(){
@@ -77,51 +81,69 @@ function pennant(left){
   m.cyl([0,2.274,0],.043,.044,.081,dark,8)
   const sign=left?-1:1
   m.cyl([sign*.67,.91,0],.021,.029,2.69,tint,7)
-  m.box([sign*.339,1.82,0],[.66,.723,.054],tint)
-  for(let i=0;i<2;i++)m.box([sign*(.248+i*.18),1.79,0],[.079,.351,.061],white,[0,0,-.276])
+  const fabric=new T.PlaneGeometry(.66,.723,9,7)
+  m.put(fabric,tint,[sign*.339,1.82,0])
+  for(const post of [0,sign*.67]){
+    m.cyl([post,1.451,0],.044,.043,.051,dark,7)
+    m.cyl([post,2.175,0],.042,.041,.045,dark,7)
+  }
   return m.build()
 }
 
-function grass(seed){
-  const m=new Foliage(),random=rng(seed)
-  const darker=paint(0x28341a),mid=paint(0x828b41)
-  const colors=[0xf9f4e1,0xf5a333,0xe7c056,0xac84e2]
-  for(let j=0;j<46;j++){
-    const angle=random()*TAU,k=.41*Math.sqrt(random())
-    const x=k*cos(angle),z=k*sin(angle)
-    const dx=.018*cos(angle+1.57),dz=.018*sin(angle+1.57)
-    const y=.25+random()*.69-k*.42
-    const tx=x+cos(angle)*.231,tz=z+sin(angle)*.231
-    const a=m.add(x-dx,-.145,z-dz,0,0,darker)
-    m.add(x+dx,-.145,z+dz,1,0,darker)
-    m.add(tx,y,tz,.5,1,mid.clone().multiplyScalar(.8+.52*random()))
-    m.ix.push(a,a+1,a+2)
-    if(seed>30&&j%5===0){
-      const bloom=paint(colors[seed%4])
-      const i=m.add(tx-.062,y,tz,0,0,bloom)
-      m.add(tx,y+.061,tz+.046,.5,0,bloom)
-      m.add(tx+.062,y,tz,1,.5,bloom)
-      m.add(tx,y-.038,tz-.053,.5,1,bloom)
-      m.ix.push(i,i+1,i+2,i,i+2,i+3)
-    }
-  }
-  return m.build(true)
-}
-
-function colourMaterial(season,scatter=false,blade=false){
+function colourMaterial(art,season,light,mode='paint'){
+  const scatter=mode==='metal',flag=mode==='cloth'
   const mat=new T.MeshStandardMaterial({vertexColors:!scatter,roughness:.81,side:T.DoubleSide})
-  mat.customProgramCacheKey=()=>blade?'freeride-grass':scatter?'freeride-parts':'freeride-gear'
+  mat.customProgramCacheKey=()=>'park-'+mode
   mat.onBeforeCompile=shader=>{
     shader.uniforms.snow=season
-    shader.vertexShader='uniform float snow;varying float faceUp;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-      #include <begin_vertex>
-      faceUp=normalize(mat3(instanceMatrix)*normal).y;
-      ${blade?'transformed.y=transformed.y*(1.-snow*.86)-snow*.34;':''}`)
-    if(!blade)shader.fragmentShader='uniform float snow;varying float faceUp;\n'+shader.fragmentShader
+    shader.uniforms.wear={value:art.sastrugi}
+    shader.uniforms.wood={value:art.bark}
+    shader.uniforms.breeze=light.now
+    shader.vertexShader='uniform float breeze;varying vec4 plank;\n'+shader.vertexShader
+      .replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        float faceUp=normalize(mat3(instanceMatrix)*normal).y;
+        plank=vec4(${scatter?'(instanceMatrix*vec4(position,1.)).xyz':'position'},faceUp);
+        ${flag?`
+          float edge=sin(3.141593*clamp((abs(position.x)-.009)/.66,0.,1.));
+          float flutter=sin(position.x*9.+position.y*5.3+3.6*breeze+instanceMatrix[3].x);
+          transformed.z+=edge*(.036*flutter-.068);
+          transformed.y-=.027*edge;
+        `:''}
+      `)
+    shader.fragmentShader='uniform float snow;uniform sampler2D wear,wood;varying vec4 plank;\n'+shader.fragmentShader
       .replace('#include <color_fragment>',`
         #include <color_fragment>
-        float cap=smoothstep(.59,.84,faceUp);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.884,.935,1.052),cap*snow);`)
+        vec2 wall=vec2(plank.x+.83*plank.z,plank.y-.067*plank.x);
+        vec3 scars=texture2D(wear,wall*.681).rgb-.5;
+        float frost=smoothstep(.517,.829,plank.w+.133*scars.g);
+        vec3 base=diffuseColor.rgb;
+        float glaze=.0;
+        ${flag?`
+          float x=abs(plank.x),y=plank.y;
+          float fabric=step(.041,x)*step(x,.628)*step(1.445,y);
+          float slash=abs(x-.313-.277*(y-1.798));
+          float design=(1.-smoothstep(.029,.055,abs(slash-.082)))*(1.-smoothstep(.162,.191,abs(y-1.82)));
+          float stitch=1.-smoothstep(.021,.04,abs(abs(y-1.819)-.314));
+          float fold=sin(x*21.+9.4*y)*.065+cos(x*13.+5.6*y)*.053;
+          base=mix(base,vec3(.781,.808,.847),fabric*max(design,.415*stitch));
+          base*=1.+fold*fabric+.091*scars.b;
+        `:`
+          float grain=texture2D(wood,wall*.46).r;
+          float timber=smoothstep(.037,.148,base.r)*smoothstep(.03,.158,base.g-base.b);
+          glaze=step(.023,base.b-base.r)*step(base.r,.052);
+          vec3 glass=mix(vec3(.014,.033,.048),vec3(.181,.274,.359),
+            .283+.207*sin(wall.y*2.831+scars.g*.073)+.183*scars.b);
+          base*=.94+.158*scars.z+.062*scars.g;
+          base*=mix(1.,.644+grain*1.416,timber);
+          base=mix(base,glass,glaze);
+        `}
+        diffuseColor.rgb=mix(base,vec3(.861,.912,1.)*(.96+.15*scars.b),frost*snow);
+      `)
+      .replace('#include <roughnessmap_fragment>',`
+        #include <roughnessmap_fragment>
+        roughnessFactor=mix(${scatter?'.47':'.815'},.219,glaze);
+      `)
   }
   return mat
 }
@@ -234,8 +256,11 @@ function batchesFor(group,prototypes,origin){
         inst.setMatrixAt(i,list[i][0]);inst.setColorAt(i,list[i][1])
       }
       inst.userData.caster=cast;inst.userData.limit=limit
+      if(key==='fir'||key==='spruce')inst.userData.solar='fir'
+      if(key==='lodge'||key==='outcrop'||key==='rocks')inst.userData.solar='rock'
       inst.userData.buried=key==='gravel'||key.startsWith('grass')
       inst.castShadow=cast;inst.receiveShadow=receive
+      if(cast&&key==='spruce')inst.customDepthMaterial=material.userData.crownDepth
       inst.computeBoundingSphere();group.add(inst)
     }
   }
@@ -248,11 +273,18 @@ function batchesFor(group,prototypes,origin){
 
 export class TrailFurniture{
   constructor(art,season,light){
-    const steelMat=colourMaterial(season,true),mat=colourMaterial(season)
-    const stone=cragMaterial(art,season),plant=needles(art.fir,season)
-    const turf=colourMaterial(season,false,true)
+    const steelMat=colourMaterial(art,season,light,'metal'),mat=colourMaterial(art,season,light)
+    const fabric=colourMaterial(art,season,light,'cloth')
+    const stone=cragMaterial(art,season),plant=parkNeedles(art.fir,season,light)
+    const turf=parkNeedles(art.fir,season,light,true)
+    for(const m of [steelMat,mat,fabric,stone,plant,turf]){
+      const compile=m.onBeforeCompile
+      m.onBeforeCompile=shader=>{compile(shader);parkLight(shader,art.parkSun)}
+    }
+    plant.userData.crownDepth=crownDepth(art.fir,light)
+    stone.customProgramCacheKey=()=>'park-rock'
     this.net=driftNet()
-    this.cable=new T.LineBasicMaterial({color:0x22252a,opacity:.589,transparent:true,depthWrite:false})
+    this.cable=cableMaterial()
     this.shapes={}
     this.cars=new Set()
     const register=(name,geometry,material=mat,limit=7,cast=true,receive=true)=>{
@@ -264,20 +296,22 @@ export class TrailFurniture{
     register('outcrop',fractured(17,4),stone,6)
     register('rocks',fractured(4,3),stone,4)
     register('gravel',rocks(1,0),stone,2,false,true)
-    for(let i=0;i<4;i++)register('grass'+i,grass(i?35+i:7),turf,1,false)
+    register('bush',juniper(),plant,2,false)
+    for(let i=0;i<4;i++)register('grass'+i,pasture(i),turf,1,false)
     register('cube',new T.BoxGeometry(),steelMat,8)
     register('pole',new T.CylinderGeometry(.51,.5,1,8),steelMat,7)
     register('wire',new T.CylinderGeometry(.5,.5,1,5),steelMat,9,false,false)
     register('gate',frame(),mat,8)
-    register('flagL',pennant(true),mat,5)
-    register('flagR',pennant(false),mat,5)
+    register('flagL',pennant(true),fabric,5)
+    register('flagR',pennant(false),fabric,5)
     register('lodge',chalet(),mat,8)
     this.car=gondola();this.car.userData.shared=true;this.carMat=mat
   }
 
-  dress(group,rows,route,start){
+  dress(group,rows,route,start,ground){
     const {at,spread,between,finish}=batchesFor(group,this.shapes,rows[0])
-    const random=rng((start*1463+596341)|0)
+    const random=rng((start*1463+596341)|0),flora=rng((start*15361+7418659)|0)
+    const contact=bankContact(rows,ground)
     const mono=c=>new T.Color(c,c,c)
     const mesh=new Foliage()
     const strut=(r,x,h,w,c=steel,deck=false)=>between('pole',at(r,x,-.397,deck),at(r,x,h,deck),w,c)
@@ -363,19 +397,22 @@ export class TrailFurniture{
           const off=(r.width+2.18+random()*8.6)*side
           const h=(5.25+random()*9.25)*(.55+.67*m.forest)
           const scale=h*(.79+random()*.39)
-          spread('spruce',at(r,off,-h*.083),scale,h,scale,mono(.78+random()*.419),random()*TAU,0,(random()-.5)*.106)
+          contact(r,off,.58+.249*h,.657)
+          spread('spruce',at(r,off,-h*.105),scale,h,scale,mono(.78+random()*.419),random()*TAU,0,(random()-.5)*.106)
         }
         for(let q=0;q<4;q++){
           if(random()>trees*.86+.046)continue
           const off=side*(14+random()**1.49*83)
           const h=(6.71+random()*12.34)*(.736+.573*m.forest)
           const w=h*(.764+.325*random())
-          spread('fir',at(r,off,-h*.149),w,h,w,mono(.56+.64*random()),random()*TAU,0,(random()-.5)*.087)
+          contact(r,off,.58+.221*h,.512)
+          spread('fir',at(r,off,-h*.156),w,h,w,mono(.56+.64*random()),random()*TAU,0,(random()-.5)*.087)
         }
         if(random()<(.12+.59*distant+.194*m.rock)*(1-park*.82)){
           const x=1.19+random()**1.3*21
           const off=side*(r.width+x)
           const size=min(x*.56,.244+random()**2.5*(.86+3.8*distant))
+          contact(r,off,.324+1.895*size,.563)
           spread('rocks',at(r,off,-.517*size),size*1.171,size*(.61+random()*.634),size,mono(.36+.51*random()),random()*TAU,0,(random()-.5)*.51)
         }
         if(exposure<-.4&&random()<.51||m.rock>.73&&random()<.205){
@@ -383,18 +420,42 @@ export class TrailFurniture{
           const off=side*(r.width+x),size=min(x*.532,1.63+random()**1.58*6.52)
           const grain=.14*sin(s*.114)+.24*sin(s*.027)
           const tilt=side*(.066+random()*.17)
+          contact(r,off,.285+1.66*size,.619)
           spread('outcrop',at(r,off,-size*.343),size*.86,size*(1.08+random()*.752),size*1.141,mono(.43+.481*random()),grain+random()*.65,tilt,side*.205)
         }
         if(m.kind==='glade'&&m.t===86&&side===-1||m.kind==='park'&&m.t===108&&side===1){
+          contact(r,16.48*side,7.16,.723)
           spread('lodge',at(r,16.48*side,-.16),1,1,1,0xffffff,r.yaw+side*.523)
+        }
+        // Younger plants sit in uneven colonies on the inside of a
+        // shelf. Keep ski approaches, landings and the rail line clear.
+        const under=(.147+m.forest*.561+max(0,-exposure)*.392)*clump*(1.-.94*park)
+        if(flora()<under&&abs(m.jump)>10){
+          const margin=1.02+flora()**1.7*6.9
+          const h=.647+flora()*1.69
+          const count=1+floor(flora()*3)
+          for(let j=0;j<count;j++){
+            const x=side*(r.width+margin+j*.557)
+            const span=h*(.683+flora()*.431)
+            const off=at(r,x,-.159*h)
+            contact(r,x,.311+.797*h,.498)
+            spread('bush',off,span,h*(.611+flora()*.674),span,mono(.62+flora()*.48),flora()*TAU)
+          }
         }
         for(let j=0;j<5;j++){
           const x=side*(r.width+.18+random()**2.51*6.02)
-          const scale=(.23+random()*.482)*(.63+.58*clump)
+          const onDeck=m.jump>=-12&&m.jump<=1
+          const scale=(.216+random()*.424)*(.821+.485*clump)
           const style=j===4&&hash(floor(s*.14)+25*side)>.47?1+floor(3*random()):0
-          const where=at(r,x,-.056)
-          where.z-=(random()-.5)*.62
-          spread('grass'+style,where,scale*1.5,scale,scale*1.24,mono(.83+random()*.51),random()*TAU)
+          const base=onDeck?side*max(abs(x),2.067+scale):x
+          const where=at(r,base,-.057)
+          where.z-=(random()-.5)*.16
+          const hue=mono(.86+random()*.48),dir=r.yaw+(random()-.5)*.324
+          const diff=(crossSection(r,base+.31)[1]-crossSection(r,base-.31)[1])/.62
+          if(abs(diff)>1.03)continue
+          const lean=Math.atan(diff)
+          contact(r,base,.21+.74*scale,.16)
+          spread('grass'+style,where,scale*1.531,scale,scale*1.326,hue,dir,r.pitch*.71,lean*.82)
         }
         for(let j=0;j<3;j++){
           const x=side*(r.width-.31+random()**1.31*1.15),h=.026+random()**2*.137
@@ -419,31 +480,44 @@ export class TrailFurniture{
     for(const k of [-1,1]){
       for(let i=-span;i<span;i+=8){
         const a=path(i,k),b=path(i+8,k)
-        between('wire',a,b,.076,0x1d232e)
         cable.push(a,b)
       }
       const post=12.27*k
       const tower=path(post,0)
-      between('pole',at(r,post,-4.4),tower,.428,steel)
+      const ground=at(r,post)
+      const foot=V(tower.x,ground.y,tower.z)
+      between('pole',foot.clone().add(V(0,-6.17,0)),tower,.491,steel)
+      spread('cube',foot.clone().add(V(0,-1.017,0)),1.248,4.65,1.239,0x646567,r.yaw)
+      spread('pole',tower.clone().add(V(0,-.346,0)),.732,.421,.732,0x394148,r.yaw)
       between('cube',path(post,-1.48),path(post,1.48),.241,steel,.309)
       const brace=tower.clone().add(V(0,-2.14,0))
       for(const sign of [-1,1]){
         between('pole',brace,path(post,1.26*sign),.113,steel)
       }
-      spread('cube',at(r,post,.72),.864,2.19,.81,orange,r.yaw)
+      for(const step of [-1,1]){
+        const a=path(post,step)
+        for(const end of [-1,1]){
+          const p=a.clone().addScaledVector(right,end*.428)
+          p.y-=.139
+          between('pole',p.clone().addScaledVector(forward,-.124),p.clone().addScaledVector(forward,.124),.326,dark)
+        }
+        between('cube',a.clone().addScaledVector(right,-.874),a.clone().addScaledVector(right,.874),.127,steel,.216)
+      }
+      spread('cube',foot.clone().add(V(0,1.212,0)),.898,2.594,.856,0xbb4625,r.yaw)
     }
-    const wire=new T.LineSegments(new T.BufferGeometry().setFromPoints(cable),this.cable)
+    const wire=cableMesh(cable,this.cable)
     wire.userData.limit=8;group.add(wire)
     const cars=new T.InstancedMesh(this.car,this.carMat,12)
     cars.frustumCulled=false
     cars.userData.limit=8;cars.userData.caster=true;group.add(cars)
-    this.cars.add({cars,path,group,yaw,span})
+    // Staging can happen several seconds before root.add(group).
+    // Activation owns the lift animation only for attached blocks.
+    group.userData.lift={cars,path,yaw,span}
   }
   update(time){
     const tmp=new T.Object3D()
     for(const obj of this.cars){
-      const {cars,path,group,yaw,span}=obj
-      if(!group.parent){this.cars.delete(obj);continue}
+      const {cars,path,yaw,span}=obj
       if(!cars.visible)continue
       for(let i=0;i<12;i++){
         const k=i%2===0?-1:1
