@@ -28,6 +28,7 @@ const d={
 export const icon=name=>`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="${name==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="${name==='pause'?3.6:1.95}" stroke-linejoin="round" stroke-linecap="round"><path d="${d[name]}"/></svg>`
 const logo=`<svg viewBox="0 0 64 44" width="52" height="38" fill="currentColor" aria-hidden="true"><path d="M0 33 25 5h10L10 33zm14 0L39 5h10L24 33zm14 0L53 5h10L46 24c-3.7 4.1-1.1 7.7 3 7.7H61L53 40H38c-5.4 0-9-2.1-10-7z"/></svg>`
 export const ko={
+  preview:'2분 미리보기',prevCut:'이전 풍경',previewResume:'미리보기 계속',fromHere:'출발점으로 선택',customStart:'선택한 출발점',clearStart:'기본 출발점으로 돌아가기',
   go:'라이딩 시작',test:'장비 없이 체험',pair:'트레이너 연결',source:'연결 기기',name:'끝없는 자전거 여행',
   intro:'해안에서 파도 속으로, 구름 너머까지.',
   play:'계속 달리기',end:'라이딩 종료',home:'처음으로',connect:'기기 연결',again:'다시 연결',scan:'다른 기기 찾기',
@@ -81,6 +82,7 @@ export const ko={
   reload:'다시 불러오기',ride:'라이딩',rest:'일시정지',controller:'트레이너',noChange:'기록의 정확성을 위해 한 세션에서는 입력 종류를 유지합니다.',rideAgain:'새 라이딩',soundOn:'소리 켜기',soundOff:'소리 끄기'
 }
 export const en={
+  preview:'2 min preview',prevCut:'Previous scene',previewResume:'Continue preview',fromHere:'Set start point',customStart:'Chosen start',clearStart:'Restore default start',
   go:'Start ride',test:'Try without a trainer',pair:'Connect trainer',source:'Input',name:'An endless cycling adventure',
   intro:'Ride the coast, carve the surf and soar through the clouds.',
   play:'Resume',end:'Finish ride',home:'Home',connect:'Connect',again:'Reconnect',scan:'Choose another device',
@@ -141,13 +143,14 @@ export function routeGallery(t,mode){
   </button>`
   return `<div class="route-grid">${order.map(tile).join('')}</div><div class="map-note">Derived from © swisstopo</div>`
 }
-export const menuHTML=(t,mode,connected,top)=>`
+export const menuHTML=(t,mode,connected,top,place='')=>`
   <section id="home">
-    <nav>${top}</nav>
+    <nav>${btn('preview',t.preview,'play','preview-open round',t.preview)}${top}</nav>
     <div class="lead">
       <div class="kicker">${logo}<span>INFINITE CYCLING</span></div>
       <h1>PELAGIC</h1>
-      <p>${mode===10?t.tour:mode===9?t.powder:mode===5?t.pass:mode===6?t.ski:mode>=7?t.xt:t.intro}</p>
+      ${place?'<button class="place" data-action="clearStart" title="'+t.clearStart+'">'+t.customStart+' · '+place+icon('close')+'</button>':
+        '<p>'+(mode===10?t.tour:mode===9?t.powder:mode===5?t.pass:mode===6?t.ski:mode>=7?t.xt:t.intro)+'</p>'}
       <div class="actions">
         ${btn('go',connected?t.go:t.test,'play','primary',connected?t.go:t.test)}
         ${btn('device',connected?t.source:t.pair,'connect','ghost',(connected?'KICKR / BLE':t.pair))}

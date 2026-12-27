@@ -27,39 +27,7 @@ function command(...params){
   return execFileSync(cli,['--space',space,...params],{maxBuffer:16<<20,timeout:30000,encoding:'utf8'}).trim()
 }
 const ev=expr=>command('eval',expr)
-const shot=(route,s,pov,seconds,speed=16,watts=187,t=1.1,companion=true,hold=false)=>({route,s,pov,seconds,speed,watts,t,companion,hold})
-const powder=shot('powder',7178,1,8.5,14)
-const surf=shot('surf',765,2,6,15,164,1.75,false)
-const orbit=shot('surf',765,2,32,15,187,.2,false)
-const tide=shot('surf',765,2,9,0,0,1.,false,true)
-const coast=shot('voyage',99,0,5.5,17,186)
-const pass=[
-  shot('bernard',490,1,5,17,201,2.81),
-  shot('bernard',673,1,9.5,19,66,1.42),
-  shot('bernard',3925,1,6,14,0,2.71),
-  shot('bernard',6528,1,7,20,112,3.1),
-  shot('bernard',7880,0,3.5,19,0,3.42)
-]
-const water=[
-  shot('voyage',10752,0,6,16,198,2.41,false),
-  shot('surf',698,0,6,15,178,1.29,false),
-  {...shot('surf',910,2,5.5,16,174,.91,false),light:2}
-]
-const flight=[
-  shot('voyage',16709,0,7.,18,234,2,false),
-  shot('voyage',17321,0,6.,20,167,2.34),
-  {...shot('voyage',19600,2,4.5,19,167,2.,false),light:3},
-  shot('voyage',24563,0,6,21,214,2.4)
-]
-const tour=[
-  powder, ...pass,
-  shot('winter',4660,0,3.,16,129),
-  shot('freeride',448,0,4.5,17,183),
-  shot('snowpark',1662,1,5.,19,182),
-  coast,
-  {...shot('voyage',707,1,4.5,14,165),light:1},
-  ...water,surf,...flight
-]
+import {pass,water,flight,powder,coast,tide,surf,orbit,tour} from '../src/takes.js'
 const shots=({tour,pass,water,flight,powder:[powder],coast:[coast],'still-water':[tide],surf:[surf],orbit:[orbit],compare:[tide,surf],
   sweep:tour.map(s=>({...s,seconds:1.5})),smoke:[{...tide,seconds:.5},{...powder,seconds:.5}]})[args.shot]
 if(!Array.isArray(shots))throw Error('Unknown shot')
@@ -89,12 +57,9 @@ try{
     const status=ev(`(()=>{
       if(!window.lab||location.origin!==${JSON.stringify(base.slice(0,-1))})return window.pelagicError||'Not a Pelagic development scene';
       const {ride,g}=lab,clip=${JSON.stringify(clip)};
-      lab.fixed=true;g.reduced=false;g.level=3;g.pov=clip.pov;g.clock=clip.t;
+      lab.fixed=true;g.reduced=false;g.level=3;
       g.cam.aspect=16/9;g.optics.resize(${width}/devicePixelRatio,${height}/devicePixelRatio,3);
-      g.companion=ride.companion=clip.companion;ride.collect=g.effects.collect=false;ride.assist=true;
-      ride.reference=165;ride.speed=clip.speed;ride.seek(clip.s);ride.skyMode=clip.light||0;
-      ride.watts=clip.watts;ride.rpm=clip.watts?80:0;ride.launched=clip.speed>0;
-      ride.guide.speed=clip.speed;ride.crank=1.1;
+      lab.setupTake(ride,g,clip);
       g.render(ride,0);
       if(clip.hold){
         const camera=g.cam.clone(),ocean=g.world.ocean,prepare=ocean.prepare.bind(ocean);
