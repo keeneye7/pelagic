@@ -380,14 +380,17 @@ export class Cyclist {
     const tuck=smooth(0,3,boost)+.28*a+(r.alpine?.31+.62*smooth(6,19,state.speed):0)
     const carve=powder?clamp(1.92*lean+1.27*r.bank-.26*sin((r.s??state.s??0)*.084),-.89,.89)*smooth(1,9,state.speed):0
     const corner=r.alpine?-Math.tanh(lean*2.6):0
-    const spring=powder?.061-.058*abs(carve)-.081*(state.landing||0)+.043*smooth(0,.48,flying):0
+    const dt=state.splash?state.time-state.splash.time:1.5
+    const absorb=w*smooth(.0,.067,dt)*(1-smooth(.076,.418,dt))
+    const pump=w*clamp((r.bank+.15)*.8+.17*(state.steer||0),0,1)
+    const spring=powder?.061-.058*abs(carve)-.081*(state.landing||0)+.043*smooth(0,.48,flying):-.125*absorb-.065*pump+.058*w*smooth(.0,.67,flying)
     const hip=V(.016*sin(crank)+.081*carve+.046*corner,1.024+.009*cos(2*crank)+.047*tuck+spring-.035*abs(corner),
       .205-.05*tuck+.051*abs(carve))
     this.torso.position.copy(hip)
-    const tilt=-.86-.163*tuck-(r.alpine?.187*smooth(4,14,state.speed):0)+.018*cos(crank*2)+(powder?.168-.096*abs(carve):0)
+    const tilt=-.86-.163*tuck-.074*pump+.121*absorb-(r.alpine?.187*smooth(4,14,state.speed):0)+.018*cos(crank*2)+(powder?.168-.096*abs(carve):0)
     this.torso.rotation.set(tilt,.038*sin(crank)+.214*carve-.081*corner,.032*sin(crank)-lean*.13-.21*carve+.071*corner,'XZY')
     this.head.position.copy(hip).add(V(0,powder?.692:.675,-.085).applyQuaternion(this.torso.quaternion))
-    this.head.rotation.set(-.125-.083*tuck,lean*.43+.22*carve-.11*corner,.064*sin(crank)-lean*.22-.235*carve)
+    this.head.rotation.set(-.125-.083*tuck+.092*pump,lean*.43-.166*pump+.22*carve-.11*corner,.064*sin(crank)-lean*.22-.235*carve)
     this.eyes(first)
     this.grounded=!powder&&w<.028&&a<.024&&flying<.038
     for(const {side,thigh,calf,upper,forearm,link,foot,hand} of this.limbs){

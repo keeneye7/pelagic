@@ -87,17 +87,64 @@ test('The breaker grid stays anchored as the origin changes and the near and far
   const sample=s=>{
     ride.seek(s)
     const base=Math.floor(s/72)*72
+    field.update({userData:{surfDolly:1}},s,ride.route,base,1.1,ride)
+    const offset=field.rails.material.defines.BREAK_START
+    const at=i=>base-field.profile[12*(offset+i)+1]
+    assert.ok(s-at(-offset)>160)
+    assert.ok(Math.abs(at(-39)-at(-40)-.68)<1e-5)
+    assert.ok(Math.abs(at(-105)-at(-106)-1.36)<3e-5)
+    assert.equal(field.face.geometry.drawRange.start,0)
+    const near=field.profile.slice(12*offset)
     field.update({userData:{}},s,ride.route,base,1.1,ride)
-    const at=i=>base-field.profile[12*i+1]
+    assert.ok(field.face.geometry.drawRange.start>0)
+    assert.deepEqual(field.profile.slice(12*offset),near)
     assert.ok(Math.abs(at(10)-at(9)-.17)<1e-5)
     assert.ok(Math.abs(at(470)-at(469)-.34)<1e-5)
     assert.ok(Math.abs(at(689)-at(688)-.68)<5e-5)
     const row=Math.round((s-at(0))/.17)
-    assert.ok(Math.abs(field.profile[row*12+3]-swellAt(at(row),1.1).radius)<.0001)
+    assert.ok(Math.abs(field.profile[(row+offset)*12+3]-swellAt(at(row),1.1).radius)<.0001)
     assert.ok(Math.abs(at(row)-s)<=.086)
     return at(0)
   }
   const a=sample(791.9999),b=sample(792.0001),c=sample(792.68)
   assert.ok(Math.abs(a-b)<.0001)
   assert.ok(Math.abs(c-b-.68)<.0001)
+})
+
+test('Touchdown detaches a burst from the moving board at the same station at 24, 60 and 120 fps',()=>{
+  const landing=[]
+  for(const fps of [24,60,120]){
+    const bike=new Ride({mode:'surf',start:1058})
+    bike.speed=15;bike.collect=false;bike.jump()
+    for(let i=0;i<fps;i++)bike.step(1/fps,{watts:187})
+    const hit={...bike.splash}
+    assert.equal(bike.events.filter(e=>e[0]==='land').length,1)
+    assert.ok(hit.load>.8&&hit.s<bike.s)
+    bike.step(.65,{watts:187})
+    assert.deepEqual(bike.splash,hit)
+    assert.ok(bike.s-hit.s>10)
+    landing.push(hit)
+    if(fps===24)bike.seek(4612)
+    else bike.step(.78,{watts:187})
+    assert.equal(bike.splash,null)
+  }
+  assert.deepEqual(landing[1],landing[0])
+  assert.deepEqual(landing[2],landing[0])
+})
+
+test('A cinematic camera passes the board only on the open side and yields to entry and flight',async()=>{
+  const {surfCamera}=await import('../src/surfCamera.js')
+  const sample=(t,aspect=1.778)=>surfCamera(t,aspect,1,0,true)
+  let lo=4,hi=0
+  for(let i=0;i<7200;i++){
+    const t=i/60,a=sample(t),b=sample(t+1/60)
+    lo=Math.min(lo,a.arc);hi=Math.max(hi,a.arc)
+    assert.ok(a.distance*Math.sin(a.arc)>1.55)
+    assert.ok(Math.abs(a.arc-b.arc)<.007)
+    assert.ok(sample(t,.47).distance>a.distance)
+  }
+  assert.ok(hi>2.47&&lo<.71)
+  assert.equal(surfCamera(0,1.777,0,0,true),null)
+  assert.equal(surfCamera(1,1.777,1,1,true),null)
+  assert.equal(surfCamera(8,1.777,1,0,false),null)
 })

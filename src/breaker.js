@@ -151,6 +151,8 @@ varying float away;
 uniform sampler2D waterMap;
 uniform vec3 horizon;
 uniform float velocity;
+uniform vec4 entry;
+uniform vec4 splash;
 uniform vec3 board;
 uniform vec3 pacer;
 uniform float showGuide;
@@ -298,6 +300,18 @@ void main(){
   float shadow=dot(hull,vec2(1.,showGuide));
   face+=vec3(.018,.176,.173)*(outflow*.319+wake)*(.41+.57*white);
   foam+=wake*(.38+.603*white+.236*beads)+wash*(.09+.64*white+.27*beads)*smoothstep(.185,.545,fluid);
+  // The point of entry drifts down the face after the bike has passed.
+  if(splash.w>0.&&abs(waterAt.z-entry.z)<8.){
+    float age=entry.w;
+    vec2 delta=vec2(across-splash.y,waterAt.z-entry.z);
+    delta+=vec2(.22*age,.144*age*splash.x);
+    float foamFront=length(delta*vec2(1.,.443))+.273*(.48-fluid)+.13*(.44-fine);
+    float pulse=1.-smoothstep(.026,.37+.273*age,abs(foamFront-.25-2.69*age));
+    float boil=1.-smoothstep(.23,.92,foamFront/(1.+age*3.21));
+    float laceImpact=smoothstep(.18,.816,.66*beads+.31*mid.b+.46*fluid-.16);
+    foam+=(pulse*(.132+.361*laceImpact)+boil*(.149+.627*froth*laceImpact))*
+      splash.w*(1.-smoothstep(.29,1.21,age))*(1.-smoothstep(.62,2.37,abs(waterAt.y-entry.y)));
+  }
   float spark=max(0.,dot(reflected,sun));
   float roughness=.277+.53*fine+.226*streamers;
   face+=lightTint*(.78*pow(spark,126.)+7.31*pow(spark,2130.))*roughness
@@ -326,6 +340,7 @@ void main(){
   color*=1.-min(.867,1.04*shadow)*(1.-.56*swash);
   color=mix(color,horizon,1.-exp(-dist*.00165*(1.+.76*smoothstep(23.,142.,dist))));
   float joinSea=max(1.-smoothstep(.34,.835,state.w),smoothstep(52.,116.,abs(across)));
+  joinSea=max(joinSea,smoothstep(43.,112.,back));
   if(joinSea>0.){
     vec3 distant=surfWater(vec2(waterAt.x,s),V,dist,vec3(0.,1.,0.),-.23);
     float aboveRoll=smoothstep(.184,.71,height)*interior*smoothstep(.41,.72,state.w);
@@ -413,10 +428,13 @@ void main(){
 // The nearest 65 m get twice the longitudinal samples. Further rows
 // step down at powers of two on the same world grid. Retain the far
 // horizon while avoiding a high-resolution sheet beyond the visible lip.
-const ROWS=896
+// An aft-looking lens needs a full run-out beyond the existing 32 m wake.
+// Add coarser rows behind the near field without moving any of the samples
+// that the board and its particles use.
+const TAIL=128,ROWS=896+TAIL
 const NEAR=384,MID=576
 const shift=47
-const rowDistance=i=>i<NEAR?i*.17:i<MID?65.28+(i-NEAR)*.34:130.56+(i-MID)*.68
+const rowDistance=i=>i< -64?-43.52+(i+64)*1.36:i<0?i*.68:i<NEAR?i*.17:i<MID?65.28+(i-NEAR)*.34:130.56+(i-MID)*.68
 export class Breaker{
   constructor(scene,uniforms,skyGLSL){
     const data=this.profile=new Float32Array(ROWS*12)
@@ -425,6 +443,7 @@ export class Breaker{
     this.contacts=new GroundContact()
     this.U={...uniforms,...this.contacts.uniforms,trainTex:{value:waveTex},pixels:{value:1024},velocity:{value:0},currentLane:{value:new T.Vector2()},
       board:{value:new T.Vector3()},pacer:{value:new T.Vector3()},showGuide:{value:0},
+      entry:{value:new T.Vector4()},splash:{value:new T.Vector4(0,0,0,0)},
       firstZ:{value:0},boardSpeed:{value:new T.Vector2()},lean:{value:new T.Vector2()}}
     const coords=[]
     for(let i=33;i>0;i--)coords.push(-.19*i-248*(i/33)**3)
@@ -455,7 +474,7 @@ export class Breaker{
     const locations=new Float32Array(3*number),seeds=new Float32Array(4*number)
     for(let i=0;i<number;i++){
       const row=floor(i/76)+2
-      locations[i*3+1]=row<NEAR/2?2*row:row+NEAR/2
+      locations[i*3+1]=TAIL+(row<NEAR/2?2*row:row+NEAR/2)
       for(let k=0;k<4;k++)seeds[4*i+k]=mod(sin((i%76)*3.248513+k*37.47)*7283.821,1)
     }
     sprayGeo.setAttribute('position',new T.BufferAttribute(locations,3))
@@ -463,7 +482,7 @@ export class Breaker{
     this.spray=new T.Points(sprayGeo,new T.ShaderMaterial({uniforms:this.U,vertexShader:sprayV,
       fragmentShader:sprayF,transparent:true,depthWrite:false}))
     this.spray.frustumCulled=false;this.spray.renderOrder=4
-    this.rails=railSpray(guide,this.U)
+    this.rails=railSpray(guide,this.U,TAIL)
     scene.add(this.face,this.spray,this.rails)
     this.face.visible=this.spray.visible=this.rails.visible=false
   }
@@ -475,12 +494,26 @@ export class Breaker{
     if(!active)return
     const first=(floor(s/.68)-shift)*.68
     const a=this.profile
-    for(let j=0;j<ROWS;j++){
-      const d=first+rowDistance(j),r=route.sample(d,false),w=swellAt(d,time,r.surf)
+    const aft=cam.userData.surfDolly>0
+    for(let j=aft?0:TAIL;j<ROWS;j++){
+      const d=first+rowDistance(j-TAIL),r=route.sample(d,false)
+      const fade=smooth(56,149,s-d),envelope=r.surf*(1-fade)
+      const w=swellAt(d,time,envelope)
+      // An already spent lip subsides into a broken shoulder. Without this
+      // the aft lens can see empty, near-circular arches receding over the
+      // ocean. Leave the near contact and the pace rider's line untouched.
+      const spent=max(smooth(8.,23.,s-d),smooth(29.,68.,d-s))
+      if(spent>0){
+        const peak=1.247+.143*sin(.497*d+time*1.56)+.127*sin(.337*d-time*1.21)
+        w.span=mix(w.span,peak,spent)
+        w.radius*=1.-(.382+.21*w.crash)*spent
+        w.curl*=1.-.91*spent
+        w.crash=mix(w.crash,.29+.228*sin(.44*d+1.83*time),spent)
+      }
       const i=j*12
       a[i]=r.x;a[i+1]=base-d;a[i+2]=w.front;a[i+3]=w.radius
-      a[i+4]=w.width;a[i+5]=w.shift;a[i+6]=w.span;a[i+7]=w.tide
-      a[i+8]=r.surf;a[i+9]=w.crash;a[i+10]=w.curl;a[i+11]=w.phase
+      a[i+4]=w.width;a[i+5]=w.shift;a[i+6]=w.span;a[i+7]=w.tide-fade*1.61
+      a[i+8]=envelope;a[i+9]=w.crash;a[i+10]=w.curl;a[i+11]=w.phase
     }
     this.U.trainTex.value.needsUpdate=true
     this.U.pixels.value=clamp((cam.userData.pixels||1180)*.93,430,2260)
@@ -489,12 +522,21 @@ export class Breaker{
     const rider=onWater(at,time,ride.lane,ride),g=ride.guide,lead=onWater(route.sample(g.s),time,g.lane,g)
     this.U.board.value.set(at.x+ride.lane,rider.y+rider.bank*ride.lane+(ride.flying||0),base-s)
     this.U.pacer.value.set(lead.x+g.lane,lead.y+lead.bank*g.lane,base-g.s)
+    const hit=ride.splash
+    if(hit){
+      const age=ride.time-hit.time
+      const at=onWater(route.sample(hit.s),time-age,hit.lane)
+      this.U.entry.value.set(at.x+hit.lane,at.y+hit.lane*at.bank,base-hit.s,age)
+      this.U.splash.value.set(hit.speed,hit.lane,at.bank,hit.load)
+    }else this.U.splash.value.w=0
+    this.rails.geometry.setDrawRange(0,hit?this.rails.geometry.attributes.position.count:4800)
     this.U.firstZ.value=base-first
     this.U.currentLane.value.set(ride.lane,g.lane)
     this.U.boardSpeed.value.set(ride.speed,g.speed)
     this.U.lean.value.set(ride.lean-.086*ride.steer,g.lean)
     this.U.showGuide.value=ride.companion===false?0:lead.surf
-    this.face.geometry.setDrawRange(0,Math.min(this.face.geometry.index.count,rowsToDraw(cam)*6*176))
+    const step=6*176,offset=aft?0:TAIL*step
+    this.face.geometry.setDrawRange(offset,Math.min(this.face.geometry.index.count,rowsToDraw(cam)*step)-offset)
   }
 }
-function rowsToDraw(cam){return cam.userData.low?736:ROWS-3}
+function rowsToDraw(cam){return cam.userData.low?736+TAIL:ROWS-3}

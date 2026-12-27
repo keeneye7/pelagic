@@ -8,8 +8,8 @@ import {Hamlets} from './cabins.js'
 // aerial survey canopy without a hard line as visibility changes.
 function boughs(art,light){
   return new T.ShaderMaterial({
-    uniforms:{map:{value:art.fir},storm:light.storm,now:light.now,sun:light.sun},
-    side:T.DoubleSide,vertexColors:true,
+    uniforms:{map:{value:art.fir},storm:light.storm,now:light.now,sun:light.sun,msaa:{value:1}},
+    side:T.DoubleSide,vertexColors:true,alphaToCoverage:true,
     vertexShader:`
       varying vec2 tex;
       varying vec4 shade;
@@ -43,24 +43,32 @@ function boughs(art,light){
       varying float farTree;
       varying float range;
       uniform sampler2D map;
-      uniform float storm;
+      uniform float storm,msaa;
       void main(){
         vec4 m=texture2D(map,tex);
-        if(m.a<.295+farTree*.682)discard;
-        float b=m.r;
-        float ice=m.g*1.21+shade.w*.072;
-        float snow=smoothstep(.37,.843,ice)*(.28+.62*shade.x);
-        vec3 leaves=mix(vec3(.017,.026,.03),vec3(.077,.049,.036),m.b);
-        vec3 pine=leaves*(.22+b*b*1.17);
-        vec3 drift=vec3(.43,.504,.63)*(.32+b*.735);
+        // Dissolve the close branch cards before their instance group
+        // changes LOD. MSAA resolves fractional coverage on thin needles.
+        float threshold=.295+farTree*.681+shade.z*.83*smoothstep(29.,54.,range);
+        float margin=clamp(fwidth(m.a)*.68,.023,.225)*msaa;
+        float coverage=smoothstep(threshold-margin-.001,threshold+margin+.001,m.a);
+        if(coverage<.084)discard;
+        // The texture stores premultiplied snow density. Restore part of
+        // the lost light on thin branch tips and allow canopy variation.
+        float detail=mix(1.,inversesqrt(max(.36,m.a)),.39);
+        float b=m.r*detail;
+        float ice=m.g*detail*1.18+shade.w*.124+.024*storm;
+        float snow=smoothstep(.397,.878,ice)*(.254+.633*shade.x+.029*storm);
+        vec3 leaves=mix(vec3(.016,.032,.035),vec3(.077,.049,.036),m.b);
+        vec3 pine=leaves*(.314+b*b*1.17);
+        vec3 drift=vec3(.424,.507,.634)*(.326+b*.71);
         vec3 coat=mix(pine,drift,snow);
         vec3 overcast=coat*(.297+.49*shade.x+.163*shade.y+.076*shade.z);
         vec3 clear=coat*vec3(.78,.902,1.16)*(.61+.31*shade.x)+
           mix(pine,vec3(1.21,1.095,.997)*(.49+b*.63),snow)*shade.y;
         vec3 c=mix(clear,overcast,storm);
         vec3 fog=mix(vec3(.682,.84,1.08),vec3(.216,.24,.302),storm);
-        float f=1.-exp(-range*range*mix(.00000007,.00000027,storm));
-        gl_FragColor=vec4(mix(c,fog,f),1.);
+        float f=1.-exp(-range*range*mix(.00000007,.00000027,storm)-storm*range*.000088);
+        gl_FragColor=vec4(mix(c,fog,f),coverage);
       }`
   })
 }
@@ -179,9 +187,10 @@ export class Valley {
       m.visible=false
       root.add(m);this.groups.push(m)
     }
-    this.planes=planes;this.full=full
+    this.planes=planes;this.full=full;this.msaa=blades.uniforms.msaa
   }
-  update(camera){
+  update(camera,samples){
+    this.msaa.value=+(samples>0)
     this.town.update(camera)
     for(const m of this.groups){
       const b=m.boundingSphere

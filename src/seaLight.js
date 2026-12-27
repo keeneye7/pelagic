@@ -6,7 +6,8 @@ import {bedSize} from './seabed.js'
 // floating-origin cycle so a long ride never resets the offshore waves.
 export const seaLight=cloudShadow+`
 uniform float zTravel,coastal;
-uniform sampler2D bed;
+uniform sampler2D bed,reefField;
+uniform float reefOrigin;
 vec3 islandWater(vec2 p,vec3 V,float d){
   vec2 wave=vec2(.00091*p.x+p.y/3072.,p.y/512.-.00058*p.x);
   vec2 wind=vec2(.00034*p.x-p.y/5120.,p.y/1536.+.00029*p.x);
@@ -50,11 +51,22 @@ vec3 islandWater(vec2 p,vec3 V,float d){
   float floorLight=max(0.,exp(-under*.142)-.105);
   float reef=sat(1.03*floorLight+.34*smoothstep(.02,.55,shelf)+.36*smoothstep(.01,.48,bay));
   float coral=.53*w.b+.28*chopSea.b+.19*crossSea.g;
-  float shallow=sat(reef*(.64+.7*coral))*nearCoast;
+  // Blend from the streamed harbour bed to the actual volcanic coastline.
+  // The outer islands use a stretched section of the same topography.
+  vec2 atoll=vec2(at.x+2308.,reefOrigin-at.z+4.)/8192.;
+  float reefs=255.*texture2D(reefField,atoll).r;
+  float charted=max(smoothstep(336.,555.,abs(at.x)),1.-nearCoast)
+                *(1.-smoothstep(3910.,5250.,d));
+  float vicinity=sat(.64*shelf+.85*bay+.42*beach);
+  float sandbank=mix(255.,126.*(1.-vicinity),nearCoast*smoothstep(.002,.064,vicinity));
+  float range=mix(sandbank,reefs,charted);
+  float barrier=range+(gust.g-.5)*59.+(trade.g-.5)*53.+(w.b-.5)*18.;
+  float lagoon=(1.-smoothstep(2.,149.,barrier))*(.41+.41*trade.r+.21*gust.b);
+  float shallow=sat(max(reef*nearCoast,lagoon)*(.64+.7*coral));
   float offshore=smoothstep(.33,.68,.51*trade.g+.31*gust.b+.18*gust.g);
-  vec3 water=mix(vec3(.001,.039,.141),vec3(.002,.149,.267),offshore);
-  water=mix(water,vec3(.003,.419,.501),smoothstep(.0,.58,shallow));
-  water=mix(water,vec3(.061,.78,.621),smoothstep(.47,1.,shallow));
+  vec3 water=mix(vec3(.001,.036,.151),vec3(.001,.127,.254),offshore);
+  water=mix(water,vec3(.001,.396,.503),smoothstep(.04,.64,shallow));
+  water=mix(water,vec3(.066,.734,.588),smoothstep(.42,1.,shallow));
   water*=light*(.82+.237*dot(n,sun))*(.84+.31*coral);
 
   // Mip-filtered, broken crests. Their bright side faces the wind and
@@ -65,7 +77,17 @@ vec3 islandWater(vec2 p,vec3 V,float d){
   float fringe=sat(.56*rim.g+beach+.56*exp(-depth*.91));
   float lace=smoothstep(.32,.73,chopSea.b+.33*chopSea.a);
   float wash=(fringe+.51*shelf*smoothstep(.58,.96,front))*lace*nearCoast;
-  float foam=sat((.15+.39*breaking)*caps*broad+.84*wash);
+  // Sloping banks refract the swell. Broken, moving fronts form outside
+  // the lagoon, with a softer remnant of white water behind each lip.
+  float blur=min(12.,.49*fwidth(barrier));
+  float band=1.-smoothstep(34.,61.,abs(barrier-78.));
+  float wavelet=cos(barrier*.151+now*1.18+1.93*w.g);
+  float breaker=smoothstep(.76-blur*.047,.974,wavelet);
+  float exposure=smoothstep(.435,.631,.43*gust.g+.28*trade.b+.29*crossSea.g);
+  float principal=smoothstep(.32,.65,chopSea.b+.13*chopSea.a);
+  float lines=breaker*band*exposure*(.24+.94*principal);
+  float surge=(1.-smoothstep(3.,18.,range+7.*(w.g-.5)))*lace*charted;
+  float foam=sat((.14+.33*breaking)*caps*broad+.89*wash+surge+.95*lines);
 
   float fresnel=.026+.346*pow(1.-sat(dot(n,V)),4.7);
   vec3 sky=min(skyBase(refl),vec3(1.37));
@@ -76,6 +98,8 @@ vec3 islandWater(vec2 p,vec3 V,float d){
   float glitter=.236*pow(facet,49.)+3.21*pow(facet,603.)+7.6*pow(facet,1610.);
   sea+=lightTint*glitter*smoothstep(.59,1.,sunlight)*(.29+.71*broad);
   sea=mix(sea,vec3(.99,1.21,1.36)*light,foam);
-  return mix(sea,horizon*vec3(.46,.73,.97),1.-exp(-d*.000114));
+  vec3 offshoreAir=mix(sea,horizon*vec3(.47,.73,.95),1.-exp(-d*.000102));
+  if(d>4750.)offshoreAir=mix(offshoreAir,skyBase(-V),.58*smoothstep(4750.,14100.,d));
+  return offshoreAir;
 }
 `

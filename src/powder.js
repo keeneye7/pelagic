@@ -88,7 +88,8 @@ class PowderWorld {
     this.valley=new Valley(group,field,art,light,route)
     this.uniforms.footing={value:this.valley.contact.texture}
     field.build(group,snowMaterial(art,light,this.uniforms))
-    this.spray=new TrailParticles(group,{value:1},light,{depth:1.26})
+    field.powder(group,art,light,this.uniforms)
+    this.spray=new TrailParticles(group,{value:1},light,{depth:1.26,field,crust:art.frost})
     group.add(snowfall(light))
   }
   cyclist(bike,state,r,time,first){
@@ -143,14 +144,20 @@ class PowderWorld {
       cam.fov=drone?(cam.aspect<1?56:44):60+fast*motion*10.6
     }
     engine.compose(menu)
+    // Arc-length stays monotonic through the lift, but snow in the next
+    // drainage has a fresh contact history.
+    if(this.lastLine!==r.line){
+      this.contacts.last.fill(null)
+      this.lastLine=r.line
+    }
     this.contacts.update(ride)
     const U=this.uniforms
     U.track.value=this.track[r.line]
     U.station.value.set(r.p,friend.root.visible?g.p:-100.)
     U.lane.value.set(lane,guide.lane)
     this.field.range(cam)
-    this.valley.update(cam)
-    this.spray.update(ride,origin,cam,time,dt,menu)
+    this.valley.update(cam,engine.optics.main.samples)
+    this.spray.update(ride,origin,cam,time,dt,menu,friend.root.visible)
     const fade=menu?0:ride.lift
     environment(light,engine.sun,engine.sky,engine.scene,cam,{...r,storm:this.storm,liftFade:fade},time,0,1.)
     engine.optics.render(speed,0,!reduced)

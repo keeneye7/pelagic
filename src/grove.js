@@ -34,6 +34,11 @@ function leaves(art,light){
     shader.fragmentShader='varying vec3 pos;uniform float tide,advance;\n'+cloudShadow+'\n'+shader.fragmentShader
       .replace('#include <fog_fragment>',haze)
       .replace('#include <normal_fragment_maps>','normal=normalize(vNormal);')
+      .replace('#include <color_fragment>',`
+        #include <color_fragment>
+        float tone=dot(diffuseColor.rgb,vec3(.24,.67,.09));
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(tone),.206)*vec3(.90,.80,1.11);
+      `)
       .replace('#include <lights_fragment_end>',`
         #include <lights_fragment_end>
         float shadow=cloudShade(pos,tide,advance);
@@ -141,10 +146,14 @@ function flax(){
   return g.build(true)
 }
 
-// Clumps follow watercourses rather than neat rows. Far crowns use two
-// crossing cards and cast their shadows into the baked woodland texture.
+// Shadowed gullies receive less direct light than exposed crowns.
+const exposure=grade=>.51+.51*smooth(-.48,.59,
+  (.74-.45*grade[0]-.63*grade[1])/Math.hypot(1,grade[0],grade[1]))
+
+// Clumps follow watercourses. Three crossed planes keep the far canopy
+// closed on top when seen from a steeply descending ridge.
 function woodland(g,path,route,surface){
-  const rnd=rng(floor(path[0].s*7479+route.seed*5387+47737))
+  const rnd=rng(floor(path[0].s*7479+route.seed*5387+47737)),grade=[0,0]
   for(let row=0;row+3<path.length;row+=3)for(const side of [-1,1]){
     for(let col=0;col<23;col++){
       const j=row+floor(rnd()*3),r=path[j]
@@ -155,25 +164,23 @@ function woodland(g,path,route,surface){
       const grove=smooth(.24,.87,climate)
       const shade=clamp(.94-.25*r.high-.17*r.trail)
       if(rnd()>.62*grove*shade)continue
-      const off=(r.width+d)*side
-      const y=surface(r,off)
+      const off=(r.width+d)*side,north=max(-j,.77*(rnd()-.5)),x=coastX(r,off)
+      const y=surface(r,off,north,x,grade)
       if(y<2.9)continue
+      const hillside=Math.hypot(grade[0],grade[1])
+      if(hillside>1.19||hillside>.76&&rnd()<.44)continue
       const height=(5.98+rnd()*8.3)*(.736+.446*smooth(6,112,d))
-      const hillside=abs(surface(r,off+3.5)-surface(r,off-3.5))/7
-      if(hillside>2.5&&rnd()>.16)continue
       const scrubs=hillside>.73||rnd()<.49
-      const cell=scrubs?(rnd()<.37?10:rnd()<.74?8:11):
-        (y<28&&rnd()<.71?15:r.trail>.47&&rnd()<.31?14:rnd()<.67?12:13)
-      const h=height*(scrubs?.925:1.247),w=h*(scrubs?1.39:.962)*(.83+rnd()*.42)
-      const x=coastX(r,off),z=-j+.77*(rnd()-.5)
-      const brightness=(.372+rnd()*.422)*(.81+grove*.224)
+      const cell=y<28&&rnd()<.71?15:r.trail>.47&&rnd()<.31?14:rnd()<.67?12:13
+      const h=height*(scrubs?.776:1.22),w=h*(scrubs?1.24:.962)*(.83+rnd()*.42)
+      const brightness=(.438+rnd()*.319)*(.81+grove*.224)*exposure(grade)
       // Broad cards on a far hillside can still reach a narrow trail at a
       // steep diagonal. Protect the road from their projected footprint.
       const radius=w*.5+h*.11
       if(d<radius*Math.hypot(1,abs(r.dx)+.57)+1.)continue
-      surface.shade(r,off,w*.671,.588)
-      cluster(g,x,y-h*(scrubs?.321:.215),z,w,h,cell,rnd()*PI,brightness,
-        .22*(rnd()-.5),h*(rnd()-.5)*.18)
+      surface.shade(r,off,w*.994,.684)
+      cluster(g,x,y-h*(scrubs?.261:.165),-j-north,w,h,cell,rnd()*PI,brightness,
+        .19*(rnd()-.5),h*(rnd()-.5)*.138,3,.58*grade[0],.58*grade[1])
     }
   }
 }
@@ -200,19 +207,24 @@ export function botany(register,art,light){
 }
 
 export function vegetation(chunk,path,route,leaf,put,surface){
-  const silhouettes=new Foliage()
+  const silhouettes=new Foliage(),grade=[0,0]
   const foliage=new Foliage(),forest=new Foliage(),rand=rng(floor(path[0].s*3849+route.seed*919+79081))
   function bush(r,side,j,name,h,w,d,brightness,detail=true){
     const wall=r.town>.39?.951:.035
     const span=.505*w+.122*h
     const bend=Math.min(.53,.6*span*Math.abs(r.curvature)*(1+r.dx*r.dx)**1.5)
     const off=(r.width+max(d,span*Math.hypot(1,Math.abs(r.dx)+bend)+wall))*side
-    const q=rand()-.5
-    const y=surface(r,off)+q*r.dy-.08
-    if(y<.09)return
+    const q=max(-j,rand()-.5)
     const X=coastX(r,off)+r.dx*q,Z=-j-q
-    const slope=detail?(surface(r,off+.36)-surface(r,off-.36))/.72:0
-    cluster(detail?foliage:forest,X,y-h*(detail?.224:.218),Z,w,h*(detail?1.18:1),name,rand()*PI,brightness*.753,(rand()-.5)*.21,h*(rand()-.5)*.17,2,slope,detail?r.dy-r.dx*slope:0)
+    const y=surface(r,off,q,X,grade)-.08
+    if(y<.09)return
+    const tilt=Math.hypot(grade[0],grade[1])
+    const pitch=rand()*PI,lean=(rand()-.5)*.21,lift=h*(rand()-.5)*.17
+    if(tilt>1.53&&h>1.9)return
+    const fit=detail?.87:.58
+    if(h>1.4)surface.shade(r,off,w*.852,.49)
+    cluster(detail?foliage:forest,X,y-h*(detail?.245:.228),Z,w,h*(detail?1.18:1),
+      name,pitch,brightness*.768*exposure(grade),lean,lift,detail?2:3,fit*grade[0],fit*grade[1])
   }
   function tree(r,side,j,away,kind,scale,brightness=1){
     const angle=TAU*rand()
@@ -221,15 +233,15 @@ export function vegetation(chunk,path,route,leaf,put,surface){
     const h=palm?scale*(.93+rand()*.35):scale,width=palm?scale:scale*(.8+rand()*.47)
     const off=plantingOffset({path,j,side,route,root:d=>surface(r,d),away,angle,tilt,
       w:width,h,positions:crownProfiles.get(leaf)[kind]})
-    const y=surface(r,off)-.247,x=r.x+off
+    const x=r.x+off,y=surface(r,off,0,x,grade)-(palm?.52:.247)
     if(y<.33)return
     surface.shade(r,off,2.847*scale,.522)
     if(palm){
-      cluster(silhouettes,x,y,-j,10.7*scale,10.9*h,15,angle,brightness*.79)
+      cluster(silhouettes,x,y-.39*h,-j,10.7*scale,11.29*h,15,angle,brightness*.79*exposure(grade))
       put('palm',x,y,-j,scale,h,scale,angle,brightness*1.62,tilt)
       put('crown',x,y,-j,scale,h,scale,angle,brightness*1.045,tilt)
     }else{
-      cluster(silhouettes,x,y,-j,11.6*width,(kind?13.3:11.6)*scale,12+kind,angle,brightness*.87)
+      cluster(silhouettes,x,y-.65*scale,-j,11.6*width,(kind?13.95:12.25)*scale,12+kind,angle,brightness*.87*exposure(grade))
       put('stem'+kind,x,y,-j,width,scale,width,angle,brightness*1.54,tilt)
       put('broad'+kind,x,y,-j,width,scale,width,angle,brightness,tilt)
     }
@@ -306,6 +318,14 @@ export function vegetation(chunk,path,route,leaf,put,surface){
         }
       }
     }
+  }
+  // Occasional wind-pruned trees on the inner shoulder frame the open
+  // views. The full transformed crown goes through the same clearance test.
+  for(let j=0;j+1<path.length;j++){
+    const r=path[j],cell=floor(r.s/83)
+    if(r.s!==cell*83+floor(12+57*hash(812+cell+route.seed)))continue
+    if(r.high<.67||r.ridge<.53||r.trail>.1||r.water>0||r.softness<.995)continue
+    tree(r,-1,j,2.12+rand(),1,1.04+.314*rand(),.88)
   }
   woodland(forest,path,route,surface)
   const add=(geo,range,shadow,near=-Infinity)=>{

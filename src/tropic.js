@@ -76,7 +76,17 @@ export function coastGround(r,off,field=null){
     const undulating=fold*min(194,h)+min(h,30)*.105*cos(.059*s-.049*off)+gorges
     const plateau=r.y+h*slope*broad+undulating
     y=mix(y,plateau,smooth(8,37,h))
-    if(cliff)y=mix(y,far,smooth(74,319,d))
+    if(cliff){
+      // The eroded inland slopes continue under the cut. Keep the shoulder
+      // and the supports untouched while breaking up the long valley walls.
+      const influence=smooth(17,107,h)*r.high*(1-r.town)
+      if(influence>0&&field){
+        const ridge=relief(field,-864+.39*x+.31*h,1.44*s+.91*x+1919)
+        const canyon=33*noise(.011*s-.004*x+37)+17*noise(.021*x+.014*s)
+        y+=influence*((ridge-219)*.122-canyon-13*(1-r.ridge))
+      }
+      y=mix(y,far,smooth(74,319,d))
+    }
     else{
       const end=max(88,min(508,76+1.21*r.y))
       const mainland=mix(y,max(-13,r.y*.062+undulating*.5-22),smooth(end*.54,end,d))
@@ -141,9 +151,33 @@ export const haze=`
   #endif
 `
 
+const vista=`
+  #ifdef USE_FOG
+    float metres=length(vViewPosition);
+    float coastFog=metres*mix(.000384+.139*fogDensity,.000238+.107*fogDensity,archipelago);
+    float hazeAmount=(.84+.03*archipelago)*(1.-exp(-coastFog*coastFog));
+    vec3 chain=mix(vec3(.222,.401,.587),vec3(.49,.686,.839),smoothstep(1400.,5800.,metres));
+    vec3 islandAir=fogColor*mix(vec3(.354,.572,.684),chain,archipelago);
+    gl_FragColor.rgb=mix(gl_FragColor.rgb,islandAir,hazeAmount);
+  #endif
+`
+
 const horizon=`
-  float limit=smoothstep(1380.,1720.,distance(cameraPosition,worldPos));
-  float elevation=mix(position.y,min(-25.,position.y),limit);
+  float range=distance(cameraPosition,worldPos);
+  float aft=worldPos.z-cameraPosition.z;
+  float reach=max(range,aft*12.5);
+  float wide=max(archipelago,rearCoast*smoothstep(4.,84.,aft));
+  float limit=mix(smoothstep(1380.,1720.,range),smoothstep(1260.,1590.,reach),wide);
+  if(coast.y<0.){
+    layer.y=0.;
+    // The underlying relief reaches full height before the detailed
+    // strip descends. Keep distant land stable through chunk changes.
+    float rim=max(range,max(aft*4.75/(1.+2.5*rearCoast),-aft*(1.+1.04*rearCoast)));
+    limit=1.-wide*smoothstep(920.,1250.,reach)*(1.-smoothstep(4780.,5700.,rim));
+  }
+  float isle=smoothstep(340.,590.,worldPos.x)*(1.-smoothstep(1160.,1590.,worldPos.x));
+  float height=position.y-.18*archipelago*isle*max(0.,position.y-18.);
+  float elevation=mix(height,min(-25.,position.y),limit);
   float nearReef=smoothstep(92.,219.,coast.x)*(1.-smoothstep(.29,1.6,-elevation));
   transformed.y=mix(elevation,max(elevation,.37),nearReef);
   at.y=elevation;
@@ -151,7 +185,7 @@ const horizon=`
 
 const common=`
 uniform sampler2D cliffs,shoreSand,soil,cover,topography;
-uniform float sunTime,travel;
+uniform float sunTime,travel,archipelago;
 varying vec3 worldPos;
 varying vec3 at;
 varying vec3 layer;
@@ -171,7 +205,11 @@ function shading(mat,art,light,type,fragment){
       sunTime:light.now,travel:light.zTravel,cover:{value:art.groves},
       topography:{value:art.topography}
     })
-    shader.vertexShader='varying vec3 worldPos,at,layer,normalWorld;attribute vec3 coast;\n'+shader.vertexShader
+    if(fragment===gradeRock){
+      shader.uniforms.archipelago=mat.userData.archipelago
+      shader.uniforms.rearCoast=mat.userData.rearCoast
+    }
+    shader.vertexShader='uniform float archipelago,rearCoast;varying vec3 worldPos,at,layer,normalWorld;attribute vec3 coast;\n'+shader.vertexShader
       .replace('#include <begin_vertex>',`
         #include <begin_vertex>
         worldPos=(modelMatrix*vec4(position,1.)).xyz;
@@ -180,7 +218,7 @@ function shading(mat,art,light,type,fragment){
       `)
     shader.fragmentShader=common+shader.fragmentShader
       .replace('#include <map_fragment>',fragment)
-      .replace('#include <fog_fragment>',haze)
+      .replace('#include <fog_fragment>',fragment===gradeRock?vista:haze)
       .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+lighting)
     if(fragment===gradeRock){
       shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_maps>',
@@ -209,6 +247,10 @@ const gradeRock=`
   vec4 folds=texture2D(topography,(uvSlope*.25+vec2(512.5,.5))/vec2(1024.,2048.));
   vec3 spur=vec3(folds.r-.52,folds.b-.48,folds.g-.5);
   n=normalize(n+.83*exposed*spur);
+  float cut=archipelago*exposed*smoothstep(.124,.66,1.-abs(n.y));
+  vec2 face=vec2(-954.+p.x*2.7+p.z*.138-h*.75,p.z*.47+h*3.17-p.x*.98);
+  vec4 scar=texture2D(topography,(face*.25+vec2(512.5,.5))/vec2(1024.,2048.));
+  n=normalize(n+cut*vec3(1.31*(scar.x-.5),.87*(scar.b-.46),1.12*(scar.y-.5)));
   shade*=mix(1.,(.564+.95*folds.b)*(.662+.338*folds.a),exposed);
   vec2 hill=p.xz+vec2(-.173,.368)*h;
   vec3 canopy=texture2D(cover,hill/143.).rgb;
@@ -230,6 +272,19 @@ const gradeRock=`
   vec3 cedar=mix(vec3(.047,.152,.035),vec3(.013,.092,.044),humid);
   vec3 forest=mix(fern,cedar,stand);
   forest*=max(.146,.213+1.84*canopy.r+.751*field.r-.29*stand);
+
+  // Sunny saddles and exposed slopes dry first. Wet groves fill drainage
+  // lines. Use different crown contrast there than in wind-flattened grass.
+  float foldsMask=mix(folds.b,relief.b,blend);
+  float drainage=.56*field.g+.25*canopy.g+.19*leaf.b+.17*(.5-foldsMask);
+  float woodland=smoothstep(.291,.476,drainage);
+  vec3 prairie=mix(vec3(.331,.401,.116),vec3(.143,.237,.068),humid);
+  vec3 thicket=mix(vec3(.047,.117,.044),vec3(.023,.074,.039),humid);
+  float tuft=.066+canopy.r*.49+grass.g*1.82+variation*1.42+field.r*.31+leaf.r*.26;
+  float crown=max(.158,.137+1.44*canopy.r+.572*leaf.r);
+  vec3 grasses=mix(vec3(.236,.309,.073),vec3(.084,.148,.043),.46*fertile+.53*humid);
+  garden=mix(garden,grasses*(.24+grass.g*4.16+variation*1.91),archipelago);
+  forest=mix(forest,mix(prairie*tuft,thicket*crown,woodland),archipelago);
   garden=mix(garden,forest,smoothstep(4.,36.,d));
   vec3 tint=mix(vec3(.9,1.04,.95),vec3(1.32,1.07,.84),grassiness);
   garden*=tint;
@@ -245,8 +300,14 @@ const gradeRock=`
   float slope=1.-abs(n.y);
   float crag=(.356*canopy.b+.77*field.g-.58)*.343;
   float bare=smoothstep(.28,.537,slope+cliff*.18+.136*vein+.283*l+crag-.11*fertile);
+  bare*=mix(1.,smoothstep(.18,.57,slope),archipelago);
   float moss=smoothstep(.153,.235,billow+grass.g*.65)*.41*bare;
   stone=mix(stone,laurel*(.67+2.6*grass.g),moss);
+  stone*=mix(vec3(1.),vec3(1.18,1.13,1.079)*(.739+1.47*vein+.46*leaf.b),archipelago);
+  float ledges=smoothstep(.16,.78,scar.b+.184*folds.b+.23*leaf.b-.15);
+  vec3 basalt=mix(vec3(.173,.165,.14),vec3(.367,.342,.273),ledges);
+  stone=mix(stone,basalt*(.417+crag+.597*leaf.r+2.13*vein),cut*.63);
+  shade*=mix(1.,(.765+.66*scar.b)*(.781+.254*scar.a),cut);
   vec3 ground=mix(garden,stone,bare);
   float distant=smoothstep(4.,59.,d);
   float sharp=smoothstep(.053,.218,billow+grass.g*.34);
@@ -323,6 +384,8 @@ export function materials(art,light){
     {...art,sand:art.grass,rock:art.bark},light,'coast road',highway)
   const earth=shading(new T.MeshStandardMaterial({map:art.grass,side:T.DoubleSide,
     roughness:.938,vertexColors:true}),art,light,'coast hill',gradeRock)
+  earth.userData.archipelago={value:0}
+  earth.userData.rearCoast={value:0}
   return {road,earth}
 }
 
@@ -359,7 +422,7 @@ export function land(start,route,mats,field,rows=72){
   const crossings=spans(route,start,rows)
   const path=Array.from({length:rows+1},(_,i)=>coastRow(route.sample(start+i),crossings))
   const sea=path.every(r=>r.presence<.0001)
-  const p=[],uv=[],c=[],attr=[],ix=[],columns=[]
+  const p=[],uv=[],c=[],attr=[],ix=[],columns=[],strips=[]
   const trim=mod(start,8192)
   for(const side of [-1,1]){
     const from=columns.length
@@ -380,6 +443,7 @@ export function land(start,route,mats,field,rows=72){
         c.push(shade,shade,shade)
       }
       if(columns.length>from+1){
+        strips[columns.length-2]=ix.length
         const last=columns.at(-2)
         if(side>0)stitch(ix,last,col)
         else stitch(ix,col,last)
@@ -410,23 +474,40 @@ export function land(start,route,mats,field,rows=72){
     const road=finish(pos,tex,col,info,indices,mats.road)
     meshes.push(road)
   }
-  // Sample the mesh used on screen, including its reduced resolution at
-  // distance. A plant must not hover above a smoothed ridge or sink into it.
-  function surface(r,off){
+  // Intersect each prop centre with the triangles actually drawn. The
+  // graded ribbon can bend between two columns at different row spacings.
+  // Bilinear profile heights there would float above the diagonal of a cut.
+  const geometry=meshes[0].geometry
+  const ground=geometry.attributes.position.array,index=geometry.index.array
+  function surface(r,off,north=0,x=coastX(r,off),slope=null){
+    if(slope){slope[0]=0;slope[1]=0}
     if(sea)return coastGround(r,off,field)
-    const h=abs(off)-r.width
-    let i=0,j=profile.length-1
+    const side=off<0?-1:1,t=clamp((r.s-start+north)/rows)
+    let i=side<0?0:profile.length,j=i+profile.length-1
     while(j-i>1){
-      const m=(i+j)>>1
-      if(profile[m]>h)j=m
+      const m=(i+j)>>1,[first,n]=columns[m]
+      const q=t*n,a=min(floor(q),n-1),k=3*(first+a)
+      if(side*(mix(ground[k],ground[k+3],q-a)-x)>0)j=m
       else i=m
     }
-    const sample=column=>{
-      const [first,n]=columns[column+(off>0?profile.length:0)]
-      const t=(r.s-start)*n/rows,k=min(n-1,floor(t)),offset=(first+k)*3
-      return mix(p[offset+1],p[offset+4],t-k)
+    const left=columns[i][1],right=columns[j][1],first=strips[i]
+    const mid=floor(left*t)+floor(right*t)
+    // A stitched pair differs in resolution by at most 2:1.
+    const stop=first+3*min(left+right,mid+3)
+    const z=-rows*t
+    for(let q=first+3*max(0,mid-3);q<stop;q+=3){
+      const a=3*index[q],b=3*index[q+1],c=3*index[q+2]
+      const dx=ground[b]-ground[a],dz=ground[b+2]-ground[a+2]
+      const ex=ground[c]-ground[a],ez=ground[c+2]-ground[a+2]
+      const det=dx*ez-dz*ex
+      if(abs(det)<1e-7)continue
+      const X=x-ground[a],Z=z-ground[a+2],u=(X*ez-Z*ex)/det,v=(Z*dx-X*dz)/det
+      if(u<-.0001||v<-.0001||u+v>1.0001)continue
+      const dy=ground[b+1]-ground[a+1],ey=ground[c+1]-ground[a+1]
+      if(slope){slope[0]=(dy*ez-dz*ey)/det;slope[1]=(dy*ex-dx*ey)/det}
+      return ground[a+1]+u*dy+v*ey
     }
-    return mix(sample(i),sample(j),clamp((h-profile[i])/(profile[j]-profile[i])))
+    return coastGround(r,off,field)
   }
   // Contact shade survives outside the dynamic 46 m shadow frustum.
   // The colour buffer is still private to this chunk, before first upload.

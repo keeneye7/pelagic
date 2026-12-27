@@ -14,7 +14,7 @@ const {values:args}=parseArgs({options:{
 }})
 if(args.help){
   console.log('node tools/replay.mjs --port 5173 --shot tour --width 1920 --fps 60 --audio --out NEW_DIRECTORY')
-  console.log('Shots: tour, pass, water, flight, powder, coast, still-water, surf, compare, sweep, smoke. See the shot list in this file.')
+  console.log('Shots: tour, pass, water, flight, powder, coast, still-water, surf, orbit, compare, sweep, smoke. See the shot list in this file.')
   process.exit()
 }
 const fps=Number(args.fps),width=Number(args.width),height=width*9/16,port=Number(args.port)
@@ -30,6 +30,7 @@ const ev=expr=>command('eval',expr)
 const shot=(route,s,pov,seconds,speed=16,watts=187,t=1.1,companion=true,hold=false)=>({route,s,pov,seconds,speed,watts,t,companion,hold})
 const powder=shot('powder',7178,1,8.5,14)
 const surf=shot('surf',765,2,6,15,164,1.75,false)
+const orbit=shot('surf',765,2,32,15,187,.2,false)
 const tide=shot('surf',765,2,9,0,0,1.,false,true)
 const coast=shot('voyage',99,0,5.5,17,186)
 const pass=[
@@ -59,7 +60,7 @@ const tour=[
   {...shot('voyage',707,1,4.5,14,165),light:1},
   ...water,surf,...flight
 ]
-const shots=({tour,pass,water,flight,powder:[powder],coast:[coast],'still-water':[tide],surf:[surf],compare:[tide,surf],
+const shots=({tour,pass,water,flight,powder:[powder],coast:[coast],'still-water':[tide],surf:[surf],orbit:[orbit],compare:[tide,surf],
   sweep:tour.map(s=>({...s,seconds:1.5})),smoke:[{...tide,seconds:.5},{...powder,seconds:.5}]})[args.shot]
 if(!Array.isArray(shots))throw Error('Unknown shot')
 if(existsSync(destination))throw Error('Choose a new output directory')

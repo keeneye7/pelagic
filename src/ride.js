@@ -45,6 +45,7 @@ export class Ride {
     this.nextGate=Math.floor((s-52)/66)+1
     this.gate=this.route.gate(this.nextGate)
     this.lane=this.alpine?.85:0;this.lean=0;this.steer=0;this.flying=0;this.flyV=0
+    this.splash=null
     this.landing=0;this.airTime=0;this.jumpTimer=0;this.manual=0;this.boost=0;this.pulse=0
     this.guide={s:s+(this.powder?7.8:this.alpine?Math.max(this.r.spacing,4.69):10),lane:.85,speed:this.speed,crank:0,wheel:0,power:0,lean:0}
   }
@@ -130,10 +131,18 @@ export class Ride {
     }
     if(this.r.ch!==r.ch)this.events.push(['chapter',this.r.ch,+(this.r.grade??100*Math.tan(this.r.pitch)).toFixed(2)])
     this.jumpTimer-=dt
+    if(this.splash&&this.time-this.splash.time>1.22)this.splash=null
     if(!this.extreme){
+      const airborne=this.flying>0
       this.flyV-=dt*11
       this.flying=max(0,this.flying+this.flyV*dt)
-      if(!this.flying)this.flyV=0
+      if(!this.flying){
+        if(airborne&&this.r.surf>.64){
+          this.splash={s:this.s,time:this.time,speed:this.speed,lane:this.lane,load:clamp(-this.flyV/5.35)}
+          this.events.push(['land'])
+        }
+        this.flyV=0
+      }
     }
     const axis=input.steer||0
     this.manual=axis?2.0:max(0,this.manual-dt)

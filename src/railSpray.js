@@ -9,6 +9,7 @@ const vertex=traceShader+`
   uniform float pixels,showGuide,firstZ;
   uniform vec2 boardSpeed,lean;
   uniform vec3 board,pacer;
+  uniform vec4 entry,splash;
   attribute vec4 randoms;
   varying vec4 state;
   varying vec3 streak;
@@ -17,7 +18,39 @@ const vertex=traceShader+`
     float phi=clamp(asin(u)+atan(p.shift,p.width),0.,1.478);
     return p.tide+p.radius*(1.-cos(phi));
   }
+  // A short sheet peels off both rails as the board decelerates into
+  // the face. Droplets inherit a fraction of its forward momentum and
+  // follow their own ballistic arcs from the fixed impact point.
+  void impact(){
+    vec4 r=randoms;
+    float side=position.y,mist=position.z;
+    float delay=.144*r.z;
+    float t=entry.w-delay;
+    float flight=.315+.343*r.y+.24*mist;
+    float phase=t/flight;
+    if(t<=0.||phase>=1.){
+      gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;state=vec4(0.);streak=vec3(0.);return;
+    }
+    float scatter=6.283*r.w;
+    float across=side*(.26+.114*r.x);
+    vec3 source=entry.xyz+vec3(across,across*tan(splash.z)+.082,(r.x-.5)*1.43-delay*splash.x*.74);
+    vec3 v=vec3(side*(1.16+3.47*r.x)*splash.w,
+                (1.68+2.52*r.y+.352*mist)*splash.w,
+                -splash.x*(.212+.372*r.y)+2.73*sin(scatter));
+    v.xy=mat2(cos(splash.z),sin(splash.z),-sin(splash.z),cos(splash.z))*v.xy;
+    vec4 p=viewMatrix*vec4(source+t*v-vec3(0.,4.905*t*t,0.),1.);
+    float d=max(.16,-p.z);
+    vec3 velocity=mat3(viewMatrix)*(v-vec3(0.,9.81*t,0.));
+    vec2 direction=velocity.xy+velocity.z*p.xy/d;
+    streak=vec3(normalize(direction+vec2(.0001)),1.+min(2.73,.28*length(direction)));
+    float radius=mix(.0033+.013*r.z,.071+.246*r.x+.23*phase,mist);
+    gl_PointSize=clamp(pixels*radius*mix(streak.z,1.,mist)/d,1.,128.);
+    gl_Position=projectionMatrix*p;
+    float alpha=smoothstep(0.,.065,phase)*(1.-smoothstep(.18,.99,phase))*smoothstep(.32,1.18,d);
+    state=vec4(alpha*.937,mist,r.w,phase);
+  }
   void main(){
+    if(position.x>1.5){impact();return;}
     float other=position.x,side=position.y,mist=position.z;
     float speed=mix(boardSpeed.x,boardSpeed.y,other);
     vec4 r=randoms;
@@ -35,7 +68,7 @@ const vertex=traceShader+`
     float lane=mix(contact.r,contact.b,other);
     float weight=mix(contact.g,contact.a*showGuide,other);
     float row=clamp((firstZ-z)/.17,1.,383.);
-    int index=int(row);
+    int index=int(row)+BREAK_START;
     Cross a=readRow(index);
     Cross b=readRow(index+1);
     float f=fract(row);
@@ -92,18 +125,18 @@ const fragment=`
   }
 `
 
-export function railSpray(source,uniforms){
-  const rnd=rng(4718),num=4800,base=new Float32Array(num*3),seed=new Float32Array(num*4)
+export function railSpray(source,uniforms,tail=0){
+  const rnd=rng(4718),num=6760,base=new Float32Array(num*3),seed=new Float32Array(num*4)
   for(let i=0;i<num;i++){
-    base[i*3]=i<2912?0:1
+    base[i*3]=i<2912?0:i<4800?1:2
     base[i*3+1]=i%2?1:-1
-    base[i*3+2]=i%7===0?1:0
+    base[i*3+2]=i%(i<4800?7:4)===0?1:0
     for(let k=0;k<4;k++)seed[4*i+k]=rnd()
   }
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.BufferAttribute(base,3))
   geo.setAttribute('randoms',new T.BufferAttribute(seed,4))
-  const m=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,
+  const m=new T.ShaderMaterial({uniforms,defines:{BREAK_START:tail},transparent:true,depthWrite:false,
     vertexShader:source+vertex,fragmentShader:fragment})
   const points=new T.Points(geo,m)
   points.frustumCulled=false;points.renderOrder=7

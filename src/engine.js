@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {prepareOcean} from './ocean.js'
+import {surfCamera} from './surfCamera.js'
 import {updateWeather} from './weather.js'
 import {onWater} from './breaker.js'
 import {FreerideWorld} from './freeride.js'
@@ -103,6 +104,8 @@ export class Engine{
     const distant=route.sample(s+mix(10,21,speed),false)
     const distantYaw=Math.atan2(distant.x-r.x,distant.s-s)
     const turn=clamp(distantYaw+r.yaw,-.73,.73)
+    const dolly=surfCamera(this.clock,cam.aspect,water,flight,orbit&&!menu&&!this.reduced)
+    const reveal=cam.userData.surfDolly=dolly?.strength??0
     const waveRoll=water*(.76+.26*sin(this.clock*.74))
     const u=hero.position.x
     const px=base-s
@@ -124,11 +127,16 @@ export class Engine{
       const pitch=clamp(fall,-.66,.52)
       const yaw=-r.yaw+turn*(orbit?.134:.29)
       const hyp=range*cos(pitch)
-      const back=hyp*cos(yaw)+lateral*sin(yaw)
-      const dx=-hyp*sin(yaw)+lateral*cos(yaw)
+      let back=hyp*cos(yaw)+lateral*sin(yaw)
+      let dx=-hyp*sin(yaw)+lateral*cos(yaw)
+      if(dolly){
+        const direction=yaw+dolly.arc
+        back=mix(back,dolly.distance*cos(direction),reveal)
+        dx=mix(dx,-dolly.distance*sin(direction),reveal)
+      }
       const above=orbit?1.32+.059*sin(this.clock*.42)+.19*water:
         2.01+speed*.43-.68*water+.14*flight
-      const desired=h+above-range*sin(pitch)-.17*ride.flying
+      const desired=h+mix(above-range*sin(pitch),dolly?.height??0,reveal)-.17*ride.flying
       const prev=route.sample(s-back,false)
       let floorY=prev.y+.83
       if(water>.33){
@@ -137,14 +145,15 @@ export class Engine{
       }
       cam.position.set(u+dx,max(desired,floorY),px+back)
       const nudge=menu?-.99:orbit?.28*sin(.3*this.clock):.28*turn
-      const aim=menu?1.096:orbit?1.056:1.08+.46*flight+.17*speed
-      const focus=orbit?0:1.4+flight*.52
+      const aim=menu?1.096:orbit?1.056-.128*reveal:1.08+.46*flight+.17*speed
+      const focus=orbit?.237*reveal:1.4+flight*.52
       const axis=-r.yaw+turn*.64
       cam.lookAt(u+nudge*cos(yaw)+focus*sin(axis),h+aim+focus*sin(pitch),px+nudge*sin(yaw)-focus*cos(axis))
       const roll=(ride.lean*.368+w.bank*.336-.105*waveRoll-.174*turn)*dynamic
-      cam.rotateZ(menu?0:clamp(roll,-.386,.386))
+      cam.rotateZ(menu?0:clamp(roll,-.386,.386)*(1.-.31*reveal))
       cam.fov=orbit?(menu?(cam.aspect<1?56:42):54+water*4+flight*4):
         58.5+water*3.6+dynamic*(boost*6.3+speed*12.5)
+      if(dolly)cam.fov=mix(cam.fov,dolly.fov,reveal)
     }
     this.compose(menu)
     cam.userData.pixels=this.canvas.height;cam.userData.low=this.level<2

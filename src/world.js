@@ -4,6 +4,8 @@ import {rng,sin,cos,mix,clamp,smooth,noise,abs,floor,mod,min,max,hash,TAU} from 
 import {land,materials} from './tropic.js'
 import {Ocean} from './ocean.js'
 import {Garden} from './scenery.js'
+import {Archipelago} from './archipelago.js'
+import {reefDistance} from './seabed.js'
 
 const CHUNK=72
 const tile=(m,n=4)=>{m.wrapS=m.wrapT=T.RepeatWrapping;m.anisotropy=n;return m}
@@ -31,6 +33,11 @@ export class World {
   constructor(scene,light,art){
     this.scene=scene;this.mats=materials(art,light);this.field=art.tropic
     this.ocean=new Ocean(scene,light)
+    this.archipelago=new Archipelago(scene,this.field,this.mats.earth)
+    this.reefOrigin={value:0}
+    Object.assign(this.ocean.water.material.uniforms,{
+      reefField:{value:reefDistance(this.field)},reefOrigin:this.reefOrigin
+    })
     this.garden=new Garden(scene,art,light)
     this.chunks=new Map();this.base=0
   }
@@ -69,6 +76,8 @@ export class World {
         mesh.visible=delta<(mesh.userData.range||Infinity)&&delta>=(mesh.userData.near??-Infinity)
       }
     }
+    this.reefOrigin.value=mod(this.base,8192)
+    this.archipelago.update(this.base,s,ride.r,route,cam)
     this.ocean.update(cam,s,route,this.base,time,ride)
     this.garden.update(time,s,this.base,route,cam)
   }

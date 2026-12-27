@@ -54,3 +54,54 @@ export class Seabed {
     this.texture.needsUpdate=true
   }
 }
+
+// Transform shared by the visible outer islands and the tidal chart.
+export const channelScale=2.37
+export function outerChain(s){
+  const t=s*Math.PI*2/8192
+  return {
+    x:1940+183*Math.sin(t*3)+107*Math.sin(t*5),
+    s:s+4390+112*Math.sin(t*4),
+    rise:.992+.29*Math.sin(t*3+.8)
+  }
+}
+
+// Distance to the nearest volcanic shore over one 8,192 m terrain cycle.
+// Two chamfer sweeps at 8 m resolution give a smooth fringing reef without
+// tracing the whole coast per pixel or extending the live bed past 27 tiles.
+export function reefDistance(relief){
+  const w=1024,h=1024,N=h*w,dist=new Uint8Array(N).fill(255)
+  for(let y=0;y<h;y++){
+    const chain=outerChain(y*8)
+    const waterline=255*Math.sqrt((16+8/chain.rise)/768)
+    for(let i=32;i<w;i++){
+      const x=i*8-2304
+      if(x<2016){
+        if(relief[y*2048+512+x/4]>=37)dist[y*w+i]=0
+      }else{
+        const u=(x-chain.x)/channelScale
+        if(u<128||u>2040)continue
+        const row=Math.round((chain.s+u*.32)*.25)&2047
+        if(relief[row*1024+512+Math.round(u/4)]>=waterline)dist[y*w+i]=0
+      }
+    }
+  }
+  // Scan an extra 32 rows on each side so the closest headland may wrap.
+  for(let i=-32*w;i<N;i++){
+    const k=i&(N-1),j=(i-w)&(N-1)
+    dist[k]=Math.min(dist[k],dist[(k-1)&(N-1)]+8,dist[j]+8,
+      dist[(j-1)&(N-1)]+11,dist[(j+1)&(N-1)]+11)
+  }
+  for(let i=N+32*w-1;i>=0;i--){
+    const k=i&(N-1),j=(i+w)&(N-1)
+    dist[k]=Math.min(dist[k],dist[(k+1)&(N-1)]+8,dist[j]+8,
+      dist[(j-1)&(N-1)]+11,dist[(j+1)&(N-1)]+11)
+  }
+  const tex=new T.DataTexture(dist,w,h,T.RedFormat)
+  tex.wrapT=T.RepeatWrapping
+  tex.magFilter=T.LinearFilter
+  tex.minFilter=T.LinearMipmapLinearFilter
+  tex.generateMipmaps=true
+  tex.needsUpdate=true
+  return tex
+}
