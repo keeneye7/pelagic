@@ -1,0 +1,66 @@
+PELAGIC 1.0   |   Grand St Bernard environmental data
+
+Please retain these references with the associated assets in distributions,
+presentations and publications. The MIT license for the game code does not
+replace the source terms for geodata. The scenery is an artistic simulation
+and is not an authoritative record of road features or present conditions.
+
+Distant mountain terrain, passV1Range.bin and passV1Light.jpg
+-----------------------------------------------------------
+The elevation shell and its directional irradiance are derived from
+swissALTIRegio, 2026 release. The source grid is 10 m. The game samples
+the shell at 80 m, with coarser outer tiles and a separately baked light
+field. The extent in Swiss LV95 (EPSG 2056) is E 2555000 to 2615000 and
+N 1054000 to 1124000. See tools/passV1.py and tools/passV1-tiles.json.
+
+Data and conditions, including source references for versions from 2025
+https://www.swisstopo.admin.ch/en/height-model-swissaltiregio
+https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissaltiregio
+
+Bundesamt für Landestopografie swisstopo
+
+Tarquini S., I. Isola, M. Favalli, A. Battistini, G. Dotta (2023).
+TINITALY, a digital elevation model of Italy with a 10 meters cell size
+(Version 1.1). Istituto Nazionale di Geofisica e Vulcanologia (INGV).
+https://doi.org/10.13127/tinitaly/1.1
+
+DGM Österreich, geoland.at
+
+DGM1, Bayerische Vermessungsverwaltung – www.geodaten.bayern.de
+
+DGM1, Baden-Württemberg: LGL, www.lgl-bw.de, dl-de/by-2-0
+https://www.govdata.de/dl-de/by-2-0
+
+RGEAlti, Institut National de l’information géographique et forestière,
+données originales téléchargées sur
+https://geoservices.ign.fr/rgealti#telechargement5m
+mise à jour du juillet 2023
+
+Upper-pass ground classification, passV1Soil.jpg
+-------------------------------------------------
+Federal Office of Topography swisstopo
+©swisstopo
+
+SWISSIMAGE, 2023 mosaic. Vegetation, local reflectance residuals and
+sub-cell variation were estimated on a 0.8 m grid in LV95. The 10 cm
+source grid does not imply 10 cm optical detail over the high mountains.
+See tools/passV1Soil.py and tools/passV1-ortho.json.
+https://www.swisstopo.admin.ch/en/orthoimage-swissimage-10
+https://www.swisstopo.admin.ch/en/terms-of-use-free-geodata-and-geoservices
+https://data.geo.admin.ch/api/stac/v0.9/collections/ch.swisstopo.swissimage-dop10
+
+Rock faces, passV1Stone.jpg and passV1StoneNormal.jpg
+-----------------------------------------------------
+Marble Cliff 01 by Amal Kumar, Poly Haven. CC0 1.0 Universal.
+The original 1K JPEG files are redistributed unchanged under local names.
+https://polyhaven.com/a/marble_cliff_01
+https://polyhaven.com/license
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Diffuse
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_cliff_01/marble_cliff_01_diff_1k.jpg
+SHA-256   5bc7718856cdd435feacae77afafe26d315b9e39d9f5d6731a3fe49d2c22c3aa
+
+OpenGL normals
+https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/marble_cliff_01/marble_cliff_01_nor_gl_1k.jpg
+SHA-256   4a4a5002c69455cabb3a66077142cf75fed1c42a2da480ea94364ebf996b1fac

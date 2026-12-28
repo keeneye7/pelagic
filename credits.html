@@ -10,7 +10,10 @@
   h2{font-size:23px;margin:2em 0 0}b{color:#ff7953}a{color:#9affe8;text-underline-offset:.22em}
   ul{list-style:none;padding:0}li{border-top:1px solid #ffffff2a;padding:.7em 0;font-size:.9em;color:#c1cdd2}
   li a{display:inline-block;width:min(70vw,235px)}footer{margin-top:2em;color:#a3babd}
-  #ko:not(:target) ~ main [lang="ko"],#ko:target ~ main [lang="en"]{display:none}
+  body:not(:has(#ko:target, #atlas-ko:target)) main [lang="ko"],
+  body:has(#ko:target, #atlas-ko:target) main [lang="en"]{display:none}
+  #atlas,#atlas-ko{display:block;scroll-margin-top:2rem}
+  li p{margin:.44em 0}
   #ko{position:absolute;top:0}
   nav{float:right;padding-top:.5em}nav a,.back{font-size:14px}
   .back{margin-left:12px}li a{display:inline;width:auto}
@@ -30,6 +33,57 @@
   Fonts <a href="./licenses/barlow.txt">Barlow Condensed</a> · <a href="./licenses/space-grotesk.txt">Space Grotesk</a> · <a href="./licenses/fontsource-space.txt">Fontsource notice</a> · SIL OFL 1.1</p>
   <p lang="ko">3D 엔진 <a href="./licenses/three.txt">Three.js · MIT</a><br>
   글꼴 <a href="./licenses/barlow.txt">Barlow Condensed</a> · <a href="./licenses/space-grotesk.txt">Space Grotesk</a> · <a href="./licenses/fontsource-space.txt">Fontsource notice</a> · SIL OFL 1.1</p>
+  <span id="atlas"></span><span id="atlas-ko"></span>
+  <h2 lang="en">Cities and national parks</h2>
+  <h2 lang="ko">도시와 국립공원</h2>
+  <p lang="en">These are fictional indoor rides. We changed alignments, elevations, seasons and buildings to make the game. Parts of the Sumida terrace are for pedestrians. This is not a route guide. No agency endorses the game.</p>
+  <p lang="ko">가정에서 즐기는 가상 코스입니다. 길과 높이, 계절, 건물을 주행에 맞게 각색했습니다. 스미다강 테라스에는 보행자 전용 구간이 있습니다. 실제 길 안내에 사용하지 마세요. 자료 제공 기관의 보증이나 추천을 뜻하지 않습니다.</p>
+  <ul>
+    <li><b>New York · 뉴욕</b>
+      <p lang="en">City of New York, NYC Open Data. Adapted street and cycling centerlines, footprints, heights and shoreline structures. The city may update the original data.</p>
+      <p lang="ko">뉴욕시 공개 자료에서 도로 중심선, 자전거 경로, 건물 윤곽과 높이, 물가의 구조물을 추려 가공했습니다. 원본은 갱신될 수 있습니다.</p>
+      <a href="https://data.cityofnewyork.us/d/mzxg-pwib">NYC DOT · Bicycle routes</a> ·
+      <a href="https://data.cityofnewyork.us/d/5zhs-2jue">NYC OTI · Building footprints</a> ·
+      <a href="https://data.cityofnewyork.us/d/pjs3-c3z5">Hydrography</a> ·
+      <a href="https://data.cityofnewyork.us/d/6hbv-tek4">Shore structures</a> ·
+      <a href="https://data.cityofnewyork.us/d/r9cu-9r7b">Transportation structures</a> ·
+      <a href="https://data.cityofnewyork.us/d/inkn-q76z">Street centerlines · 2026-12-20</a> ·
+      <a href="https://data.cityofnewyork.us/d/9uxf-ng6q">Elevation</a> ·
+      <a href="https://www.nyc.gov/opendata/get-started/FAQs">Open Data FAQ</a> ·
+      <a href="https://cityofnewyork.github.io/opendatatsm/publicpolicies.html">Terms</a>
+    </li>
+    <li><b>Seoul · 서울</b>
+      <p>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> via <a href="https://docs.overturemaps.org/attribution/">Overture Maps Foundation</a> 2026-12-16.0 · adapted by Pelagic · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a></p>
+      <p lang="en">The two derivative databases below contain the selected and simplified route, buildings, water, bridges and triangulated banks. You can download them free of charge under ODbL 1.0. Decompress the binary mesh with gzip.</p>
+      <p lang="ko">경로와 건물, 수계, 교량을 선별해 단순화한 데이터베이스와 삼각형으로 구성한 강둑 지형을 ODbL 1.0으로 공개합니다. 아래 파일을 무료로 내려받을 수 있습니다. 지형의 압축은 gzip으로 풀 수 있습니다.</p>
+      <a href="./atlas/seoul.json" download="seoul.json">seoul.json</a> ·
+      <a href="./atlas/seoul-bank.bin" download="seoul-bank.bin.gz">seoul-bank.bin.gz</a>
+      <p>SRTM data courtesy of the U.S. Geological Survey via <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Mapzen Terrain Tiles</a>.</p>
+      <span lang="en">We resampled and shaped the independent mountain backdrop.</span>
+      <span lang="ko">원경의 산은 별도 고도 자료를 다시 표본화해 경계와 높이를 다듬었습니다.</span>
+    </li>
+    <li><b>Tokyo · 도쿄</b>
+      <p>Geodata © respective local public bodies. Japan MLIT, Project PLATEAU FY2025
+      <a href="https://www.geospatial.jp/ckan/dataset/plateau-13106-taito-ku-2025">Taitō</a> ·
+      <a href="https://www.geospatial.jp/ckan/dataset/plateau-13107-sumida-ku-2025">Sumida</a> ·
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> ·
+      <a href="https://www.mlit.go.jp/plateau/site-policy/">PLATEAU site policy</a></p>
+      <span lang="en">Pelagic selected and simplified geometry, derived heights, bridge axes and banks, adapted trees and added a virtual riding line.</span>
+      <span lang="ko">건축물과 식생을 선별해 단순화하고, 높이와 교량 축선, 강둑을 추출해 가상 주행선을 더했습니다.</span>
+    </li>
+    <li><b>Zion · Yosemite · 자이언 · 요세미티</b>
+      <p>U.S. Geological Survey · <a href="https://www.usgs.gov/3d-elevation-program/about-3dep-products-services">3DEP</a> ·
+      <a href="https://www.usgs.gov/national-hydrography/national-hydrography-dataset">National Hydrography Dataset</a>.
+      USDA Farm Service Agency, Aerial Photography Field Office · NAIP
+      <a href="https://www.fisheries.noaa.gov/inport/item/68235">Utah 2021</a> ·
+      <a href="https://www.fisheries.noaa.gov/inport/item/70527">California 2022</a>.</p>
+      <p>Modified <a href="https://gis.utah.gov/products/sgid/transportation/road-centerlines/">Utah road centerlines</a> © Utah Geospatial Resource Center (UGRC), SGID ·
+      <a href="https://gis.utah.gov/documentation/policy/license/">Terms</a> · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+      National Park Service · <a href="https://services1.arcgis.com/fBc8EJBxQRMcHlei/ArcGIS/rest/services/YOSE_Roads/FeatureServer/0">Yosemite roads</a>.</p>
+      <span lang="en">We resampled terrain and aerial imagery, estimated vegetation, reshaped streams, joined road segments, smoothed grades and rebuilt bridge decks.</span>
+      <span lang="ko">고도와 항공사진을 다시 표본화해 식생을 추정했습니다. 하천 경계를 다듬고 도로를 연결한 뒤 경사와 교량 상판을 게임에 맞게 재구성했습니다.</span>
+    </li>
+  </ul>
   <h2>Derived from © swisstopo</h2>
   <p lang="en">The pass, valley and Verbier slopes use swissALTI3D, swissALTIRegio, SWISSIMAGE and swissTLM3D. We adapted the surfaces, snow, buildings, vegetation and riding lines. These routes and speeds are simulated. Do not use this game for navigation.</p>
   <p lang="ko">스위스 연방지형청의 swissALTI3D, swissALTIRegio, SWISSIMAGE 및 swissTLM3D를 가공했습니다. 그랑생베르나르의 도로와 베르비에의 지형을 바탕으로 노면, 설질, 건물, 식생과 주행선을 게임에 맞게 재구성했습니다. 코스와 속도는 가상이며 길 찾기나 실제 주행에 사용할 수 없습니다.</p>
