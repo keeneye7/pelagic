@@ -57,6 +57,7 @@ export class GrandTour extends Ride{
     this.events.push(['world',this.leg])
   }
   skip(){
+    this.scoutNext=true
     const next=this.current.views?.find(v=>this.s<this.current.start+v-1)
     if(next!==undefined){
       this.seek(this.current.start+next)

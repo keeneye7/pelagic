@@ -1,0 +1,13 @@
+# Camellia · pigment source for Yuna
+
+Yuna is a fictional 26-year-old adult rider. The built-in OpenAI ImageGen tool generated one front-facing image from the text below. Only the [metadata-free JPEG in the game](../public/rider/camellia.jpg) is required at runtime. The reference posts and personal images are not distributed with this project.
+
+[Surface fitting](../src/camellia.js) defines the bridge, cheeks and lip contours on a local 3D mesh and supplies coordinates for the pigmentation. [Face rendering](../src/face.js) applies this detail with a feathered mask. Eye geometry, lids, lashes, the neck seam and hair remain separate. This single source cannot measure a real side profile. The side and back views follow the model.
+
+To reproduce the preview, keep the checked-in JPEG. A new generation from this prompt will differ and require new landmark alignment.
+
+## Exact generation prompt
+
+```text
+Generate a pristine character TEXTURE SOURCE, one square 1:1 close-up beauty photo to use as a diffuse pigmentation / makeup atlas for a new fictional adult cyclist for a premium realistic Korean CG game. One unique strikingly beautiful fictional Korean woman age 26. Softly tapered diamond / oval face, neat softly pointed chin, softly rounded cheeks, calm almost smiling closed full rosy rose-coral gradient lips, precise slim straight natural nose with softly illuminated tip, almond warm dark brown alluring eyes with subtle smoky rose-brown eye shadow, a thin graceful softly raised eyeliner at outer corners and fine feathered eyelashes. Gentle straight dark brown brows with a slight graceful arch. Low contrast translucent luminous clear fair neutral-pink skin with subtle natural warm rosy flush, tiny pores. Premium high end Korean editorial makeup and a serene, straight-ahead gaze. Exactly front-on ID / orthographic scan pose, perfectly level straight gaze, both ears visible in equal amounts, NO perspective tilt or rotation, bilateral symmetry. Long dark espresso hair pulled very tightly and entirely back off the face, bare clear forehead and temples, NO bangs or stray hair, NO accessories or jewelry. White crew neck top. Extremely tight square crop: just above her hairline through just below her chin with face filling the frame, eyes about 46% down from top. Plain light neutral gray background. Uniform flat cross polarized white studio light on all sides; flat albedo with minimal shading and no directional shadows, no strong gloss. Pores and skin tone details in natural sharp focus across entire face. This is a clean photographic face scan source image only, no other images on it, no guides, no borders, no text or watermark, absolutely no real person or existing IP. Exactly one face.
+```

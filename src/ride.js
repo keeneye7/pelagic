@@ -7,6 +7,7 @@ import {glide,carve} from './powderLine.js'
 import {realAcceleration} from './descent.js'
 import {forwardStep} from './wheelPath.js'
 import {surfLine} from './surfFlow.js'
+import {cadenceForPower} from './pedalMotion.js'
 import {Pacing,racingLine,descendTogether,corridorLean} from './pacing.js'
 // Start alongside the centre lines even on the first frame of a jump
 // into a coastal segment. The turn offset follows the lane through the
@@ -92,7 +93,7 @@ export class Ride {
   tick(input,dt) {
     const r=this.r, w=clamp(input.watts||0,0,4000)
     const rpm=input.cadence===null||input.cadence===undefined
-      ? (w?clamp(42+Math.sqrt(w)*3.05,25,144):0):clamp(input.cadence,0,250)
+      ? cadenceForPower(w):clamp(input.cadence,0,250)
     const u=w/this.reference, s=this.s
     this.watts=damp(this.watts,w,3.4,dt);this.rpm=damp(this.rpm,rpm,5,dt)
     this.crank+=TAU*this.rpm/60*dt

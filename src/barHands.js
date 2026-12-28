@@ -226,6 +226,7 @@ function controls(low,drop){
 }
 
 let close,far,lowGrip,highGrip
+const bareBars=[]
 export function grip(parent,side,light){
   close??=controls(false)
   far??=controls(true)
@@ -235,7 +236,16 @@ export function grip(parent,side,light){
   const fingers=install(group,far.fingers,'Fingers',light)
   const handle=install(group,far.lever,'Brake lever',light)
   handle.position.set(.211,1.021,-.657)
-  return {squeeze(amount,first,drop){
+  return {bare(){
+    if(!bareBars[index]){
+      const kit=new Kit(true)
+      wrappedBar(kit);hoods(kit);hose(kit,side)
+      bareBars[index]=kit.geometry()
+    }
+    hood.geometry=bareBars[index]
+    fingers.visible=false
+  },squeeze(amount,first,drop){
+    fingers.visible=true
     const detail=drop?(first?(highGrip??=controls(false,true)):(lowGrip??=controls(true,true))):first?close:far
     hood.geometry=detail.bars[index]
     fingers.geometry=detail.fingers

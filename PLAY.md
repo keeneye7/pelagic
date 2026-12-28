@@ -1,21 +1,52 @@
-# Pelagic · Horizon preview · Player guide
+# Pelagic · Rider Studio · Player guide
 
-[Play online](https://keeneye7.github.io/pelagic/) · [한국어](PLAY.ko.md) · [Production notes](https://keeneye7.github.io/)
+[Local player](http://127.0.0.1:4952/) · [한국어](PLAY.ko.md) · [Production notes](https://keeneye7.github.io/)
 
 Choose **Try without a trainer** to get moving. The bike steers for you. From Grand tour, press `N` for the ocean, `N` again for flight and once more for the snow. Press `C` twice from chase view on the water to see the wave from the side.
+
+## Try Yuna
+
+In the running local player open [Tokyo with loose waves](http://127.0.0.1:4952/?route=tokyo&demo=yuna) or [the same start with a sport tie](http://127.0.0.1:4952/?route=tokyo&demo=yuna&hair=cascade). The demo starts silently with simulated power in **Rider front**. Press `C` for [Close follow](http://127.0.0.1:4952/?route=tokyo&demo=yuna&view=follow) and again for **Chase**. Your stored rider stays unchanged.
+
+To customize the V-Core top and Contour shorts, open [Yuna in the studio](http://127.0.0.1:4952/?route=tokyo&studio=fit&model=female&outfit=contour). **Rider** offers **Sculpt**, **Waves**, **Sport tie** and **Side-swept** fringe. In **Kit** choose **V-Core + Contour** or the original **Hardtop**, set shorts color and length, then **On bike** to see the fit in motion. The portrait uses the same head as the helmet view. Snow goggles stay on in powder.
+
+In [Under helmet](http://127.0.0.1:4952/?route=tokyo&studio=ride&model=female&outfit=contour&helmet=tie), select **Ponytail**, **Braid** or **Low bun** to gather your hair on the bike. Switch to **Portrait** to see the original cut. **Same** follows your main hairstyle. The setting hides for a bob or short cut and returns with longer hair. **Hair** in the library transfers both choices. Try [a braid in Close follow](http://127.0.0.1:4952/?route=tokyo&demo=yuna&view=follow&helmet=plait).
+
+## Compare a fit
+
+Open [Yuna’s draft](http://127.0.0.1:4952/?route=tokyo&studio=shape) or go to **Rider → Sculpt rider**. Start with the six **Body** sliders, then try **Face** to adjust cheekbones, jaw, nose, smile and iris color. Tap a number to reset that value. **Reset** affects just the visible section.
+
+Select **Set reference**, make an edit and hold **Hold to compare** to see the reference without advancing the pedals. In **Lighting**, rotate the light or try the side and rim presets. **Clay** shows the shape in grayscale. **Views** shows the same moment from six directions. Pick a tile to pause there. The fourth tile looks up at the jaw in a portrait or shows the back in a full-body view. Save a card to keep the light and pose. Only your rider settings go into a ride.
+
+## Try four pedal rhythms
+
+[Open the riding preview](http://127.0.0.1:4952/?studio=ride&model=female&outfit=contour&hair=cascade). In **Kit → On bike** try **Coast**, **Tempo**, **Big gear** and **Sprint**. Set the power and cadence separately, or press **Auto RPM** to estimate cadence from power. With Auto RPM on, the crank slows to rest at zero watts and the wheel coasts. Press pause to compare the same crank angle at different loads. These controls only animate the preview. They send no trainer commands.
+
+Hold cadence at **76 rpm** and switch from **55 W** to **275 W**. Watch the front of the thigh load first, then the back of the thigh and calf. Switch to **Coast** while moving. Tension fades as the wheel and loose hair continue moving. [How the rider simulation works](docs/RIDER-DYNAMICS.md)
+
+## Make your first rider
+
+Open **Rider & bike → Library** at home or while paused. In the local player, [start with Mina](http://127.0.0.1:4952/?route=tokyo&studio=library&model=female&outfit=tank). The game opens a draft. Your saved rider stays available if you cancel.
+
+1. Pick **Iris** in the card row. Select **Hair** to try her ponytail on Mina. Add **Kit** and **Shoes** separately. Each item keeps Mina’s face, build, height and skin tone. **Use rider** loads the complete card.
+2. Pick **Pose** for the saved warm-up. Drag **Movement** or press play. In **Kit → On bike**, you can preview 0–500 W and stop the pedals at any crank angle. The preview runs independently of your trainer and ride log.
+3. Give the draft a name and select **Keep card**. This creates a copy in this browser. The arrows above the portraits switch pages. **Remove** asks for a second click. **Save** at the bottom changes the rider for your rides. **Cancel** restores the previous rider and keeps any cards you explicitly added.
+4. Open **Character sheet**. Choose **Studio** or **Lineup** for a PNG, pick any image under **Items**, or save the current **Scene**. **Export ZIP** includes the selected sheet, views, parts, local indexes and `pelagic.json`. Use **Open settings** with the ZIP or JSON to restore the draft. Unpacking is optional.
+
+The browser stores cards per address. Save a file before switching devices, ports or browsers. A card contains a name you choose, appearance, gear and studio pose. It does not contain workouts or device identifiers. Check the name before sharing a file.
 
 ## Five new courses in Horizon
 
 Select **Explore 5 new routes** on the home screen. New York, Seoul, Tokyo, Zion and Yosemite each include a 24-second tour. Use **Set start point**, then **Try without a trainer**. Press `N` for the next stop, `V` to change the light and `Space` to brake. Pause to switch courses without clearing the log. These are indoor simulations. Parts of the real Sumida terrace prohibit cycling. Open **Data and licences** for provenance and downloads.
 
-For a direct start, open [the fountain in Seoul](https://keeneye7.github.io/pelagic/?route=seoul&scene=2) or append `?route=seoul&scene=2` to the local game address. The second of five Seoul scenes opens at the fountain. Replace `seoul` with `nyc`, `tokyo`, `zion` or `yosemite` and choose a scene from 1 to 5. Starting a ride still requires your selection. **Ride settings → Neural lighting & detail** is available on supported High and Native configurations.
+For a direct start, open [the fountain in Seoul](http://127.0.0.1:4952/?route=seoul&scene=2) or append `?route=seoul&scene=2` to the local game address. The second of five Seoul scenes opens at the fountain. Replace `seoul` with `nyc`, `tokyo`, `zion` or `yosemite` and choose a scene from 1 to 5. Starting a ride still requires your selection. **Ride settings → Neural lighting & detail** is available on supported High and Native configurations.
 
 ## Where to play
 
-- [Play Horizon](https://keeneye7.github.io/pelagic/) or [open the 1.0 archive](https://keeneye7.github.io/pelagic/v1/). English opens by default. Select **한국어** on the first screen to switch languages.
+- **Previous public editions** · [Play Horizon](https://keeneye7.github.io/pelagic/) or [open the 1.0 archive](https://keeneye7.github.io/pelagic/v1/). English opens by default. Select **한국어** on the first screen to switch languages.
 - For offline play, open the standalone `Pelagic.html` in desktop Chrome.
 - For the local player, unzip `Pelagic-play.zip` completely. Use Node.js 22.12 or later and open `Play Pelagic.command` on macOS or `Play Pelagic.cmd` on Windows. No other packages are needed.
-- From a terminal, run `node tools/serve.js` in the player folder and open [Grand tour](http://127.0.0.1:4865/?route=tour). Use the address shown in the terminal if the launcher selected another port. Stop the server with `Ctrl+C` after closing the tab.
+- From a terminal, run `node tools/serve.js` in the player folder and open [Grand tour](http://127.0.0.1:4952/?route=tour). Use the address shown in the terminal if the launcher selected another port. Stop the server with `Ctrl+C` after closing the tab.
 - A source checkout needs `npm ci` and `npm run build` first. Serve `dist/` through the local server.
 
 WebGL 2 is required. For a steadier ride, lower the quality and enable **Reduce visual effects** in **Ride settings**. Ride audio starts after your input.
@@ -48,7 +79,7 @@ Choose **Set start point** or press `Enter`. Back on the first screen, choose **
 | `↑ ↓`, `W S` or `＋ −` | Adjust demo watts. Press `0` or tap the watts to coast, then repeat to restore power. |
 | `← →` or `A D` | Move across the line, including with auto steer on. |
 | `Space` | Jump on the coast, trail or surf. Hold to brake on road, freeride and snow descents. |
-| `C` | Switch between chase, handlebar and cinematic views. |
+| `C` | Switch between chase, handlebar, cinematic, rider front and close follow views. |
 | `V` | Change the light, mist, season or snowfall where available. |
 | `N` | Advance to the next landscape on multi-section routes. |
 | `H` or tap the scenery | Hide or restore the gauges. Resistance release stays accessible. |

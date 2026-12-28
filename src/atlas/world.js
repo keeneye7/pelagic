@@ -126,7 +126,7 @@ export class AtlasWorld{
     const {cam,level,clock}=g
     if(menu||g.pov===2){
       director(cam,ride,clock,menu,g.reduced)
-      g.compose(menu)
+      g.compose(menu,ride)
     }
     streetLight(this,g,ride,dt,menu)
     this.contact.draw(g)

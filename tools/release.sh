@@ -23,6 +23,7 @@ git archive --prefix=Pelagic/ --format=zip -o "$stage/Pelagic-source.zip" HEAD
 git archive --prefix=Pelagic-skill-pack/ --format=zip -o "$stage/Pelagic-skills.zip" HEAD \
   skills LICENSE docs/RESEARCH.md docs/RESEARCH.en.md docs/sources.csv docs/qa \
   docs/HORIZON-LOG.ko.md docs/horizon-sources.csv \
+  docs/RIDER-STUDIO.md docs/RIDER-RESEARCH.ko.md docs/rider-sources.csv docs/CAMELLIA.md \
   ':(exclude)docs/qa/horizon/detail'
 mkdir -p "$game/tools"
 cp -R dist "$game/"

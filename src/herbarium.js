@@ -1,3 +1,4 @@
+import {scanLevels} from './visibility.js'
 // Runtime reader for trees and stones from tools/geo. The format is little endian
 // and the variable-length streams align to two bytes, not four.
 import * as T from 'three'
@@ -72,8 +73,8 @@ import {binaryAsset} from './binary.js'
 const rawAsset=name=>binaryAsset('art/'+name)
 
 export async function loadPlants(loader){
-  const [raw,...textures]=await Promise.all([
-    rawAsset('grove.bin'),
+  const [raw,indices,...textures]=await Promise.all([
+    rawAsset('grove.bin'),rawAsset('grove-lod.bin'),
     ...['fern_02','shrub_02'].map(f=>loader.loadAsync(asset('art/'+f+'.png')))
   ])
   for(const map of textures){
@@ -81,12 +82,15 @@ export async function loadPlants(loader){
     map.colorSpace=T.SRGBColorSpace
     map.anisotropy=4
   }
-  return {...readPlants(raw),textures}
+  const flora=readPlants(raw)
+  const wood=flora.trees.map(row=>row.wood)
+  const levels=scanLevels([...wood,...flora.plants],indices)
+  return {...flora,textures,levels:levels.slice(0,wood.length),leaves:levels.slice(wood.length)}
 }
 
 export async function loadBasalt(loader){
-  const [bytes,diffuse,normal,face,relief]=await Promise.all([
-    rawAsset('pali.bin'),
+  const [bytes,indices,diffuse,normal,face,relief]=await Promise.all([
+    rawAsset('pali.bin'),rawAsset('pali-lod.bin'),
     ...['pali-diff','pali-nor_gl','strata','strata-slope'].map(f=>loader.loadAsync(asset('art/'+f+'.jpg')))
   ])
   for(const m of [diffuse,normal,face,relief]){
@@ -95,5 +99,6 @@ export async function loadBasalt(loader){
     m.wrapS=m.wrapT=T.RepeatWrapping
   }
   diffuse.colorSpace=face.colorSpace=T.SRGBColorSpace
-  return {...readRocks(bytes),diffuse,normal,face,relief}
+  const {stones}=readRocks(bytes)
+  return {stones,levels:scanLevels(stones,indices),diffuse,normal,face,relief}
 }

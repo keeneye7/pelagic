@@ -42,3 +42,43 @@ test('Staged and immediate ocean charts match byte for byte, including negative 
     assert.deepEqual(live.data,staged.data)
   }
 })
+
+test('Staging spreads map and road work and leaves resident maps untouched',()=>{
+  const queue=new Staging(),steps=[]
+  const ren={properties:{get:t=>({__version:t.uploaded})},initTexture:t=>steps.push(t.name)}
+  const maps=[null,{isTexture:true,name:'albedo',version:2,uploaded:1},
+    {isTexture:true,name:'ice',version:2,uploaded:2},{isTexture:true,name:'soil',version:3}]
+  queue.prepare('pass',ren,maps,[2,6],row=>steps.push(row))
+  queue.step(1)
+  assert.deepEqual(steps,['albedo'])
+  queue.step(.012)
+  assert.deepEqual(steps,['albedo'])
+  for(let i=0;i<4;i++)queue.step(.036)
+  assert.deepEqual(steps,['albedo','soil',2,6])
+  queue.prepare('pass',ren,maps)
+  queue.clear()
+  queue.step(1)
+  assert.equal(steps.length,4)
+})
+
+test('A tour preloads only the approaching leg or the next view after an explicit jump',()=>{
+  const queue=new Staging()
+  const sea={route:{},start:80000,end:104600,views:[10980,17340]}
+  const pass={route:{},start:0,end:6000}
+  const ride={current:sea,s:80200,legs:[sea,pass],leg:0}
+  assert.equal(queue.approach(ride),undefined)
+  ride.scoutNext=true;ride.s=90980
+  assert.deepEqual(queue.approach(ride),{route:sea.route,start:97340})
+  assert.equal(queue.approach(ride),undefined)
+  ride.scoutNext=true;ride.s=97340
+  assert.equal(queue.approach(ride),pass)
+  assert.equal(queue.approach(ride),undefined)
+  ride.s=104467
+  assert.equal(queue.approach(ride),undefined)
+  delete ride.staged
+  assert.equal(queue.approach(ride),pass)
+  queue.plan('previous',0,1,id=>id)
+  ride.current=pass;ride.leg=1;ride.s=4
+  assert.equal(queue.approach(ride),undefined)
+  assert.equal(queue.pending,null)
+})

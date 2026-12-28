@@ -63,6 +63,12 @@ export function skyExposure(field){
     data[k*4+2]=Math.round(255*clamp(.5+convex*.128))
     data[k*4+3]=Math.round(255*clamp(.44-.57*skyline))
   }
+  return exposureMap(data,field)
+}
+
+export function exposureMap(data,field){
+  const w=field.nx*16,h=field.nz*16
+  if(data.length!==w*h*4)throw Error('Wrong snow exposure size')
   const tex=new T.DataTexture(data,w,h,T.RGBAFormat)
   tex.generateMipmaps=true
   tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter

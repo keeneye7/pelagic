@@ -13,11 +13,37 @@ export class Staging{
     this.key=null
     this.wait=0
   }
+  approach(ride){
+    const leg=ride.current
+    if(ride.inbound!==leg){
+      ride.inbound=leg
+      this.clear()
+    }
+    // Only prefetch a distant view after a deliberate jump. An ordinary
+    // rider has no need for that extra work until close to a boundary.
+    if(ride.scoutNext){
+      ride.scoutNext=false
+      const point=leg.views?.find(v=>ride.s<leg.start+v-1)
+      if(point!==undefined)return {route:leg.route,start:leg.start+point}
+    }else if(leg.end-ride.s>=160||ride.staged===leg)return
+    ride.staged=leg
+    return ride.legs[ride.leg+1]
+  }
   plan(key,first,last,build){
     this.clear()
     this.key=key
     this.pending=Array.from({length:last-first+1},(_,i)=>first+i)
     this.build=build
+  }
+  // Cold light maps and the first pass blocks can be much more expensive
+  // than an ordinary track tile. Spread them over the approach, leaving the
+  // visible set unchanged. A renderer can still load any missing items.
+  prepare(key,ren,maps,rows=[],build=null){
+    const pending=maps.filter(t=>t?.isTexture&&ren.properties.get(t).__version!==t.version)
+    this.plan(key,0,pending.length+rows.length-1,i=>{
+      if(i<pending.length)ren.initTexture(pending[i])
+      else build(rows[i-pending.length])
+    })
   }
   step(dt){
     if(!this.pending?.length)return

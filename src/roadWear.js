@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {kits,cssColor} from './fit.js'
 import {Model} from './models.js'
 import {rng,sin,cos,TAU} from './route.js'
 
@@ -124,32 +125,33 @@ export function raceShoe(side,guide){
 
 // The same cutting pattern is printed for the two colourways. Its vertical
 // coordinate is distance along the back in metres, not a ring number.
-function dye(guide){
+function dye(guide,jersey){
   const canvas=document.createElement('canvas')
   const w=canvas.width=1536,h=canvas.height=640,c=canvas.getContext('2d')
-  const base=guide?'#efece5':'#22313c',side=guide?'#c2c6c8':'#1d2631'
-  const accent=guide?'#328287':'#de552f',ink=guide?'#18232a':'#f2ede0'
-  c.fillStyle=base;c.fillRect(0,0,w,h)
+  const [base,side,accent,ink]=guide?['#efece5','#c2c6c8','#328287','#18232a']:kits[jersey].map(cssColor)
+  const fade=c.createLinearGradient(0,0,0,h)
+  fade.addColorStop(0,side);fade.addColorStop(.215,base);fade.addColorStop(.52,base);fade.addColorStop(1,side)
+  c.fillStyle=fade;c.fillRect(0,0,w,h)
   for(const s of [-1,1]){
     c.save();c.translate(w/2,0);c.scale(s,1)
     c.beginPath();c.moveTo(309,0);c.lineTo(617,0)
     c.quadraticCurveTo(421,206,495,406);c.lineTo(469,h);c.lineTo(278,h)
     c.quadraticCurveTo(261,375,355,154);c.lineTo(309,0);c.closePath()
     c.fillStyle=side;c.fill()
-    c.strokeStyle=guide?'#888b8c':'#0a191d';c.lineWidth=4;c.stroke()
+    c.globalAlpha=.7;c.strokeStyle=accent;c.lineWidth=5;c.stroke()
     c.globalAlpha=.64
     for(let i=0;i<72;i++){
       c.fillStyle=accent
       c.fillRect(332+Math.sin(i*.12)*18,83+i*3.6,81+i*.6,1.6)
     }
-    c.globalAlpha=1
-    c.strokeStyle=guide?'#c9cbcf':'#1b232c';c.lineWidth=3
+    c.globalAlpha=.38
+    c.strokeStyle=side;c.lineWidth=3
     c.beginPath();c.moveTo(98,-10);c.bezierCurveTo(178,114,272,112,243,255)
     c.lineTo(207,417);c.lineTo(240,h);c.stroke()
     c.restore()
   }
   c.fillStyle=ink;c.textAlign='center'
-  c.font='italic 900 74px Arial';c.fillText('PELAGIC',768,277,354)
+  c.font='italic 900 78px Arial';c.fillText('PELAGIC',768,277,365)
   c.fillStyle=accent;c.fillRect(645,296,246,7)
   c.fillStyle=ink;c.font='bold 22px Arial';c.fillText('C Y C L I N G',768,337)
   c.fillStyle=accent;c.fillRect(752,0,32,71)
@@ -159,11 +161,10 @@ function dye(guide){
   tex.wrapS=T.RepeatWrapping;tex.anisotropy=4;tex.colorSpace=T.SRGBColorSpace
   return tex
 }
-const jerseys=[]
-export function jerseyCloth(guide){
-  if(jerseys[+guide])return jerseys[+guide]
+export function jerseyCloth(guide,jersey){
   const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.71})
-  const transfer=dye(guide)
+  const transfer=dye(guide,jersey)
+  mat.addEventListener('dispose',()=>transfer.dispose())
   mat.customProgramCacheKey=()=> 'printed'
   mat.onBeforeCompile=s=>{
     s.uniforms.dyeMap={value:transfer}
@@ -177,12 +178,12 @@ export function jerseyCloth(guide){
       .replace('#include <color_fragment>',`
         #include <color_fragment>
         vec3 knit=texture2D(dyeMap,panelCoord).rgb;
-        float region=smoothstep(.004,.045,panelCoord.y)*(1.-smoothstep(.946,.99,panelCoord.y));
+        float region=smoothstep(.063,.096,panelCoord.y)*(1.-smoothstep(.977,1.04,panelCoord.y));
         vec2 st=panelCoord*vec2(561.,233.);
         float AA=1.-smoothstep(.45,1.13,max(length(dFdx(st)),length(dFdy(st))));
         float thread=cos(6.283185*st.x)*cos(6.283185*(st.y+st.x*.43));
         float occlude=mix(1.,smoothstep(.025,.108,panelLift),smoothstep(.041,.106,panelLift));
-        diffuseColor.rgb*=mix(vec3(1.),knit,region)*occlude*(1.+.152*AA*thread);
+        diffuseColor.rgb=mix(diffuseColor.rgb,.91*knit,region)*occlude*(1.+.152*AA*thread);
       `)
       .replace('#include <lights_fragment_end>',`
         #include <lights_fragment_end>
@@ -190,19 +191,24 @@ export function jerseyCloth(guide){
         reflectedLight.indirectSpecular+=vec3(.044,.05,.06)*edge;
       `)
   }
-  jerseys[+guide]=mat
   return mat
 }
 
 // Contour each pocket over the lumbar area; jersey folds carry through
 // under them. The elastic top slopes down slightly towards the flank.
-export function pockets(m,guide){
-  const fabric=guide?0xe9e9e4:0x263744,shadow=guide?0xb0b2ba:0x111925
+export function pockets(m,guide,jersey,cut){
+  const [fabric,shadow,accent]=guide?[0xe9e9e4,0xb0b2ba,0x37969a]:kits[jersey]
+  function sample(y){
+    const i=cut.findIndex(row=>row[0]>=y)
+    const a=cut[i-1],b=cut[i],t=(y-a[0])/(b[0]-a[0])
+    return [a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]
+  }
   for(let n=-1;n<=1;n++){
     const from=n*.623-.295,to=n*.623+.295
     const path=(a,h,depth)=>{
-      const x=.167*sin(a)
-      return [x,.124+.127*h-.008*Math.abs(n),(.135-.011*h)*cos(a)+depth]
+      const y=.13+.111*h-.006*Math.abs(n)
+      const [w,d]=sample(y)
+      return [(w+.004)*sin(a),y,(d+.006)*cos(a)+depth]
     }
     const segments=10
     const geo=new T.PlaneGeometry(1,1,segments,4)
@@ -215,7 +221,7 @@ export function pockets(m,guide){
     geo.computeVertexNormals();m.put(geo,fabric,[0,0,0])
     for(let i=0;i<segments;i++){
       const at=u=>path(from+(to-from)*u,1,.006+.011*sin(3.14159*u))
-      m.line(at(i/segments),at((i+1)/segments),.004,.004,shadow)
+      m.line(at(i/segments),at((i+1)/segments),.003,.003,!n&&i>=3&&i<7?accent:shadow)
     }
     for(const a of [from,to])m.line(path(a,0,.005),path(a,1,.006),.0028,.0028,shadow)
   }

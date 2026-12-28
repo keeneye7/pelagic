@@ -21,7 +21,7 @@ const tag=(name,contents)=>{
   return `<script type="application/octet-stream" id="media/${name}" data-mime="${type}">${b64(contents)}</script>`
 }
 const pack=[]
-for(const group of ['art','bernard','verbier','cards','atlas']){
+for(const group of ['art','bernard','verbier','cards','atlas','rider']){
   for(const file of (await readdir(resolve(publicDir,group))).sort()){
     if(file.startsWith('.'))continue
     const name=group+'/'+file

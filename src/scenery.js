@@ -1,3 +1,5 @@
+import {plantBatch} from './plantWindow.js'
+import {landscapeDetail} from './visibility.js'
 import {roadside,galvanized,exposedEdge} from './roadEdge.js'
 import {viaduct,bridgeMaterials} from './viaduct.js'
 import {villageModels,village} from './lookout.js'
@@ -225,8 +227,11 @@ export class Garden {
     this.bridges=bridgeMaterials(art,light)
     this.galvanized=galvanized(art)
     this.leaf=botany(register,art,light)
+    art.flora.levels?.forEach((levels,i)=>{this.prototypes['stem'+i].levels=levels})
+    art.flora.leaves?.forEach((levels,i)=>{this.prototypes['leaf'+i].levels=levels})
     for(let i=0;i<3;i++){
       register('stone'+i,art.basalt.stones[i],cliff,true,i===2?680:288)
+      this.prototypes['stone'+i].levels=art.basalt.levels?.[i]
     }
     villageModels(register,art,light)
     const sky=drifting(false,light,this.surf)
@@ -260,13 +265,27 @@ export class Garden {
       outcrops(path,surface,put,rand)
     }
     offshore(path,surface,put,rand)
-    for(const [key,list] of Object.entries(batches)){
-      const {g,mat,cast,range}=this.prototypes[key]
+    const group=(key,list)=>{
+      const {g,mat,cast,range,levels}=this.prototypes[key]
       const inst=new T.InstancedMesh(g,mat,list.length)
       list.forEach(([transform,color],i)=>{inst.setMatrixAt(i,transform);inst.setColorAt(i,color)})
       inst.castShadow=cast;inst.receiveShadow=true
+      if(levels)inst.userData.lod=landscapeDetail(inst,levels,list)
+      if(/^(?:stem|broad|leaf|crown|palm|flax)/.test(key))
+        inst.userData.plants=plantBatch(inst,list,key.startsWith('leaf'))
       inst.userData.range=range
       chunk.add(inst)
+    }
+    for(const [key,list] of Object.entries(batches)){
+      // A trunk beside the rider should not force all trunks in the
+      // next bend to use their closest level.
+      if(!key.startsWith('stem')||list.length<6){group(key,list);continue}
+      const runs=[[],[],[]]
+      for(const pair of list){
+        const z=-pair[0].elements[14]
+        runs[Math.min(2,Math.max(0,Math.floor(3*z/length)))].push(pair)
+      }
+      for(const part of runs)if(part.length)group(key,part)
     }
   }
   update(time,s,base,route){

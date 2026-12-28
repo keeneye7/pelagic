@@ -3,6 +3,7 @@
 // microphone, Bluetooth connection or production debug API is involved.
 import {execFileSync,execFile,spawn} from 'node:child_process'
 import {atlasFilm} from '../src/atlas/films.js'
+import {riderFilm,projection} from './rider/film.mjs'
 import {receiveFrames} from './frames.mjs'
 import {homedir} from 'node:os'
 import {resolve} from 'node:path'
@@ -17,7 +18,7 @@ const {values:args}=parseArgs({options:{
 }})
 if(args.help){
   console.log('node tools/replay.mjs --port 5173 --shot tour --width 1920 --fps 60 --audio --out NEW_DIRECTORY')
-  console.log('Shots: tour, atlas, atlas-sweep, pass, one-pass, water, flight, powder, coast, still-water, surf, orbit, compare, sweep, smoke. See the shot list in this file.')
+  console.log('Shots: tour, rider, rider-proof, atlas, atlas-sweep, pass, one-pass, water, flight, powder, coast, still-water, surf, orbit, compare, sweep, smoke. See the shot list in this file.')
   process.exit()
 }
 const fps=Number(args.fps),width=Number(args.width),height=width*9/16,port=Number(args.port)
@@ -30,9 +31,10 @@ function command(...params){
   return execFileSync(cli,['--space',space,...params],{maxBuffer:16<<20,timeout:30000,encoding:'utf8'}).trim()
 }
 const ev=expr=>command('eval',expr)
-const shots=({tour,atlas:atlasFilm,'atlas-sweep':atlasFilm.map(s=>({...s,seconds:1})),pass,water,flight,'one-pass':[shot('bernard',460,1,48,19,121,2.83)],powder:[powder],coast:[coast],'still-water':[tide],surf:[surf],orbit:[orbit],compare:[tide,surf],
+const shots=({tour,rider:riderFilm,'rider-proof':riderFilm.map(c=>({...c,seconds:.5})),atlas:atlasFilm,'atlas-sweep':atlasFilm.map(s=>({...s,seconds:1})),pass,water,flight,'one-pass':[shot('bernard',460,1,48,19,121,2.83)],powder:[powder],coast:[coast],'still-water':[tide],surf:[surf],orbit:[orbit],compare:[tide,surf],
   sweep:tour.map(s=>({...s,seconds:1.5})),smoke:[{...tide,seconds:.5},{...powder,seconds:.5}]})[args.shot]
 if(!Array.isArray(shots))throw Error('Unknown shot')
+if(args.audio&&shots.some(clip=>clip.view))throw Error('The rider studio film is silent. Omit --audio.')
 if(existsSync(destination))throw Error('Choose a new output directory')
 if(!existsSync(cli))throw Error('Nabitab CLI not found, set NABITAB_BIN')
 execFileSync('ffmpeg',['-version'])
@@ -54,18 +56,20 @@ try{
   const invoke=promisify(execFile)
   command('task','start','실제 게임 주행 프레임 녹화')
   for(const clip of shots){
-    const url=base+'?route='+clip.route
+    const url=base+'?route='+clip.route+(clip.view?'&studio=kit&model=female&outfit=duo':'')
     command('go',url+'&take='+frame)
     command('wait','js=!!window.lab||!!window.pelagicError','--timeout','16000')
     // Keep the view fixed in the stationary water experiment. Only absolute
     // game time advances. Other takes run the same 120 Hz integrator as play.
-    const status=ev(`(()=>{
+    const status=ev(`(async()=>{
       if(!window.lab||location.origin!==${JSON.stringify(base.slice(0,-1))})return window.pelagicError||'Not a Pelagic development scene';
       const {ride,g}=lab,clip=${JSON.stringify(clip)};
       lab.fixed=true;g.reduced=false;g.level=3;
       g.cam.aspect=16/9;g.optics.resize(${width}/devicePixelRatio,${height}/devicePixelRatio,3);
+      if(clip.looks&&!clip.view)g.hero.configure(clip.looks[0]);
+      const print=clip.looks?await (${projection.toString()})(lab,clip,${width},${height}):null;
       lab.setupTake(ride,g,clip);
-      g.render(ride,0);
+      if(!clip.view)g.render(ride,0);
       if(clip.hold){
         const camera=g.cam.clone(),ocean=g.world.ocean,prepare=ocean.prepare.bind(ocean);
         ocean.prepare=(cam,...args)=>{cam.copy(camera);prepare(cam,...args)};
@@ -96,17 +100,19 @@ try{
       lab.replay=async frame=>{
         if(frame!==i||!lab.fixed)throw Error('Capture clock interrupted');
         const dt=1/${fps};
-        if(!clip.hold)ride.step(dt,{watts:clip.watts});
+        if(!clip.hold&&!clip.view)ride.step(dt,{watts:clip.watts});
         if(sfx){
           for(const [event] of ride.events)sfx.accent(event);
           sfx.update(ride,g.clock+dt,i*dt);
         }
-        g.render(ride,dt);ride.events.length=0;
+        if(!clip.view)g.render(ride,dt);
+        const canvas=print?print(i*dt):g.canvas;
+        ride.events.length=0;
         if(lab.shaderError)throw Error(lab.shaderError.slice(0,160));
         i++;
         // Background tabs throttle asynchronous canvas encoders severely
         // at 4K. Capture this exact frame before the drawing buffer clears.
-        const uri=g.canvas.toDataURL('image/jpeg',.966),prefix='data:image/jpeg;base64,';
+        const uri=canvas.toDataURL('image/jpeg',.966),prefix='data:image/jpeg;base64,';
         if(!uri.startsWith(prefix))throw Error('JPEG encoding failed');
         const raw=uri.slice(prefix.length);
         const jpeg=Uint8Array.fromBase64?Uint8Array.fromBase64(raw):
@@ -117,7 +123,7 @@ try{
         if(!ack.ok)throw Error('Frame receiver returned '+ack.status);
       };
       lab.logReplay=()=>JSON.stringify([ride.s,ride.speed,g.clock,g.cam.position.toArray(),g.cam.quaternion.toArray(),g.ren.getContext().getError()]);
-      return g.canvas.width+'x'+g.canvas.height;
+      return print?'${width}x${height}':g.canvas.width+'x'+g.canvas.height;
     })()`)
     if(status!==width+'x'+height)throw Error('Could not prepare clip. '+status.slice(0,250))
     const begin=JSON.parse(ev('lab.logReplay()'))

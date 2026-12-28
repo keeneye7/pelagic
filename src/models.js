@@ -85,7 +85,13 @@ export function palm(){
       }
     }
   }
-  return [trunk,mergeGeometries([m.build(),f.build(true).toNonIndexed()])]
+  // Keep the five original vertices per blade. Expanding the indexed
+  // quads here also made the road clearance solver visit every seam twice.
+  const stems=m.build()
+  const n=stems.attributes.position.count,ix=new Uint16Array(n)
+  for(let i=0;i<n;i++)ix[i]=i
+  stems.setIndex(new T.BufferAttribute(ix,1))
+  return [trunk,mergeGeometries([stems,f.build(true)])]
 }
 export function canvasAtlas(){
   const canvas=document.createElement('canvas');canvas.width=2048;canvas.height=1024

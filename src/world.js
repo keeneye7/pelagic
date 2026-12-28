@@ -1,3 +1,4 @@
+import {PlantWindow} from './plantWindow.js'
 import * as T from 'three'
 import {binaryAsset} from './binary.js'
 import {asset} from './assets.js'
@@ -50,6 +51,7 @@ export class World {
       reefField:{value:reefDistance(this.field)},reefOrigin:this.reefOrigin
     })
     this.garden=new Garden(scene,art,light)
+    this.plants=new PlantWindow()
     this.chunks=new Map();this.base=0
   }
   stage(route,s){
@@ -84,6 +86,7 @@ export class World {
   }
   update(s,route,cam,time,ride){
     const here=floor(s/CHUNK)
+    const focus=.5*cam.userData.pixels*cam.projectionMatrix.elements[5]
     // The surfing camera can turn nearly 150 degrees. Give it enough
     // history for palms, sailboats and beacons to leave view at their
     // normal distance, instead of disappearing at the 144 m back edge.
@@ -124,6 +127,7 @@ export class World {
       const delta=id*CHUNK-s,gap=aft>0?max(delta,-delta-CHUNK):delta
       for(const mesh of chunk.children){
         mesh.visible=gap<(mesh.userData.range||Infinity)&&gap>=(mesh.userData.near??-Infinity)
+        if(mesh.visible&&mesh.userData.lod)mesh.userData.lod(cam.position,chunk.position.z,focus)
       }
     }
     this.reefOrigin.value=mod(this.base,8192)

@@ -91,6 +91,8 @@ input[type=checkbox]:checked:after{transform:translateX(17px);background:#143132
   .panel.atlas{padding:12px}.atlas .title h2{font-size:20px}.atlas .title{margin-bottom:11px}}
 .pausebar,.record{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .record{margin-bottom:15px}
+.panel .ride-display{display:block;white-space:pre-line;margin:-3px 0 13px;font-size:13px;font-variant-numeric:tabular-nums;line-height:1.45}
+.panel .ride-display:empty{display:none}
 .record div{border-top:1px solid var(--line);padding-top:10px}
 .record b{font:600 26px var(--bar);margin-right:6px}
 .note{background:#0002;border:1px solid #fff2;border-radius:13px;padding:16px;overflow-wrap:anywhere}
@@ -98,7 +100,8 @@ input[type=checkbox]:checked:after{transform:translateX(17px);background:#143132
 .note .caution{color:#ffb58f}
 .note .live{font:600 34px var(--bar);display:flex;gap:14px;align-items:baseline}
 .live small{display:inline}
-#hud{background:linear-gradient(180deg,#06131e56,transparent 20%,transparent 81%,#0311193d);text-shadow:0 1px 9px #142532a1;font-variant-numeric:tabular-nums}
+#hud:not(.hidden)::before{content:'';position:fixed;inset:0;background:linear-gradient(180deg,#06131e56,transparent 20%,transparent 81%,#0311193d)}
+#hud{text-shadow:0 1px 9px #142532a1;font-variant-numeric:tabular-nums}
 #hud nav{right:2vw;top:3vh;gap:8px}
 #hud nav .round,#hud .pad .round{width:39px;height:39px}
 #hud.hidden{background:none}
@@ -332,5 +335,26 @@ html:lang(ko) .lead p{text-wrap:balance;word-break:keep-all}
 .in-ride-credit{position:absolute;left:50%;transform:translateX(-50%);bottom:max(5px,1.12vh);
   color:white;text-shadow:0 1px 4px #000,0 0 8px #142632;white-space:nowrap;font:500 10px Space,sans-serif}
 @media(max-height:550px){.explore{margin-top:1px;padding:4px 0;font-size:12px}#home .credit{right:3.6vw;bottom:3px;font-size:10px}}
-@media(max-width:650px){#hud .in-ride-credit{font-size:9px;bottom:max(3px,env(safe-area-inset-bottom,0px))}
+@media(max-width:650px){#hud .in-ride-credit{font-size:9px;bottom:3px}
   .map-note{font-size:11px}.explore{font-size:13px}#home .credit{font-size:10px;right:4vw}}
+
+/* Keep the scene edge-to-edge. Move touch targets, race data and media
+   controls inside the cutout and home indicator in both orientations. */
+#hud,#preview{
+  inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.veil{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.veil .panel{max-height:min(92dvh,100%)}
+@media(orientation:landscape) and (max-height:550px){
+  #home{--x:max(5vw,calc(env(safe-area-inset-left) + 12px))}
+  #home nav,#home .credit,#home .how{right:max(3.6vw,calc(env(safe-area-inset-right) + 12px))}
+  #home .routes,#home .how{bottom:max(16px,calc(env(safe-area-inset-bottom) + 5px))}
+  #home .credit{bottom:4px}
+  #hud #hints{max-width:54%;white-space:normal;bottom:16vh}
+  #hud .bottom-left{bottom:calc(4vh + 44px)}
+}
+@media(max-width:560px) and (orientation:portrait){
+  #home .credit{bottom:max(1.5vh,env(safe-area-inset-bottom))}
+  #home .routes,#home .how{bottom:max(6vh,calc(env(safe-area-inset-bottom) + 24px))}
+  #hud .stage{white-space:normal}
+  #hud .stage .values{white-space:nowrap}
+}

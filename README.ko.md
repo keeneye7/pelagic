@@ -1,4 +1,25 @@
-# Pelagic
+# Pelagic · 라이더 스튜디오
+
+**1.1.0-preview.3 · 소스 프리뷰** · [English](README.md) · [시작 가이드](PLAY.ko.md) · [iPhone과 iPad 첫 라이딩 및 KICKR 연결](apple/PLAY.ko.md) · [연구 기록](docs/RIDER-RESEARCH.ko.md) · [모델 제작 과정](tools/rider/README.md)
+
+기본 라이더 다섯 명 중 유나를 고르면 검은 V-Core 탑과 Contour 사이클 쇼츠를 입고 출발합니다. 머리를 어깨 아래로 풀거나 높게 묶을 수 있어요. 스쿼트 중 한 순간이나 페달의 각도까지 보관한 뒤 같은 라이더로 도쿄, 서울과 바다를 달릴 수 있습니다.
+
+[![유나의 모습과 헤어, 의상, 슈즈, 포즈, 자전거를 보여 주는 보관함](docs/qa/riders/wardrobe-ko.png)](PLAY.ko.md)
+
+[웨이브와 웨이브 묶음 비교](docs/qa/riders/yuna.jpg) · [기술 노트](docs/RIDER-STUDIO.md)
+
+### 라이더 스튜디오 실행하기
+
+- **iPhone과 iPad** · [Xcode 빌드 안내](apple/README.md)를 따라 빌드 5를 설치합니다. 16개 코스와 블루투스 트레이너 연결을 지원하며 호환 기기에서 MetalFX를 쓸 수 있습니다. 새로 설치하면 유나로 시작합니다.
+- **소스** · Node.js 22.12 이상에서 `npm ci && npm run build && npm start`를 실행하고 [한국어 보관함](http://127.0.0.1:4952/?route=tokyo&studio=library&model=female&outfit=tank&lang=ko)을 엽니다. 기본 언어는 영어입니다.
+- **유나로 주행** · 로컬 플레이어에서 [웨이브](http://127.0.0.1:4952/?route=tokyo&demo=yuna&lang=ko) 또는 [웨이브 묶음](http://127.0.0.1:4952/?route=tokyo&demo=yuna&hair=cascade&lang=ko)을 열면 도쿄에서 정면 시점으로 달립니다. `C`를 한 번 누르면 [근접 추적](http://127.0.0.1:4952/?route=tokyo&demo=yuna&view=follow&lang=ko)으로, 한 번 더 누르면 추적 시점으로 전환합니다. [스튜디오에서 하드탑 보기](http://127.0.0.1:4952/?route=tokyo&studio=fit&model=female&outfit=hardtop&lang=ko)
+- **헬멧 착용 시** · [묶음 미리보기](http://127.0.0.1:4952/?route=tokyo&studio=ride&model=female&outfit=contour&helmet=tie&lang=ko)에서 헬멧을 쓴 모습과 벗은 모습을 비교해 보세요. **라이더**에서 **그대로**, **묶음**, **브레이드**, **로우 번** 중 하나를 고르세요. 짧은 머리는 항상 원래 모양을 유지합니다.
+- **보관함** · 카드 선택 후 항목을 하나씩 가져옵니다. **카드 보관**으로 복사본을 만들고 아래 **저장**으로 주행할 라이더를 정합니다.
+- **파일** · **캐릭터 시트**에서 여러 각도의 PNG와 ZIP을 만들 수 있습니다. **설정 열기**에서 Pelagic ZIP이나 `pelagic.json`을 고르세요.
+
+이 저장소에는 라이더 스튜디오가 들어 있습니다. 아래 웹 게임과 다운로드는 호라이즌 프리뷰 2입니다. 유나는 로컬에서 실행하거나 Apple 앱을 직접 빌드하면 만날 수 있습니다.
+
+## 웹 게임과 이전 버전
 
 **[호라이즌 바로 타기](https://keeneye7.github.io/pelagic/?lang=ko)** · [제작 노트](https://keeneye7.github.io/?lang=ko) · [v1.1.0-preview.2 다운로드](https://github.com/keeneye7/pelagic/releases/tag/v1.1.0-preview.2) · [English](README.md)
 
@@ -55,12 +76,14 @@ Pelagic은 브라우저에서 16개 코스를 달리는 무료 오픈소스 실�
 | `SHA256SUMS.txt` | 첨부 파일의 SHA-256 해시입니다. |
 
 ```sh
+git clone https://github.com/keeneye7/pelagic.git
+cd pelagic
 npm ci
 npm run build
 npm start
 ```
 
-서버를 시작한 뒤 [로컬 게임](http://127.0.0.1:4865/?lang=ko&route=tour)을 엽니다. `npm run play`로 시작하면 브라우저도 엽니다. `npm run dev`는 개발 서버를 실행하며 `npm run portable`은 오프라인 파일 `releases/Pelagic.html`을 만듭니다. HTTPS로 직접 호스팅할 때는 `dist/` 내용만 올리면 됩니다.
+서버를 시작한 뒤 [로컬 게임](http://127.0.0.1:4952/?lang=ko&route=tour)을 엽니다. `npm run play`로 시작하면 브라우저도 엽니다. `npm run dev`는 개발 서버를 실행하며 `npm run portable`은 오프라인 파일 `releases/Pelagic.html`을 만듭니다. HTTPS로 직접 호스팅할 때는 `dist/` 내용만 올리면 됩니다.
 
 ## 처음 타는 1분
 
@@ -68,7 +91,7 @@ npm start
 
 1. **장비 없이 체험**으로 출발해 보세요. 기본값은 156W와 자동 조향입니다. `↑ ↓`로 파워를 올리고 내립니다. `0` 또는 W 표시를 누르면 0W로 굴러갑니다. 다시 누르면 이전 출력으로 돌아옵니다.
 2. **그랜드 투어**에서 `N`을 한 번 누르면 서핑, 두 번 누르면 구름 비행, 세 번 누르면 설산으로 이동합니다. 건너뛴 거리는 운동량에 더하지 않습니다.
-3. `C`로 추적·핸들·시네마틱 시점을 바꿉니다. 파도에서 시네마틱을 선택하면 카메라가 수면 위에서 라이더를 추월합니다. `V`로 하늘과 계절을 바꾸고 `H` 또는 풍경을 눌러 계기판을 감춥니다.
+3. `C`로 추적·핸들·시네마틱·라이더 정면·근접 추적 시점을 바꿉니다. 파도에서 시네마틱을 선택하면 카메라가 수면 위에서 라이더를 추월합니다. `V`로 하늘과 계절을 바꾸고 `H` 또는 풍경을 눌러 계기판을 감춥니다.
 4. `P`로 쉬거나 **기록 유지하고 코스 변경**을 눌러 다른 길로 갑니다. 주행을 종료한 다음 **CSV 저장**을 누르세요. 새로고침이나 탭 닫기 전까지 기록은 메모리에 있습니다. **지점 저장**은 같은 브라우저에서 다음에 탈 장소 하나를 기억합니다. 첫 화면의 **코스 선택 → 저장 지점**에서 불러오세요. 세부 조작은 [시작 가이드](PLAY.ko.md)에 정리했습니다.
 
 ### 코스 선택
@@ -101,7 +124,7 @@ npm start
 - [물리](src/ride.js)와 [구간 전환](src/tour.js)은 렌더링 주기와 별개로 계산합니다. 동료는 [온라인 학습](src/pacing.js)으로 다음 1초의 노력을 추정해 페이스를 바꿉니다. 학습한 가중치는 세션 안에서 쓰이며 기기에 저항 명령을 보내지 않습니다.
 - [파도](src/breaker.js)는 공간과 시간에 따라 접히는 3차원 표면입니다. 보드 양쪽의 접촉, 테두리 물보라, 착수와 후류를 같은 높이에서 계산합니다. [구름](src/atmosphere.js)은 시선을 따라 밀도장을 적분합니다. [간접광 학습과 재현](docs/cloud-light.md)을 참고하세요.
 - Three.js와 GLSL로 화면을 렌더링합니다. C++17 도구로 미리 만든 대기·해양·식생 자료와 [스위스 지형](docs/TERRAIN.md)과 [태평양의 능선](docs/PACIFIC.md)을 저장소에 넣었습니다. 게임 실행에는 C++ 컴파일러나 GPU 학습 환경이 필요 없습니다.
-- 소리는 Web Audio로 합성합니다. 영상, 음악, 원격 AI 서비스 또는 외부 에셋 서버에 의존하지 않습니다. 브라우저에는 언어·화질·시점 등 선택한 설정과 직접 저장한 출발점 하나를 보관합니다. 파워와 운동 기록을 원격으로 전송하지 않습니다.
+- 소리는 Web Audio로 합성합니다. 영상, 음악, 원격 AI 서비스 또는 외부 에셋 서버에 의존하지 않습니다. 브라우저에는 언어·화질·시점 등 선택한 설정, 라이더 카드와 직접 저장한 출발점 하나를 보관합니다. 파워와 운동 기록을 원격으로 전송하지 않습니다.
 - `npm run verify`로 테스트·가상 장비 시험·경로 검사·빌드를 실행합니다. [검증과 배포](docs/VERIFY.md)에 60fps 녹화, 실제 GPU 측정, 스킬 확인 방법이 있습니다.
 
 ## 다음 프로젝트에서 재사용하기
@@ -109,5 +132,7 @@ npm start
 `$ride-studio`에 영상 링크와 구현 목표를 함께 보내세요. 장면 조사, 연속 지형과 카메라 제작, 기기 연동, 고정 시점 영상과 장거리 경계 검사를 이어서 실행할 수 있습니다. [다섯 스킬의 설치와 예시](skills/README.ko.md)에서 각 도구를 따로 실행하는 방법도 확인할 수 있습니다.
 
 ## 라이선스
+
+라이더 데이터에는 [GNM v4](public/licenses/gnm.txt)에서 가공한 형상과 [NeDO](public/licenses/nedo.txt)로 계산한 옷의 변위가 들어갑니다. ZIP 파일은 [fflate](public/licenses/fflate.txt)로 처리합니다.
 
 직접 작성한 코드·셰이더·절차 모델·제작 도구와 다섯 스킬은 [MIT](LICENSE)입니다. **Derived from © swisstopo.** USGS 3DEP. Contains modified Copernicus Sentinel data 2021, 2023, 2025. 서울의 © OpenStreetMap 기여자 및 Overture 가공 데이터베이스에는 ODbL 1.0, 일본 국토교통성 PLATEAU 및 해당 지자체와 유타 UGRC 도로 자료에는 CC BY 4.0을 적용합니다. NYC Open Data, USDA FSA, NPS의 지형 및 항공사진, Poly Haven 재질, Three.js와 서체에는 각 제공 조건이 적용됩니다. [제작자와 이용 조건](public/credits.html) 및 [라이선스 파일](public/licenses)을 배포본에 함께 넣었습니다. 참고한 원본 영상과 다른 게임의 자산은 배포본에 포함하지 않았습니다.

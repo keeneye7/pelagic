@@ -4,13 +4,16 @@
 // Focus emulation applies only to this private development tab. Measured
 // intervals are browser callbacks, not scan-out or a display FPS guarantee.
 import {run,scene} from './local-lab.mjs'
+import {catalog} from '../src/wardrobe.js'
+import {frontView} from '../src/riderCamera.js'
 import {films} from '../src/atlas/films.js'
 
-async function drive(lab,take,seconds){
+async function drive(lab,take,seconds,profile){
   const {ride,g}=lab
   if(lab.trainer.connected||lab.screen!=='home'||document.hidden)throw Error('Need an unpaired, active test tab')
   lab.fixed=true;g.level=2;g.reduced=false;g.cam.aspect=16/9
   g.optics.resize(1920/devicePixelRatio,1080/devicePixelRatio,2)
+  if(profile)g.hero.configure(profile)
   lab.setupTake(ride,g,take)
   g.render(ride,0)
   const dt=[],wall=[],depth=[]
@@ -69,6 +72,12 @@ async function drive(lab,take,seconds){
 }
 
 const checks=[]
+const kit=process.env.PELAGIC_RIDER
+const yuna=['hardtop','contour'].includes(kit)
+const profile=yuna?{...catalog().find(r=>r.name==='Yuna').fit,outfit:kit}:process.env.PELAGIC_RIDER==='tank'?
+  {model:'female',height:168,skin:'rose',face:'four',hair:'knot',fringe:'slick',tint:'ink',jersey:'mist',outfit:'tank'}:
+  process.env.PELAGIC_RIDER==='duo'?
+  {model:'female',height:168,skin:'sand',tint:'ink',jersey:'iris',outfit:'duo'}:null
 const seconds=Number(process.env.PELAGIC_SECONDS||6)
 if(!Number.isFinite(seconds)||seconds<2||seconds>12)throw Error('Use 2–12 seconds')
 const focus=enabled=>run('cdp','Emulation.setFocusEmulationEnabled',JSON.stringify({enabled}))
@@ -79,15 +88,16 @@ try{
     scene(id+'&scene='+n)
     focus(true)
     try{
-      const clip=films[id].shots[n-1]
-      const row=JSON.parse(run('eval','('+drive.toString()+')(window.lab,'+JSON.stringify(clip)+','+seconds+')'))
+      const clip={...films[id].shots[n-1]}
+      if(yuna)clip.pov=frontView
+      const row=JSON.parse(run('eval','('+drive.toString()+')(window.lab,'+JSON.stringify(clip)+','+seconds+','+JSON.stringify(profile)+')'))
       checks.push(row)
       console.error(id,row.steps,row.meanHz.toFixed(2),row.p95Ms.toFixed(2))
     }finally{focus(false)}
   }
   passed=checks.every(t=>t.steps>0&&t.relight&&t.final>t.station&&t.resolution.join(',')==='1920,1080'&&
     !t.error&&!t.shader&&!t.interrupt&&t.fences.signalledBeforeLastCallback>t.steps*.8)
-  console.log(JSON.stringify({passed,seconds,watts:190,focusEmulation:true,
+  console.log(JSON.stringify({passed,seconds,profile,watts:190,focusEmulation:true,
     method:'rAF, first 1.5 s excluded, no UI/audio, fixed High, simulator, no verification of display scan-out',checks},null,2))
   if(!passed)process.exitCode=1
 }finally{

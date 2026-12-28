@@ -339,7 +339,7 @@ export function fallingWater(guide,uniforms,start){
 // cross-section is sampled in the same moving frame as the ballistic sheet.
 export const sprayVertex=`
 attribute vec4 seed;
-uniform float pixels,seaDetail;
+uniform float pixels,seaDetail,mistRate;
 uniform vec3 board,sun;
 varying vec4 data;
 varying vec4 motion;
@@ -353,9 +353,16 @@ void main(){
   float surf=step(.673,seed.z);
   float cloud=step(.764-.124*wind,seed.y);
   float raw=smoothstep(.48,.92,r.surf);
+  // Keep individual droplets. Mist sprites occupy thousands of pixels
+  // each and overlap within a few metres of the board. Sample a stable
+  // subset of that population, before evaluating its ballistic path.
+  if(raw<.001||seed.w>.64+.37*seaDetail||
+     (cloud>.5&&fract(56.71*seed.x+29.37*seed.w)*mistRate>=1.)){
+    gl_PointSize=1.;gl_Position=vec4(2.,2.,2.,1.);return;
+  }
   Throw c=release(r,shape(r,1.));
   float alpha=raw*(wind+lip+surf*c.splash);
-  if(alpha<.002||seed.w>.64+.37*seaDetail){
+  if(alpha<.002){
     gl_PointSize=1.;gl_Position=vec4(2.,2.,2.,1.);return;
   }
   // Re-use the small seed group at each world row with a different phase.
@@ -456,12 +463,16 @@ void main(){
   alpha*=mix(smoothstep(.179,.983,diameter),.48+.52*diffuse,cloud);
   float rim=pow(max(.0,dot(normalize(p-cameraPosition),sun)),3.46);
   float lit=clamp(.184+.36*launch+.33*along+.147*u+.31*seed.w,0.,1.);
+  // The fragment shader rejects these uniformly invisible points, even
+  // when a large sprite covers the entire near plane.
+  if(alpha<.003){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;}
   data=vec4(alpha,cloud,lit+.497*rim+.217*burst,u);
   motion=vec4(normalize(dir+vec2(.0001)),stretch,diffuse);
   offset=vec2(seed.x+world*.187+u*.076,seed.z+u*.114);
 }`
 export const sprayFragment=`
 uniform sampler2D polarMap;
+uniform float mistRate;
 uniform float gold,marine;
 varying vec4 data;
 varying vec4 motion;
@@ -478,6 +489,8 @@ void main(){
     float air=.45*m.g+.33*m.a+.22*m.r;
     float density=smoothstep(.316,.819,air+.41*(.26-d));
     a*=smoothstep(.0,.247,.493-d)*density*(.367+.134*motion.w);
+    // Preserve optical density for a stack of independent alpha layers.
+    if(mistRate>1.)a=1.-pow(max(.0,1.-a),mistRate);
     l=.48*l+.416*air+.42*p.y;
   }else{
     float r=length(q*vec2(1.,motion.z));

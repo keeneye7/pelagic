@@ -18,7 +18,7 @@ async function setup(t,control){
   fake.power(200)
   if(control){trainer.control.enabled=true;await trainer.control.start()}
   const noop=()=>{}
-  const env={stepForDisplay,screen:'ride',hardware:true,trainer,ride:new Ride(),uiTime:0,lastUi:0,storageNote:'',
+  const env={pad:null,stepForDisplay,screen:'ride',hardware:true,trainer,ride:new Ride(),uiTime:0,lastUi:0,storageNote:'',
     aud:{stop:noop,update:noop,accent:noop},g:{render:noop,prepareLeg:noop,clock:0},show:noop,
     resetInput:noop,pressed:new Set(),opts:{quality:1},readings:noop}
   runInNewContext(handler('pause','resume')+handler('playing','frame'),env)

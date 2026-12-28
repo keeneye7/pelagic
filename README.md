@@ -1,4 +1,25 @@
-# Pelagic
+# Pelagic · Rider Studio
+
+**1.1.0-preview.3 · Source preview** · [한국어](README.ko.md) · [Player guide](PLAY.md) · [iPhone & iPad · Metal and trainer setup](apple/README.md) · [Rider notes](docs/RIDER-STUDIO.md) · [Model pipeline](tools/rider/README.md)
+
+Build a rider, save the instant a pedal turns or a squat begins, then take the same cyclist from Tokyo to the open ocean. All five starter cards, 16 routes and the portrait renders run on your device. English is the default. Choose **한국어** on the first screen for Korean.
+
+[![Yuna in the library with her hair, kit, shoes, pose and bike](docs/qa/riders/wardrobe-en.png)](PLAY.md)
+
+[Compare the two hairstyles](docs/qa/riders/yuna.jpg) · [Rider files and provenance](tools/rider/README.md)
+
+### Run Rider Studio
+
+- **iPhone and iPad** · Follow the [Xcode guide](apple/README.md) for build 5. The app includes the 16 routes, a native Bluetooth trainer connection and optional MetalFX on compatible hardware. A fresh install starts with Yuna.
+- **Source** · Use Node.js 22.12 or later. Run `npm ci && npm run build && npm start`, then [open the rider library](http://127.0.0.1:4952/?route=tokyo&studio=library&model=female&outfit=tank).
+- **Ride with Yuna** · With the local player running, open [Waves](http://127.0.0.1:4952/?route=tokyo&demo=yuna) or [Sport tie](http://127.0.0.1:4952/?route=tokyo&demo=yuna&hair=cascade). Both start in Tokyo in Rider front view. Press `C` for [Close follow](http://127.0.0.1:4952/?route=tokyo&demo=yuna&view=follow), then again for Chase. Yuna starts in V-Core + Contour. Also try the [Hardtop in the studio](http://127.0.0.1:4952/?route=tokyo&studio=fit&model=female&outfit=hardtop).
+- **Under helmet** · [Preview a sport ponytail](http://127.0.0.1:4952/?route=tokyo&studio=ride&model=female&outfit=contour&helmet=tie) while keeping long waves for portraits. Pick **Same**, **Ponytail**, **Braid** or **Low bun** in **Rider**. Short cuts stay as styled.
+- **Mix a look** · Pick Iris and try just her **Hair** and **Kit** on Mina. Select **Pose** to borrow her warm-up. **Keep card** saves a local snapshot. **Save** sets the rider for the road.
+- **Move a card** · In **Character sheet**, export a PNG or ZIP. **Open settings** accepts a Pelagic ZIP or `pelagic.json` directly. Use a separate folder if you unpack a collection.
+
+This checkout contains Rider Studio. The hosted game and downloads linked below still run Horizon preview 2. To try Yuna, run the local build or install the Apple app from source.
+
+## Hosted game and earlier editions
 
 **[Play Horizon](https://keeneye7.github.io/pelagic/)** · [Production notes](https://keeneye7.github.io/) · [Download v1.1.0-preview.2](https://github.com/keeneye7/pelagic/releases/tag/v1.1.0-preview.2) · [한국어](README.ko.md)
 
@@ -34,7 +55,7 @@ Two small neural networks run in WebGL 2 on supported High and Native settings. 
 
 1. Choose **Try without a trainer**. Auto steer is on. Adjust the simulated 156 W with `↑` and `↓`. Press `0` to coast and again to pedal.
 2. In **Grand tour**, press `N` once for surf, twice for flight or three times for the snow. Skipped distance stays out of your ride log.
-3. Press `C` to move between chase, handlebar and cinematic views. Try the cinematic camera inside the wave. Press `V` for a change of weather or season and `H` to hide the gauges.
+3. Press `C` to move between chase, handlebar, cinematic, rider front and close follow views. Try the cinematic camera inside the wave. Press `V` for a change of weather or season and `H` to hide the gauges.
 4. Pause with `P`. **Save spot** keeps one place in this browser. **Switch course and keep log** changes the route mid-ride. Finish the ride to export your CSV before closing the tab.
 
 On the original courses, **2 min preview** runs through 19 live scenes. Use `←` and `→` to browse. **Set start point** or `Enter` puts you there for a new ride. The preview does not control a trainer.
@@ -73,7 +94,7 @@ npm run build
 npm start
 ```
 
-Open [the local player](http://127.0.0.1:4865/). Use `npm run play` to open a browser automatically, or `npm run dev` for the development server. To host the game, publish the contents of `dist/` under HTTPS. The build uses relative asset paths.
+Open [the local player](http://127.0.0.1:4952/). Use `npm run play` to open a browser automatically, or `npm run dev` for the development server.
 
 ### [Horizon downloads](https://github.com/keeneye7/pelagic/releases/tag/v1.1.0-preview.2)
 
@@ -102,7 +123,7 @@ Press `R` to request release before quitting. Pausing or finishing also requests
 - [Ride physics](src/ride.js) runs at 120 Hz independently of rendering. [The pace partner](src/pacing.js) learns from your recent power to estimate the next second. It has no access to trainer control.
 - [Wave geometry](src/breaker.js) depends on space and time. Board contact, spray and wake follow the moving surface. [Volumetric clouds](src/atmosphere.js) use a [learned approximation of indirect light](docs/cloud-light.md).
 - Three.js and GLSL draw the world. Offline tools prepare [Alpine terrain](docs/TERRAIN.md), [Pacific ridges](docs/PACIFIC.md), vegetation and atmospheric data. See the [0.9 to 1.0 changes](CHANGELOG.md).
-- Web Audio synthesises the ride. Settings and one optional starting point stay in local storage. The workout stays in memory until you export it. The game sends no sensor data to a server.
+- Web Audio synthesises the ride. Settings, saved rider cards and one optional starting point stay in local storage. The workout stays in memory until you export it. The game sends no sensor data to a server.
 
 ## Test and remix
 
@@ -111,5 +132,7 @@ Run `npm run verify` for unit tests, a virtual trainer, route checks and a produ
 [Verification](docs/VERIFY.md) · [Research log](docs/RESEARCH.en.md) · [Reference data](docs/sources.csv) · [Workflow guide](skills/README.md) · [Contributing](CONTRIBUTING.md)
 
 ## Credits and licence
+
+The prepared rider data includes derivatives of [GNM v4](public/licenses/gnm.txt) and cloth displacements computed with [NeDO](public/licenses/nedo.txt). The local ZIP tooling uses [fflate](public/licenses/fflate.txt). See the [asset notes](tools/rider/README.md) for inputs, changes and reproduction.
 
 Original code, shaders, procedural models, tools and workflows are [MIT licensed](LICENSE). Source data, surface scans, fonts and libraries retain their own terms. **Derived from © swisstopo.** USGS 3DEP. Contains modified Copernicus Sentinel data 2021, 2023, 2025. The new scenery also credits © OpenStreetMap contributors via Overture Maps Foundation (ODbL 1.0), NYC Open Data, Japan MLIT Project PLATEAU and the respective local public bodies (CC BY 4.0), USDA FSA, NPS and modified Utah SGID roads © UGRC (CC BY 4.0). See the [full credits](public/credits.html) and [licence files](public/licenses). Reference videos are not distributed with the game.

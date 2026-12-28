@@ -6,6 +6,8 @@ import {fileURLToPath} from 'node:url'
 import {resolve,extname,sep} from 'node:path'
 import {spawn} from 'node:child_process'
 
+// Use a separate browser origin from the public Horizon player's saved state.
+const defaultPort=4952
 const build=fileURLToPath(new URL('../dist/',import.meta.url))
 const types={'.html':'text/html; charset=utf-8','.txt':'text/plain; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css',
   '.woff':'font/woff','.woff2':'font/woff2','.svg':'image/svg+xml','.jpg':'image/jpeg','.webp':'image/webp',
@@ -16,7 +18,7 @@ const permissions={
   'Content-Security-Policy':"default-src 'self'; img-src 'self' data: blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; connect-src 'self' blob:; frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
   'X-Pelagic':'1'
 }
-export function serve(port=4865,folder=build){
+export function serve(port=defaultPort,folder=build){
   const root=realpathSync(folder)
   if(!existsSync(resolve(root,'index.html')))throw Error('Run npm run build first')
   const server=createServer((req,res)=>{
@@ -53,7 +55,7 @@ function openBrowser(url){
   launch()
 }
 
-export async function play(start=4865,open=true){
+export async function play(start=defaultPort,open=true){
   // When a player double-clicks a second time, reuse this build only.
   // Never open a browser on a random service occupying the requested port.
   const index=readFileSync(resolve(build,'index.html'),'utf8')
@@ -76,7 +78,7 @@ export async function play(start=4865,open=true){
   throw Error('No available loopback port. Set PORT to another number.')
 }
 async function main(){
-  const port=Number(process.env.PORT||4865)
+  const port=Number(process.env.PORT||defaultPort)
   if(!Number.isInteger(port)||port<1||port>65535)throw Error('Invalid PORT')
   if(!existsSync(resolve(build,'index.html')))throw Error('Run npm run build first')
   if(process.argv.includes('--play'))await play(port,!process.argv.includes('--no-open'))

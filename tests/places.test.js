@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {cameraCount} from '../src/riderCamera.js'
 import {GrandTour} from '../src/tour.js'
 import {Descent} from '../src/descent.js'
 import {Powder} from '../src/powderLine.js'
@@ -25,7 +26,7 @@ test('Save the location across three tours without persisting a workout or switc
     source.seek(source.current.start+275.75)
     source.step(.75,{watts:288,cadence:80,source:'bluetooth'})
     source.skyMode=i%4
-    const p=bookmark(source,'tour',i%3,i*23.7)
+    const p=bookmark(source,'tour',i%cameraCount,i*23.7)
     assert.ok(writePlace(p,storage))
     const q=readPlace(storage)
     assert.deepEqual(q,p)
@@ -37,7 +38,7 @@ test('Save the location across three tours without persisting a workout or switc
     assert.equal(restored.leg,i%7)
     assert.equal(restored.s,source.s)
     assert.equal(restored.skyMode,i%4)
-    assert.equal(restored.startView,i%3)
+    assert.equal(restored.startView,p.pov)
     assert.equal(restored.speed,0)
     assert.equal(restored.joules,0)
     assert.equal(restored.distance,0)
@@ -59,7 +60,7 @@ test('Private or corrupt storage leaves the default start available',()=>{
   assert.equal(readPlace(denied),null)
   assert.equal(writePlace({},denied),false)
   const valid=bookmark(new GrandTour(worlds),'tour',0,0)
-  for(const values of [{v:7},{mode:'bogus'},{lap:-3},{leg:7},{pov:4},{light:'1'},{s:-1},{clock:1e200}]){
+  for(const values of [{v:7},{mode:'bogus'},{lap:-3},{leg:7},{pov:cameraCount},{light:'1'},{s:-1},{clock:1e200}]){
     const storage=memory()
     writePlace({...valid,...values},storage)
     assert.equal(readPlace(storage),null)

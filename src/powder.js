@@ -5,7 +5,7 @@ import {GroundContact} from './traces.js'
 import {Valley} from './valley.js'
 import {environment} from './atmosphere.js'
 import {TrailParticles,sprayPrints} from './trailSpray.js'
-import {snowMaps,skyExposure} from './snowV1Light.js'
+import {snowMaps,skyExposure,exposureMap} from './snowV1Light.js'
 import {rng,max,min,mix,sin,cos,smooth,damp,clamp} from './route.js'
 
 import {asset as root} from './assets.js'
@@ -21,12 +21,13 @@ import {binaryAsset} from './binary.js'
 const bytes=file=>binaryAsset('verbier/'+file)
 
 export async function loadPowder(group,art,light){
-  const [arcs,terrain,silva,ice,frost,coating]=await Promise.all([
+  const [arcs,terrain,silva,ice,frost,coating,prelit]=await Promise.all([
     bytes('arcs.bin'),bytes('valley.bin'),texture('verbier/silva.jpg',true,true),
-    texture('art/snow_02_Diffuse.jpg'),texture('art/snow_02_nor_gl.jpg',true),snowMaps()])
+    texture('art/snow_02_Diffuse.jpg'),texture('art/snow_02_nor_gl.jpg',true),snowMaps(),
+    import.meta.env?.MODE==='ipad'?bytes('exposure.bin'):null])
   const field=new SnowField(terrain)
   const route=new Powder(arcs,(x,z)=>field.at(x,z))
-  return new PowderWorld(group,route,field,{...art,silva,ice,frost,...coating,reliefLight:skyExposure(field)},light)
+  return new PowderWorld(group,route,field,{...art,silva,ice,frost,...coating,reliefLight:prelit?exposureMap(new Uint8Array(prelit),field):skyExposure(field)},light)
 }
 
 function snowfall(light){
@@ -151,6 +152,7 @@ const at=(r,side,h)=>v(r.x+r.dn*side,r.y+side*r.bank+h,r.z+r.dx*side)
 class PowderWorld {
   constructor(group,route,field,art,light){
     this.route=route;this.field=field;this.storm=1.
+    this.maps=[art.silva,art.reliefLight,art.ice,art.frost,art.sastrugi,art.plume]
     this.track=route.arcs.map(trackMap)
     this.contacts=new GroundContact()
     this.uniforms={...this.contacts.uniforms,track:{value:this.track[0]},station:{value:new T.Vector2()},lane:{value:new T.Vector2()}}
@@ -215,7 +217,7 @@ class PowderWorld {
       cam.rotateZ(roll*(drone?.099:.237))
       cam.fov=drone?(cam.aspect<1?56:44):60+fast*motion*10.6
     }
-    engine.compose(menu)
+    engine.compose(menu,ride)
     // Arc-length stays monotonic through the lift, but snow in the next
     // drainage has a fresh contact history.
     if(this.lastLine!==r.line){

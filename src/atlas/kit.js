@@ -1,3 +1,4 @@
+import {partition} from '../sceneCells.js'
 import * as T from 'three'
 import {cityMaterial} from './surface.js'
 
@@ -40,6 +41,7 @@ class Chunk {
     geom.setAttribute('panel',new T.Float32BufferAttribute(this.panel,4))
     geom.setIndex(this.indices)
     geom.computeVertexNormals();geom.computeBoundingSphere()
+    if(!animated)partition(geom)
     const mesh=new T.Mesh(geom,mat)
     mesh.layers.enable(4)
     mesh.castShadow=mesh.receiveShadow=true

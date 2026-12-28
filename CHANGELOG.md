@@ -2,6 +2,16 @@
 
 [Play](https://keeneye7.github.io/pelagic/) · [Production notes](https://keeneye7.github.io/) · [한국어 제작 노트](https://keeneye7.github.io/?lang=ko)
 
+## 1.1.0-preview.3 · Rider Studio · Source preview
+
+- Build 5 for iPhone and iPad runs the same 16 routes offline with a Metal renderer, a MetalFX Endurance mode on supported devices and an optional native Bluetooth trainer connection. The HUD and ride controls follow the safe area as the phone rotates. Read the [first ride guide](apple/README.md).
+- Build a rider from five starter cards. Try hair, kit, shoes, poses and bikes separately. Store snapshots locally and move a draft with a Pelagic ZIP or JSON file.
+- Ride with Yuna in a cross-back Hardtop and cycling shorts. Compare loose waves and a sport tie on the same 3D head. Use Rider front and Close follow on all 16 courses.
+- Keep a separate helmet hairstyle. Ride with a ponytail, braid or low bun and keep the original portrait. The strap fits the selected jaw. Existing rider files keep their original choices.
+- Shift weight out of the saddle under load and lower the torso at sprint cadence. Compare matched crank angles with independent power and cadence in the studio.
+- Look through approaching bends and down towards landings. Blend the freeride bike and trailing camera onto the runout. Keep takeoff and landing impulses out of interpolated air frames.
+- Keep the camera, rider profile, animations and local rendering independent of trainer control. See [the studio guide](docs/RIDER-STUDIO.md) and [the surface bake](tools/rider/README.md).
+
 ## 1.1.0-preview.2 · Horizon · 2026-12-28
 
 [Play the public preview](https://keeneye7.github.io/pelagic/) · [Download this build](https://github.com/keeneye7/pelagic/releases/tag/v1.1.0-preview.2) · [Play 1.0](https://keeneye7.github.io/pelagic/v1/) · [0.9 → 1.0 notes](https://keeneye7.github.io/pelagic-1.0.html)

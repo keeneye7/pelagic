@@ -1,0 +1,74 @@
+# Pelagic for iPhone and iPad
+
+[한국어 첫 라이딩 가이드](PLAY.ko.md) · [Game and controls](../PLAY.md) · [Project overview](../README.md)
+
+**1.1.0 (5)** bundles the game for offline rides on both device families. A new profile starts with Yuna. Existing riders, settings and saved places stay on the device. To choose the updated preset, open **Rider & bike → Library**, choose **Yuna**, then **Use rider → Save**.
+
+The scene fills the display. The controls and ride data stay inside the visible area in portrait and landscape. Saved riders, training records and settings are local to each installation. Use a character sheet to move a look between devices.
+
+## First ride
+
+1. Open **Ride settings → Quality → Native → MetalFX**. Choose **Endurance** for a lower rendering load or **Performance** to prioritize direct rendering. A compatible device defaults to Endurance unless you have already chosen a mode. The home screen offers **한국어**.
+2. Choose **Try without a trainer** to check the camera and route, or **Connect trainer → Connect** to open the Bluetooth picker. Allow Bluetooth and select the intended power meter or trainer. Only pairing starts discovery.
+3. Pedal until the watts update. Leave **Terrain resistance · FTMS** off for the first ride. A meter without this option is read-only. Check that the display follows the pedals and that pause, reconnect and resume work before opting into any resistance.
+4. **Terrain resistance** is available on compatible FTMS trainers only. Choose a low grade scale for the first test. Incline accessories can move. A power meter alone supplies measurements. Check the trainer directly if a release cannot be confirmed.
+5. **Pause** shows the average presented frame rate over the active portions of the ride once at least two seconds of timing are available. It also shows the highest system thermal state observed while riding. When intermediate frames are used, **Display** counts all presented frames and **Rendered** counts the directly rendered subset. After two active minutes, compare the first and most recent minute of display timing. The category reflects thermal pressure. iPadOS does not provide a temperature reading here. These totals stay in memory and are cleared on the next ride.
+6. **Pause → Finish ride → Save CSV** opens the share sheet. Choose **Save to Files** for a local copy. Finish and save before quitting. A saved place stores a starting location for a new ride.
+
+## Build
+
+Use Node.js 22.12 or later and full Xcode with the Metal toolchain. The deployment target is iOS 17. Build with Xcode 26 or newer for Endurance support. Install the offline shader translators on the build Mac. From the repository root run
+
+```sh
+brew install glslang spirv-cross
+xcrun -f metal
+npm ci
+npm run ipad:prepare
+open apple/Pelagic.xcodeproj
+```
+
+If the Metal compiler is missing, install Metal Toolchain in Xcode Components or run `xcodebuild -downloadComponent MetalToolchain`. Choose your iPhone or iPad and team in Signing & Capabilities. A separate fork needs its own bundle ID. For an in-place update keep the existing ID and team. Personal Team builds require periodic signing. Use Release for timing.
+
+Rerun `npm run ipad:prepare` after game or shader changes. This builds both SDKs. Options after `--` include `--device`, `--sim`, `--rebuild` to discard cached shader compilation results and `--web` for compatibility testing without the generated libraries. The build unpacks local fields and bakes snow exposure. It regenerates the command definitions, shader catalog and Metal libraries under `apple/Generated` and `apple/PelagicData`. Keep those folders, signing material, captures, logs and trainer data out of Git. Regenerate shared detail indices only when the source geometry changes, using `npm run bake:trees` or `npm run bake:pass`.
+
+## Rendering and heat
+
+The original route generator, simulation, cameras, controls and localized HUD run locally in WKWebView. Three builds the scene. `Web/draw.js` encodes its draws and resources. `Sources/PelagicDraw.mm` submits native Metal commands with precompiled shaders. The native rider solver projects guide strands, tissue and kit panels onto the high-detail mesh. The studio uses the WebGL renderer. A missing native shader switches the ride to the WebGL compatibility path. No local server is required.
+
+The MetalFX spatial scaler runs on the finished scene before the HUD. Performance targets 60 directly rendered frames per second, varying each scene dimension between 35%, 38.5% and 41.5% of the output. Balanced uses 56% and Quality uses 70%. Off keeps the Native scene at full dimensions. On the WebGL compatibility path Performance uses 50%. Unsupported hardware or the simulator can run without MetalFX. A panel-sized output does not recover all the fine detail of a full-resolution render.
+
+**Endurance** targets 30 rendered frames per second and up to 60 displayed on devices with MetalFX frame interpolation. It uses a fixed 35% scene scale. The compute pass reconstructs motion from scene depth, lens mapping, camera movement and rider transforms. The interpolator works before spatial scaling. A new view or discontinuity resets history. HUD values and trainer messages are never interpolated. This mode adds presentation latency and may produce artifacts around fast limbs, spray and occlusion edges. Choose Performance for a more immediate response.
+
+In Performance and Endurance a warm device reduces shadow and reflection updates and lighting work. A serious thermal state disables interpolation and caps the ride at about 30 fps. A critical state pauses the ride. The idle menu slows, then stops animating. Sustained frame rate depends on course, temperature, orientation and background activity.
+
+The driver loads a small allowlist of locally bundled JPEGs directly from the signed app. The bridge sends only an index, dimensions and orientation. Other maps, including light and normal maps whose chroma decoding differs between WebKit and ImageIO, keep the original upload path. A tour prepares maps and road sections one at a time on the approach to a new leg.
+
+## Sensors and control
+
+The app uses CoreBluetooth for Cycling Power Measurement (1818 / 2A63) and FTMS Indoor Bike Data (1826 / 2AD2). Both feed the game’s existing telemetry model. The trainer must advertise indoor bike simulation support (2ACC) and expose a writable, indicating control point (2AD9). The native driver monitors the status characteristic (2ADA) when available.
+
+A rider must explicitly opt in. Each operation needs both a write completion and a success indication. Grades are bounded to −1.5% through +3.0%, with a maximum normal change of 0.34 percentage points per second. Pausing, stale input, a missing heartbeat and backgrounding trigger release handling. A responsive link receives a flat command and FTMS Reset, which may reset the trainer timer. When acknowledgments or the connection are lost, the app cannot guarantee neutral resistance. Check the equipment, reconnect and opt in again.
+
+## Verify
+
+```sh
+npm run verify
+npm run ipad:poses
+swift test --package-path apple
+```
+
+Run the Pelagic scheme's UI tests on iPhone and iPad simulators. The phone test checks the top row, rotates through both landscape orientations and returns to portrait during a ride. They use synthetic data and a temporary web store. For an installed simulator build, run `python3 apple/Tools/courses.py <simulator-id> <local-output-directory>` to check the 16 routes. The script saves local stills and diagnostic JSON. To compare the native JPEG path with WebKit, run `node apple/Tools/check-maps.mjs <simulator-id> <path-to-Release-iphonesimulator/Pelagic.app>` on a dedicated test simulator. It temporarily installs a test copy and reinstalls the supplied simulator build when done.
+
+For a longer simulator test, pass `-only-testing:PelagicUITests/Endurance SWIFT_ACTIVE_COMPILATION_CONDITIONS=PELAGIC_SOAK` to `xcodebuild test` with the Pelagic scheme. It uses a simulated meter at 177 W and 86 rpm, pauses once and opens the share sheet after two minutes. The CSV is in the simulator app's temporary directory while the sheet is open. This test does not exercise Bluetooth.
+
+For device timing, use Xcode launch arguments `--check --benchmark --course tour --duration 180 --fx 3`. These runs use an isolated demo without physical BLE access. `Documents/browser.json` includes separate display callback, render submission and drawable presentation metrics. Compare `presentation.fps`, frame intervals, five-second windows and the thermal trace across the same orientation and course. A run ending in `cooling` is incomplete. The test pauses on completion.
+
+- `--fx 4` selects Endurance if available. Confirm `pad.mode` is 4 and inspect `drawFPS` separately from `presentation.fps`. The test can run up to 600 seconds. `--still --middle` requests a single interpolated scene image without the HUD.
+- `--check --passes` samples vertex and fragment counters every 37th frame on devices with stage-boundary timestamps. Each entry contains a sample count and totals in GPU ticks. Stages may overlap.
+- `--thermal 2` and `--thermal 3` test the 30 fps cap and critical pause respectively on the simulator.
+- `--exercise --legs` switches views and skips between landscapes.
+- `--web` selects the compatibility renderer. `--fault 1` exercises recovery.
+- `--share` opens the demo CSV share sheet at the end of the benchmark.
+- `--inspect --sensor --drop-signal` enables a simulated power source and a signal interruption on the simulator only.
+
+Remove all launch arguments for a normal ride. A simulator pass cannot confirm pairing, real power accuracy or resistance on a specific physical trainer.

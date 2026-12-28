@@ -4,6 +4,7 @@ import {min,max,clamp,mix,smooth,sin,cos,floor,damp,abs} from './route.js'
 import {mountainAssets,prepareFreeride,fieldBlock,fieldMaterial,trailSample,ranges,WheelTracks} from './trailField.js'
 import {TrailFurniture} from './trailProps.js'
 import {TrailParticles,sprayPrints} from './trailSpray.js'
+import {trailPitch,trailCameraOffset} from './trailPose.js'
 import {ParkSun} from './snowV1Shade.js'
 export {Freeride,freerideAcceleration,advanceFreeride} from './trailLine.js'
 export {prepareFreeride} from './trailField.js'
@@ -96,17 +97,12 @@ export class FreerideWorld {
   }
   cyclist(mount,rider,r,origin,time,first=false){
     const a=shifted(r,origin)
-    const rise=rider.flying||0,angle=Math.atan2(rider.flyV||0,max(3,rider.speed))
+    const rise=rider.flying||0
     const fly=smooth(.01,.52,rise)
     const elapsed=rider.airTime||0
     const hover=fly*sin(min(1,elapsed*.55)*Math.PI)
     const touch=sin((rider.landing||0)*Math.PI)
-    if(rise){
-      const glide=mix(rider.launchPitch??a.pitch,clamp(angle*.79+.048,-.416,.327),smooth(.0,.27,elapsed))
-      const weight=rider.flyV>0?1:smooth(.0,3.62,rise)
-      a.pitch=mix(a.pitch,glide,weight)
-    }
-    a.pitch-=touch*.063
+    a.pitch=trailPitch(rider,a.pitch)
     const whip=hover*(first?.096:.218+.218*(rider.effort||0))*sin(.013*r.s)
     a.yaw+=whip
     a.bank=a.bank*(1.-fly*.85)+whip*.518
@@ -151,12 +147,8 @@ export class FreerideWorld {
       if(rise){
         // Continue along the takeoff arc before tilting down to reveal the
         // landing. Looking back at the ground would kick the camera at a lip.
-        const lift=smooth(.014,1.06,ride.airTime||0)
-        const entry=-sin(ride.launchPitch||0)*trail
-        const arc=mix(entry,2.12-.72*clamp(ride.flyV/8,-1,1),lift)
-        const weight=ride.flyV>0?1:smooth(0.,4.02,rise)
-        const y=near.y+arc+h+r.bank*lane
-        cam.position.y=mix(cam.position.y,y,weight)
+        const originY=near.y+h+r.bank*lane
+        cam.position.y=originY+trailCameraOffset(ride,r,cam.position.y-originY,trail)
       }
       const sight=point(near,lane,(drone?1.29:1.789)+rise)
       if(drone){
@@ -176,7 +168,7 @@ export class FreerideWorld {
       cam.rotateZ((drone?.135:.29)*lean*movement)
       cam.fov=drone?(cam.aspect<1?56:menu?46:43):58+movement*(fast*10.7+flight*2.8)
     }
-    engine.compose(menu)
+    engine.compose(menu,ride)
   }
   render(engine,ride,dt,menu){
     const {route,s,guide,speed,r}=ride

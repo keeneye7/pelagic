@@ -26,11 +26,9 @@ function radius(t){
   return 6
 }
 
-function tailoring(low,powder,guide){
+function tailoring(low,powder,guide,dye){
   const kit=new Kit(low)
-  const color=powder?(guide?0x899a99:0x597786):guide?0x137c88:0xc14425
-  const panel=powder?(guide?0x445762:0x30495c):guide?0x243936:0x273743
-  const signal=powder?0xbfcfd4:guide?0x7bd6d4:0xe85c34
+  const [color,panel,signal]=dye||(powder?[0x899a99,0x445762,0xbfcfd4]:[0x137c88,0x243936,0x7bd6d4])
   const length=low?292:496
   function surface(t,v){
     const a=TAU*(v-.5),c=cos(a),s=sin(a)
@@ -116,14 +114,13 @@ function tailoring(low,powder,guide){
   }
   return kit.geometry()
 }
-const shapes=[]
 const transform=new T.Matrix4(),right=V(),top=V(),axis=V()
 
 // +Z on the pattern is the back of the forearm. Keeping that direction
 // explicit avoids an axial spin when the guide reaches out to balance.
-export function fitJacket(arm,start,end,side,guide,powder,first,material){
+export function fitJacket(arm,start,end,side,guide,powder,first,material,pattern){
   const k=+first+2*(+powder)+4*(+guide)
-  arm.geometry=shapes[k]??=tailoring(!first,powder,guide)
+  arm.geometry=pattern.shapes[k]??=tailoring(!first,powder,guide,pattern.dye)
   arm.material=material
   axis.subVectors(end,start)
   arm.position.copy(start)

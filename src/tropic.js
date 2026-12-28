@@ -1,3 +1,4 @@
+import {shoreDetail} from './shoreDetail.js'
 import * as T from 'three'
 import {abs,cos,sin,smooth,mix,clamp,floor,max,min,mod,noise} from './route.js'
 import {cloudShadow} from './atmosphere.js'
@@ -576,5 +577,6 @@ export function land(start,route,mats,field,rows=72){
       }
     }
   }
+  meshes[0].userData.lod=shoreDetail(meshes[0],columns,sea,rows)
   return {meshes,path,sea,surface}
 }

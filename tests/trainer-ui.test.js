@@ -14,7 +14,7 @@ const handlers=part('const isStart=','function settings(')+
   part('function releaseWarning','function pointName')+
   part('function topRow','async function releaseControl')+
   part('function show(next)','async function prepareMode')+
-  part('function frame(now)','function failure').replace('import.meta.env.DEV','false')+
+  part('let idleTimer=0','function failure').replace('import.meta.env.DEV','false')+
   '\nthis.device=trainer'
 
 function setup(t,locale){
@@ -28,7 +28,7 @@ function setup(t,locale){
     if(selector==='[data-action="resume"]'&&this.innerHTML.includes('data-action="resume"'))return {}
     return null
   }}
-  const app={style,ui:{},document:{hidden:false},requestAnimationFrame(){},previous:0,timeUnder:0,
+  const app={pad:null,style,ui:{},document:{hidden:false},requestAnimationFrame(){},previous:0,timeUnder:0,
     t:locale,ko,en,modal,icon,btn,Trainer:TestTrainer,readPlace:()=>null,storageNote:'',
     screen:'paused',panel:'',hardware:true,ready:true,ride:new Ride(),sourceError:'stale'}
   runInNewContext(handlers,app)
@@ -37,6 +37,22 @@ function setup(t,locale){
 }
 
 for(const [label,lang] of [['EN',en],['KO',ko]]){
+  test(label+' • the rider studio cannot restart or write to a paused trainer',async t=>{
+    const {fake,app,style}=setup(t,lang)
+    assert.ok(await app.device.connect())
+    app.show('pause')
+    assert.ok(style.innerHTML.includes('data-action="rider"'))
+    let frames=0
+    app.panel='rider';app.studio={room:{frame(){frames++}}}
+    fake.power(150);fake.advance(300);app.draw(fake.clock())
+    fake.advance(3400);app.draw(fake.clock())
+    assert.equal(frames,2)
+    assert.equal(app.panel,'rider')
+    assert.equal(app.screen,'paused')
+    assert.equal(app.ride.time,0)
+    assert.deepEqual(fake.log,[])
+  })
+
   test(label+' • valid power restores Resume without reconnecting or riding',async t=>{
     const {fake,app,style,body}=setup(t,lang)
     assert.ok(await app.device.connect())
@@ -78,3 +94,29 @@ for(const [label,lang] of [['EN',en],['KO',ko]]){
     assert.ok(style.innerHTML.includes('data-action="demo"'))
   })
 }
+
+test('An iPad idle page stops continuous refresh and wakes exactly once for input',t=>{
+  const {app}=setup(t,en)
+  app.pad={}
+  app.hardware=false
+  app.panel='pause'
+  app.studio=null
+  let frames=0,wait=0,timer=null
+  app.requestAnimationFrame=()=>{frames++}
+  app.setTimeout=(fn,n)=>{wait=n;timer=fn;return 7}
+  app.clearTimeout=id=>{assert.equal(id,7);timer=null}
+  app.nextFrame(480)
+  assert.ok(timer&&wait>=250)
+  assert.equal(frames,0)
+  app.wakeFrame()
+  app.wakeFrame()
+  assert.equal(frames,1)
+  assert.equal(timer,null)
+  app.screen='ride';app.panel=''
+  app.nextFrame(660)
+  assert.equal(frames,2)
+  app.pad.critical=true
+  app.nextFrame(690)
+  assert.ok(timer&&wait>100)
+  assert.equal(frames,2)
+})

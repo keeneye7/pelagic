@@ -1,0 +1,22 @@
+{
+  "configurations": [
+    {"id":"C8642BC0-F51F-4C1D-9EF6-7E9225027013","name":"iPad","options":{}}
+  ],
+  "defaultOptions": {
+    "preferredScreenCaptureFormat":"screenshots",
+    "uiTestingScreenshotsLifetime":"keepNever",
+    "targetForVariableExpansion":{
+      "containerPath":"container:Pelagic.xcodeproj",
+      "identifier":"6E4154495645504100000002",
+      "name":"Pelagic"
+    }
+  },
+  "testTargets":[
+    {"parallelizable":false,"target":{
+      "containerPath":"container:Pelagic.xcodeproj",
+      "identifier":"6E4154495645504100000051",
+      "name":"PelagicUITests"
+    }}
+  ],
+  "version":1
+}

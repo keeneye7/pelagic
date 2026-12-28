@@ -29,10 +29,33 @@
   <h2 lang="ko">코드와 그래픽</h2>
   <p lang="en">The original Pelagic code, procedural models, shaders and build tools are distributed under the <a href="./licenses/pelagic.txt">MIT licence</a>. The data and assets below retain their own terms.</p>
   <p lang="ko">Pelagic의 원본 소스 코드, 절차 생성 모델, 셰이더와 제작 도구는 <a href="./licenses/pelagic.txt">MIT 라이선스</a>로 배포합니다. 아래 자료에는 각각의 이용 조건이 적용됩니다.</p>
-  <p lang="en">3D engine <a href="./licenses/three.txt">Three.js · MIT</a><br>
+  <p lang="en">3D engine <a href="./licenses/three.txt">Three.js · MIT</a> · <a href="./licenses/fflate.txt">fflate 0.8.2 · MIT</a><br>
   Fonts <a href="./licenses/barlow.txt">Barlow Condensed</a> · <a href="./licenses/space-grotesk.txt">Space Grotesk</a> · <a href="./licenses/fontsource-space.txt">Fontsource notice</a> · SIL OFL 1.1</p>
-  <p lang="ko">3D 엔진 <a href="./licenses/three.txt">Three.js · MIT</a><br>
+  <p lang="ko">3D 엔진 <a href="./licenses/three.txt">Three.js · MIT</a> · <a href="./licenses/fflate.txt">fflate 0.8.2 · MIT</a><br>
   글꼴 <a href="./licenses/barlow.txt">Barlow Condensed</a> · <a href="./licenses/space-grotesk.txt">Space Grotesk</a> · <a href="./licenses/fontsource-space.txt">Fontsource notice</a> · SIL OFL 1.1</p>
+  <h2 lang="en">Riders and clothing</h2>
+  <h2 lang="ko">라이더와 의상</h2>
+  <p lang="en">The face shapes and two fitted body surfaces use
+    <a href="https://github.com/google/GNM">Google GNM Head and Body</a>
+    (<a href="https://huggingface.co/google/gnm-v4">v4.0 data</a>, Copyright 2026 Google LLC,
+    <a href="./licenses/gnm.txt">Apache 2.0 and component notices</a>).
+    Pelagic reshaped and cropped the surfaces, changed the rig, baked visibility, sampled torso sections and fitted local shape and expression controls. The resulting data is stored in <code>heads.bin</code>, <code>surface.bin</code>, <code>body.bin</code> and <code>forms.bin</code>.</p>
+  <p lang="ko">얼굴 형상과 체형 두 종은
+    <a href="https://github.com/google/GNM">Google GNM Head와 Body</a>의
+    <a href="https://huggingface.co/google/gnm-v4">4.0 데이터</a>로 만들었습니다.
+    Copyright 2026 Google LLC. <a href="./licenses/gnm.txt">Apache 2.0 및 구성 요소 고지</a>.
+    얼굴과 몸의 형태와 관절 구성을 수정하고 가시성과 몸통 단면, 부위별 형상과 표정 변화를 계산해
+    <code>heads.bin</code>, <code>surface.bin</code>, <code>body.bin</code>, <code>forms.bin</code>에 압축했습니다.</p>
+  <p lang="en">Jingyu Zhou, Chenyang Zhou, Junjie Cao, Miles Macklin and Anka He Chen,
+    <a href="https://ankachan.github.io/Projects/NeDO/">Neural Deformable Optimizer</a>
+    (<a href="https://github.com/zhojyu/nedo">NeDO</a>, <a href="./licenses/nedo.txt">Apache 2.0</a>).
+    We used their learned optimizer offline with Pelagic’s own cloth constraints.
+    The game reads displacement samples in <code>cloth.bin</code>. It includes no network weights from NeDO or GNM.</p>
+  <p lang="ko">Jingyu Zhou, Chenyang Zhou, Junjie Cao, Miles Macklin, Anka He Chen의
+    <a href="https://ankachan.github.io/Projects/NeDO/">Neural Deformable Optimizer</a>를 사용했습니다.
+    <a href="https://github.com/zhojyu/nedo">NeDO</a>는 <a href="./licenses/nedo.txt">Apache 2.0</a>으로 배포됩니다.
+    Pelagic의 옷감 조건으로 개발 단계에서 계산한 변위를 <code>cloth.bin</code>에 저장했습니다.
+    게임에는 GNM과 NeDO의 신경망 가중치가 들어 있지 않습니다.</p>
   <span id="atlas"></span><span id="atlas-ko"></span>
   <h2 lang="en">Cities and national parks</h2>
   <h2 lang="ko">도시와 국립공원</h2>

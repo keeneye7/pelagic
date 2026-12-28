@@ -97,7 +97,7 @@ test('Paused and muted preview can change chapters without motion or sensor inpu
   assert.equal(aud.active,false)
   assert.equal(aud.stopped,true)
   p.action('cutCamera')
-  assert.equal(g.pov,(tour[0].pov+1)%3)
+  assert.equal(g.pov,(tour[0].pov+1)%en.views.length)
   p.action('cutClose')
   assert.equal(o.done,true)
   assert.equal(o.point,null)

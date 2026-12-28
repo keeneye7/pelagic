@@ -1,3 +1,4 @@
+import {cameraCount} from './riderCamera.js'
 import {Ride} from './ride.js'
 import {stepForDisplay} from './displayPose.js'
 import {Route} from './route.js'
@@ -98,7 +99,7 @@ export class Preview{
       this.drawControls()
     }
     if(id==='cutCamera'){
-      this.g.pov=(this.g.pov+1)%3
+      this.g.pov=(this.g.pov+1)%cameraCount
       this.g.render(this.ride,0)
       this.drawControls()
     }

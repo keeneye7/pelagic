@@ -3,13 +3,27 @@
 // display with rounded timestamps can still move between physics updates.
 const body=['time','distance','s','speed','lane','lean','steer','wheel','crank',
   'flying','flyV','landing','airTime','fromHere','lift','fade']
-const front=['s','speed','lane','lean','steer','wheel','crank','flying','flyV','power']
+const front=['s','speed','lane','lean','steer','wheel','crank','flying','flyV','landing','airTime','power']
 const samples=new WeakMap()
 
 function between(out,prev,keys,f){
   for(const key of keys){
     const a=prev[key],b=out[key]
     if(Number.isFinite(a)&&Number.isFinite(b))out[key]=a+(b-a)*f
+  }
+}
+// A launch starts a new clock. At touchdown the live state cuts vertical
+// velocity to zero and starts a compression pulse. A fractional frame
+// still in the air needs the incoming velocity and the old pulse instead.
+function jumpFrame(out,prev,current,f){
+  if(!(out.flying>0))return
+  if(prev.flying===0){
+    out.airTime=f*current.airTime
+    out.flyV=current.flyV
+  }
+  if(current.flying===0){
+    out.flyV=prev.flyV
+    out.landing=prev.landing
   }
 }
 class Interval{
@@ -33,7 +47,11 @@ class Interval{
     // Retain all own fields, excluding any mutations to the live state.
     const pose={...ride,guide:{...ride.guide}}
     between(pose,this.rider,body,f)
-    if(Math.abs(ride.guide.s-this.front.s)<1)between(pose.guide,this.front,front,f)
+    if(ride.extreme)jumpFrame(pose,this.rider,ride,f)
+    if(Math.abs(ride.guide.s-this.front.s)<1){
+      between(pose.guide,this.front,front,f)
+      if(ride.extreme)jumpFrame(pose.guide,this.front,ride.guide,f)
+    }
     pose.r=pose.s===ride.s?ride.r:ride.route.sample(pose.s)
     if(pose.splash&&pose.splash.time>pose.time)pose.splash=null
     return pose

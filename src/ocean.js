@@ -1,3 +1,4 @@
+import {OceanWindow} from './visibility.js'
 import * as T from 'three'
 import {binaryAsset} from './binary.js'
 import {Breaker} from './breaker.js'
@@ -104,17 +105,19 @@ export class Ocean {
       steps[i]=Math.max((18+100800*x**6)/116,(24+100800*u**6)/134)
     }
     geo.setAttribute('stepMetres',new T.BufferAttribute(steps,1))
+    this.window=new OceanWindow(geo,232,268)
     this.water=new T.Mesh(geo,mat);this.water.frustumCulled=false
     scene.add(this.water)
 
     this.train=new Breaker(scene,U,skyGLSL+cloudShadow)
   }
   prepare(cam,s,route,base,time,ride){
-    this.detail.value=cam.userData.low?0:1
+    this.detail.value=cam.userData.seaDetail??(cam.userData.low?0:1)
     waterOrigin(this.phase,base)
     waterTime(this.clock,time)
     this.train.update(cam,s,route,base,time,ride)
     this.water.position.set(Math.round(cam.position.x/6)*6,-1.32*ride.r.surf,Math.round(cam.position.z/6)*6)
+    this.window.clip(cam,this.water.position)
   }
   update(cam,s,route,base,time,ride){
     // Leave the inner water to the moving breaker as the road submerges.

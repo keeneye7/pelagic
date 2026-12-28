@@ -1,6 +1,7 @@
 import * as T from 'three'
+import {swellGrid} from './seaGrid.js'
 import {railSpray} from './railSpray.js'
-import {polarFace} from './polarSeaFace.js'
+import {polarFace,currentFace} from './polarSeaFace.js'
 import {launchGLSL,fallingWater,sprayVertex,sprayFragment} from './polarSeaMist.js'
 import {GroundContact} from './traces.js'
 import {clamp,max,min,sin,cos,mix,smooth,mod,floor} from './route.js'
@@ -314,7 +315,7 @@ export class Breaker{
     waveTex.needsUpdate=true
     this.contacts=new GroundContact()
     this.U={...uniforms,...this.contacts.uniforms,trainTex:{value:waveTex},pixels:{value:1024},
-      velocity:{value:0},currentLane:{value:new T.Vector2()},hullLoad:{value:new T.Vector2()},
+      mistRate:{value:1},velocity:{value:0},currentLane:{value:new T.Vector2()},hullLoad:{value:new T.Vector2()},
       board:{value:new T.Vector3()},pacer:{value:new T.Vector3()},showGuide:{value:0},
       entry:{value:new T.Vector4()},splash:{value:new T.Vector4(0,0,0,0)},
       firstZ:{value:0},boardSpeed:{value:new T.Vector2()},lean:{value:new T.Vector2()},
@@ -344,8 +345,12 @@ export class Breaker{
     }
     g.setIndex(new T.BufferAttribute(indices,1))
     g.setAttribute('position',new T.BufferAttribute(v,3))
+    this.surfaceLevels=[{geometry:g,forward:TAIL*this.stride}]
     this.face=new T.Mesh(g,new T.ShaderMaterial({vertexShader:vert,fragmentShader:skyGLSL+polarFace,
       uniforms:this.U,defines:{BREAK_START:TAIL},side:T.DoubleSide}))
+    this.full=this.face.material
+    this.fast=new T.ShaderMaterial({vertexShader:vert,fragmentShader:skyGLSL+currentFace,
+      uniforms:this.U,defines:{BREAK_START:TAIL},side:T.DoubleSide})
     this.face.frustumCulled=false
     const sprayGeo=new T.BufferGeometry()
     const seedsPerRow=160,number=311*seedsPerRow
@@ -372,8 +377,10 @@ export class Breaker{
     this.face.visible=this.spray.visible=this.fall.visible=active
     this.rails.visible=active&&at.surf>.43&&ride.speed>.5
     if(!active)return
-    this.spray.geometry.setDrawRange(0,cam.userData.low?this.spray.userData.economy:Infinity)
-    this.fall.geometry.setDrawRange(0,cam.userData.low?this.fall.userData.economy:Infinity)
+    const lightSpray=cam.userData.sprayTier??cam.userData.low
+    this.U.mistRate.value=Math.max(1,Number(lightSpray))
+    this.spray.geometry.setDrawRange(0,lightSpray?this.spray.userData.economy:Infinity)
+    this.fall.geometry.setDrawRange(0,lightSpray?this.fall.userData.economy:Infinity)
     const first=(floor(s/.68)-shift)*.68
     const a=this.profile
     const aft=cam.userData.surfDolly>0
@@ -446,8 +453,19 @@ export class Breaker{
     this.U.railWidth.value.set(cos(rider.bank+ride.lean+roll),cos(lead.bank+g.lean+roll))
     this.U.crab.value.set(sin(rider.yaw)-sin(at.yaw),0)
     this.U.showGuide.value=ride.companion===false?0:lead.surf
-    const step=this.stride,offset=aft?0:TAIL*step
-    this.face.geometry.setDrawRange(offset,Math.min(this.face.geometry.index.count,rowsToDraw(cam)*step)-offset)
+    this.face.material=cam.userData.fastSea?this.fast:this.full
+    const tier=cam.userData.seaTier??(cam.userData.low?1:0)
+    if(!this.surfaceLevels[tier]){
+      const geometry=new T.BufferGeometry()
+      const source=this.surfaceLevels[0].geometry
+      const level=swellGrid(1+this.stride/6,ROWS,TAIL,i=>rowDistance(i)-shift*.68,tier)
+      geometry.setAttribute('position',source.attributes.position)
+      geometry.setIndex(new T.BufferAttribute(level.indices,1))
+      this.surfaceLevels[tier]={geometry,forward:level.forward}
+    }
+    const {geometry,forward}=this.surfaceLevels[tier]
+    this.face.geometry=geometry
+    const from=aft?0:forward
+    geometry.setDrawRange(from,geometry.index.count-from)
   }
 }
-function rowsToDraw(cam){return cam.userData.low?736+TAIL:ROWS-3}

@@ -1,3 +1,4 @@
+import {passDetail} from './passDetail.js'
 import * as T from 'three'
 import {cos,sin,TAU,min,max,clamp,mix,abs,smooth,floor,rng,hash,noise,damp} from './route.js'
 import {shoulder,markerStone,metalGLSL,curbGLSL,edgeSection} from './roadside.js'
@@ -25,13 +26,13 @@ async function tex(name,geo=false,linear=false){
 }
 
 export async function loadAlps(root,art){
-  const [path,mesh,albedo,solar,ice,frost,crag,cement,gravel,range,ridgeLight,soil,slab,slabN]=await Promise.all([
+  const [path,mesh,albedo,solar,ice,frost,crag,cement,gravel,range,ridgeLight,soil,slab,slabN,detail]=await Promise.all([
     binary('road.bin'),binary('relief.bin'),tex('albedo.jpg',true),tex('solar.jpg',true,true),
     tex('snow_02_Diffuse.jpg'),tex('snow_02_nor_gl.jpg',false,true),
     tex('marble_cliff_06_Diffuse.jpg'),tex('concrete_wall_004_Diffuse.jpg'),tex('gray_rocks_Diffuse.jpg'),
     binary('passV1Range.bin'),tex('passV1Light.jpg',true,true),tex('passV1Soil.jpg',true,true),
-    tex('passV1Stone.jpg'),tex('passV1StoneNormal.jpg',false,true)])
-  return new Alps(root,new Descent(new Float32Array(path)),mesh,{...art,albedo,solar,ice,frost,crag,cement,gravel,range,ridgeLight,soil,slab,slabN})
+    tex('passV1Stone.jpg'),tex('passV1StoneNormal.jpg',false,true),binary('pass-detail.bin')])
+  return new Alps(root,new Descent(new Float32Array(path)),mesh,{...art,albedo,solar,ice,frost,crag,cement,gravel,range,ridgeLight,soil,slab,slabN,detail})
 }
 
 const terrainGLSL=`
@@ -527,27 +528,54 @@ export class Alps{
     this.tiles=relief(parent,mesh,mats.earth)
     this.horizon=new PassRange(parent,maps.range,maps.ridgeLight,this.season)
     this.forest=new Forest(this.tiles,parent,maps,this.season,route)
+    this.detail=passDetail(this.tiles,maps.detail)
     mats.verge.pool.uniforms.crest.value=poolSkyline(this.tiles,route.sample(748))
     maps.rockContact=new RockContact(this.forest.sets,this.forest.villages)
     this.blocks=[]
     for(let start=0;start<route.length;start+=240){
-      const path=Array.from({length:min(240,route.length-start)+1},(_,i)=>route.sample(start+i,true,true))
-      for(const row of path)row.portal=portalDepth(row,this.forest.survey)
-      const block=new T.Group();parent.add(block)
-      pavement(block,path,mats,this.forest)
-      structures(block,path,mats,this.forest.survey)
-      const mid=path[floor(path.length*.5)]
-      this.blocks.push({block,mid,centre:V(mid.x,mid.y,mid.z)})
+      const length=min(240,route.length-start)+1
+      const mid=route.sample(start+floor(length*.5),true,true)
+      const block=new T.Group()
+      block.visible=false
+      parent.add(block)
+      this.blocks.push({block,start,length,centre:V(mid.x,mid.y,mid.z)})
     }
+  }
+  // The survey and ride physics are resident. Construct each 240 m road
+  // section once, retaining the same triangle positions and random seeds.
+  pave(row){
+    if(row.ready)return
+    const {block,start,length}=row
+    const path=Array.from({length},(_,i)=>this.route.sample(start+i,true,true))
+    for(const item of path)item.portal=portalDepth(item,this.forest.survey)
+    pavement(block,path,this.mats,this.forest)
+    structures(block,path,this.mats,this.forest.survey)
+    row.ready=true
+  }
+  stage(position,queue,ren){
+    const rows=this.blocks.filter(row=>!row.ready&&row.centre.distanceToSquared(position)<1340*1340)
+      .sort((a,b)=>a.centre.distanceToSquared(position)-b.centre.distanceToSquared(position))
+    const maps=['soil','albedo','ridgeLight','solar','slabN','slab','ice','frost','crag','cement','gravel']
+      .map(key=>this.art[key])
+    queue.prepare('pass',ren,maps,rows,row=>this.pave(row))
   }
   update(ride,cam,time,dt,menu){
     const to=+ride.route.snow
     this.mats.verge.pool.uniforms.clock.value=time
+    this.detail(cam,cam.userData.pixels||1200)
     this.horizon.update(cam)
     this.art.rockContact.update(cam)
+    let next,closest=1690*1690
+    for(const row of this.blocks){
+      const distance=row.centre.distanceToSquared(cam.position)
+      row.block.visible=distance<1340*1340
+      if(row.ready)continue
+      if(row.block.visible)this.pave(row)
+      else if(distance<closest){next=row;closest=distance}
+    }
+    if(next)this.pave(next)
     this.forest.update(cam)
     this.forest.villages.update(cam)
     this.season.value=menu||dt===0?to:damp(this.season.value,to,2,dt)
-    for(const {block,centre} of this.blocks)block.visible=centre.distanceToSquared(cam.position)<1340*1340
   }
 }

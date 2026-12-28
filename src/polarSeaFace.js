@@ -5,7 +5,7 @@ import {jetMaterial} from './polarSeaMist.js'
 // The wave is a folded sheet, with its own tangents and material distance.
 // Separate advection in metres from transport in cycles so a film can
 // stretch through the curl and still flow after the board stops.
-export const polarFace=traceShader+pitchAngle+`
+const surfaceFrame=traceShader+pitchAngle+`
 varying vec3 waterAt,normalOf,tangentOf;
 varying vec3 arcBasis;
 varying vec4 section;
@@ -18,7 +18,9 @@ uniform vec4 entry,splash;
 uniform vec3 board,pacer;
 uniform float showGuide;
 uniform vec2 currentLane,hullLoad,pressure,railWidth,crab;
-${surfLight}
+${surfLight}`
+
+export const polarFace=surfaceFrame+`
 ${jetMaterial}
 
 vec2 reef(vec2 bed,vec2 low,vec2 ripple){
@@ -497,4 +499,93 @@ void main(){
     color=mix(color,distant,joinSea*(1.-aboveRoll)*(1.-sat(swash+wake)));
   }
   gl_FragColor=vec4(color,1.);
+}`
+
+// For small screens, sample the same moving spectra and pressure history.
+// Fit a single optical thickness across the lip instead of tracing secondary
+// rays through neighbouring cross sections. Keep the water mesh, rolling
+// contact, crest, sky, spray and both riders on the original world clock.
+export const currentFace=surfaceFrame+`
+void main(){
+  vec3 toward=cameraPosition-waterAt;
+  float d=length(toward);
+  vec3 V=toward/max(.0001,d);
+  float u=state.x,phi=min(1.,u)*state.y;
+  float x=waterAt.x-wave.z,s=wave.w;
+  float height=sat((waterAt.y-film.z)/max(.23,film.w));
+  float wall=smoothstep(-.12,.74,phi)*(1.-smoothstep(1.,1.54,u));
+  float lip=abs(film.y-film.x);
+  float rim=1.-smoothstep(.05,3.62,lip);
+  float curl=smoothstep(2.14,4.43,state.y);
+  float roof=curl*(1.-smoothstep(1.17,2.78,phi))*(1.-smoothstep(1.,1.23,u));
+  float drift=.41*sin((waterAt.z+waterPhase.x)*.23+.79*waterClock.x);
+  vec2 sheet=vec2(film.x+drift,s);
+  vec2 coord=sheet+waterClock.zw;
+  float t=waterClock.y;
+  vec4 low=seaNoise(coord*vec2(.019,.029)+t*vec2(.014,.006));
+  vec4 mid=seaNoise(coord.yx*vec2(.061,.043)+t*vec2(-.019,.01));
+  vec4 high=seaNoise(coord*vec2(.21,.276)+t*vec2(.04,-.068));
+  vec2 warp=(low.ba-.5)*.024+(mid.br-.5)*.009;
+  vec4 columns=polar(sheet*vec2(.008,.024)+vec2(-.015,.003)*t+.53*warp);
+  vec4 lace=polar(coord*vec2(.022,.093)+warp+vec2(-.016,.007)*t);
+  vec4 foam=polar(coord*vec2(.078,.121)+.76*warp+(lace.ga-.5)*.033+vec2(.016,-.008)*t);
+  vec4 thread=polar(coord*vec2(.021,.109)+.69*warp+vec2(-.041,.007)*t);
+  vec2 ripple=(low.xy-.5)*.65+(mid.yx-.5)*.46+(high.rg-.5)*.29;
+  float grain=.53*high.b+.23*high.a+.24*mid.b;
+  float airLoad=.34*columns.g+.21*lace.g+.25*foam.g+.2*low.b;
+  vec3 normal=normalize(normalOf),along=normalize(tangentOf);
+  if(dot(normal,V)<0.)normal=-normal;
+  vec3 N=normalize(normal+along*(ripple.x*(.437-.196*wall+.26*rim)+.23*(mid.g-.5))
+    +normalize(cross(along,normal))*(ripple.y*(.47-.173*wall)+.12*(thread.a-.5)));
+  vec3 R=reflect(-V,N);
+  vec3 above=min(vec3(1.68),skyBase(vec3(R.x,abs(R.y),R.z)));
+  float light=cloudShade(waterAt,now,zTravel);
+  float fresnel=.0204+.93*pow(1.-sat(dot(V,N)),5.);
+  float glint=sat(dot(sun,R));
+  float bright=sat(.642*height+.226*rim+.091*thread.a+.169*columns.a);
+  float path=max(.08,1.13-bright+.33*(.5-airLoad)+.18*(.5-thread.a)+.071*(.5-thread.r));
+  vec3 scatter=vec3(.138,.49,.421)*exp(-vec3(8.71,4.49,3.86)*path);
+  float lift=smoothstep(.32,.84,height)*wall;
+  vec3 base=mix(vec3(.002,.031,.074),vec3(.01,.084,.137),airLoad);
+  vec3 face=base+scatter*wall*(.65+.85*max(0.,dot(-N,sun))+.52*airLoad);
+  face+=vec3(.023,.17,.132)*lift*(.31+.77*thread.a+.43*grain);
+  face+=vec3(.038,.213,.15)*lift*smoothstep(.42,.74,.61*thread.g+.39*mid.b);
+  face*=.41+.57*thread.a+.29*grain+.24*columns.g;
+  face+=vec3(.037,.071,.114)*smoothstep(.59,.8,.52*low.b+.31*mid.x+.17*high.b);
+  face*=mix(.79,1.04,light)*(1.-.31*roof);
+  vec3 reflected=mix(vec3(.037,.113,.162),above*vec3(.59,.67,.72),smoothstep(-.21,.19,R.y));
+  face=mix(face,reflected*(1.-.2*wall-.55*roof),fresnel*.82);
+  face+=lightTint*(.31*pow(glint,84.)+7.5*pow(glint,1900.)*high.g)*light*(1.-roof)*(1.-marine);
+  float pores=smoothstep(.21,.74,.61*foam.r+.39*lace.r);
+  float crest=1.-smoothstep(.04,.56+1.1*lace.a+.52*state.z,lip);
+  float wash=crest*(.22+.48*pores+.63*airLoad)+rim*.22*thread.a;
+  float surge=smoothstep(.61,1.19,incoming.x+.4*(lace.g-.5)+.4*(foam.a-.5));
+  wash+=surge*(.53+.65*pores)+.28*incoming.y*foam.g;
+  wash+=.16*smoothstep(.64,.88,.56*lace.r+.28*lace.g+.16*columns.a);
+  float impact=abs(waterAt.x-wave.x+.32*drift)+.62*(columns.a-.5)+.53*(foam.g-.5);
+  wash+=state.z*(1.-smoothstep(.16,.39,height))*(1.-smoothstep(.74,4.7,impact))*(.48+.88*pores);
+  vec2 gap=waterAt.z-vec2(board.z,pacer.z);
+  vec4 rails=contactAt(-gap.x);
+  vec2 side=vec2(x)-mix(currentLane,rails.rb,smoothstep(vec2(.09),vec2(1.21),gap));
+  side-=crab*clamp(gap,-1.42,1.22)*(1.-smoothstep(vec2(.0),vec2(.69),gap));
+  vec2 aft=max(vec2(0.),gap);
+  vec2 ridge=.341*railWidth+.181*aft+(foam.a-.48)*(.26+.119*aft);
+  vec2 trace=1.-smoothstep(vec2(.014),.19+.134*aft,abs(abs(side)-ridge));
+  vec2 trail=smoothstep(vec2(-.37),vec2(.48),gap)*(1.-smoothstep(vec2(1.17),vec2(17.7),gap));
+  vec2 wet=mix(hullLoad,rails.ga,smoothstep(vec2(.0),vec2(.29),gap))*vec2(1.,showGuide);
+  float wake=dot(wet*trail,trace+.41/(1.+side*side*4.))*velocity;
+  float shadow=dot(wet,exp(-side*side*5.83-gap*gap*.792)*(1.-smoothstep(vec2(.08),vec2(.46),abs(waterAt.y-vec2(board.y,pacer.y)))));
+  wash+=wake*(.33+.8*pores);
+  face+=vec3(.024,.165,.18)*wake+.053*surge;
+  vec3 white=mix(vec3(.157,.31,.371),vec3(1.36,1.47,1.55),smoothstep(.25,.81,.54*airLoad+.46*grain));
+  white*=mix(.53,1.1,light)*(1.-.53*roof);
+  white+=.3*crest*light;
+  vec3 col=mix(face,white,sat(wash*smoothstep(.21,.78,state.w)));
+  col*=1.-min(.83,shadow);
+  col*=mix(vec3(1.),vec3(1.04,.71,.59),gold*(1.-.51*air));
+  col*=mix(vec3(1.),vec3(.712,.815,.92),marine);
+  float joinSea=max(1.-smoothstep(.34,.835,state.w),smoothstep(52.,116.,abs(x)));
+  joinSea=max(joinSea,smoothstep(43.,112.,gap.x));
+  if(joinSea>.001)col=mix(col,surfWater(vec2(waterAt.x,s),V,d,vec3(0.,1.,0.),-.23),joinSea);
+  gl_FragColor=vec4(mix(col,horizon,1.-exp(-d*.0018)),1.);
 }`

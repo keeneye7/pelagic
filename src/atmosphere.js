@@ -657,22 +657,26 @@ export class Optics {
     this.surfaces=new SurfaceHistory(this.U,pass,basis)
     this.volume=pass(volumeFrag);this.finish=pass(composite)
   }
-  resize(w,h,level) {
+  resize(w,h,level,profile) {
     const target=[680000,1260000,2310000,8300000][level]
     const scale=min(Math.sqrt(target/(w*h)),window.devicePixelRatio||1)
     const a=max(2,Math.round(w*scale)),b=max(2,Math.round(h*scale))
     this.ren.setSize(a,b,false);this.main.setSize(a,b)
     this.meter.resize(a,b,level)
-    const down=[3.7,3,2.6,2.48][level]
+    const down=profile?.cloud||[3.7,3,2.6,2.48][level]
+    const light=profile?.light||.5
     this.haze.setSize(Math.ceil(a/down),Math.ceil(b/down))
-    this.ambient.setSize(Math.ceil(a*.5),Math.ceil(b*.5))
+    this.ambient.setSize(Math.ceil(a*light),Math.ceil(b*light))
     this.indirect.resize(this.ambient.width,this.ambient.height,level)
-    this.surfaces.resize(a,b,this.indirect.enabled)
-    this.U.sampleCount.value=level===3?19:13
+    this.surfaces.resize(a,b,this.indirect.enabled&&profile?.resolve!==0,profile?.resolve===1)
+    this.shadowRate=profile?.shadowRate||1
+    this.mirrorRate=profile?.mirrorRate||1
+    this.shadowAge=0;this.mirrorAge=0
+    this.U.sampleCount.value=profile?.samples||(level===3?19:13)
     this.U.occlusion.value=level>=2?.86:0
     this.U.screen.value.set(a,b);this.U.cloudSize.value.set(this.haze.width,this.haze.height)
-    this.U.fidelity.value=[21,29,37,45][level]
-    const samples=level>=2?Math.min(4,this.ren.capabilities.maxSamples):0
+    this.U.fidelity.value=profile?.steps||[21,29,37,45][level]
+    const samples=level>=2?Math.min(profile?.aa??4,this.ren.capabilities.maxSamples):0
     if(this.main.samples!==samples){
       this.main.dispose()
       this.main.samples=samples
@@ -700,9 +704,15 @@ export class Optics {
     U.flare.value*=1.-light.storm.value
     U.boost.value=boost;U.velo.value=clamp(speed/17,0,1.55);U.optics.value=optics?1:0
     this.probe.update()
-    this.mirror?.render(this)
+    const fresh=this.cut||this.lastShadowOrigin!==origin||this.lastView!==this.view
+    this.lastShadowOrigin=origin;this.lastView=this.view
+    if(this.mirror&&(fresh||this.mirrorAge++%this.mirrorRate===0))this.mirror.render(this)
     U.sceneTex.value=main.texture
-    ren.setRenderTarget(main);ren.render(world,cam)
+    const update=ren.shadowMap.autoUpdate
+    const skip=!fresh&&this.shadow?.map&&this.shadowRate>1&&this.shadowAge++%this.shadowRate!==0
+    if(skip)ren.shadowMap.autoUpdate=false
+    try{ren.setRenderTarget(main);ren.render(world,cam)}
+    finally{if(skip)ren.shadowMap.autoUpdate=update}
     U.useRelight.value=Number(U.occlusion.value>.001&&this.indirect.enabled&&this.relight!==false)
     if(U.useRelight.value)this.indirect.draw(this,origin)
     else{
@@ -723,5 +733,6 @@ export class Optics {
     this.meter.run(ren,this.camera,this.view,light.now.value)
     if(U.useRelight.value&&this.surfaces.enabled)this.surfaces.draw(this)
     ren.setRenderTarget(null);ren.render(this.finish,this.camera)
+    this.present?.(ren,this,origin)
   }
 }

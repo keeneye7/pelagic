@@ -1,6 +1,20 @@
 import {places,atlasNames} from './atlas/route.js'
 import {asset} from './assets.js'
 const d={
+  library:'M5 6V3h14v3M3 10V7h18v3M2 11h20v10H2ZM9 15h6',
+  sheet:'M2 4h20v16H2ZM10 4v16m4-16v16m4-16v16M5 10a1 1 0 1 0 2 0 1 1 0 0 0-2 0ZM4 16q2-5 4 0',
+  saveFile:'M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5',
+  openFile:'M4 16v4h16v-4M12 15V3M7 8l5-5 5 5',
+  jersey:'M8 3 2 6l1.5 5L7 10v11h10V10l3.5 1L22 6 16 3a4 4 0 0 1-8 0ZM12 7v5',
+  bike:'M9 16a4 4 0 1 1-8 0 4 4 0 1 1 8 0Zm14 0a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM5 16l4-8 4 8H5Zm8 0 4-9H9M7 5h3m9 11L16 4h3',
+  male:'M4 20q4-3 4-6L4 9V5l5-2q3 5 6 0l5 2v4l-4 5q0 3 4 6ZM12 6v5',
+  female:'M5 20q5-5 3-9L6 6l3-3q3 6 6 0l3 3-2 5q-2 4 3 9ZM12 7v4',
+  check:'M4 12l5 5L20 6',caret:'M5 9l7 7 7-7',
+  orbit:'M6 18h5l-3-4M11 18C-2 18-1 7 12 7s14 10 3 11',
+  zoom:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6M7 10h6m-3-3v6',
+  shrink:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0ZM15 15l6 6M7 10h6',
+  portrait:'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 20a8 6 0 0 1 16 0',
+  undo:'M4 4v6h6M4 10a8 8 0 1 1 1 7',
   trash:'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
   pin:'M5 4q0-2 2-2h10q2 0 2 2v18l-7-5-7 5Z',
   snow:'M12 1v22M2 6l20 12M2 18 22 6M9 3l3 3 3-3M9 21l3-3 3 3M3 10l4-1-1-4m12 14-1-4 4-1M3 14l4 1-1 4M18 5l-1 4 4 1',
@@ -31,6 +45,7 @@ const d={
 export const icon=name=>`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="${name==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="${name==='pause'?3.6:1.95}" stroke-linejoin="round" stroke-linecap="round"><path d="${d[name]}"/></svg>`
 const logo=`<svg viewBox="0 0 64 44" width="52" height="38" fill="currentColor" aria-hidden="true"><path d="M0 33 25 5h10L10 33zm14 0L39 5h10L24 33zm14 0L53 5h10L46 24c-3.7 4.1-1.1 7.7 3 7.7H61L53 40H38c-5.4 0-9-2.1-10-7z"/></svg>`
 export const ko={
+  rider:'라이더 · 자전거',
   preparing:'해안과 하늘을 준비하고 있습니다',notes:'제작 노트',readCode:'소스 코드',switchLanguage:'영어로 전환',
   pin:'지점 저장',replace:'지점 덮어쓰기',restore:'저장 지점',forget:'저장한 위치 삭제',noStorage:'이 브라우저에 위치를 저장할 수 없습니다.',
   pinInfo:'이 브라우저에 출발점 한 곳을 저장할 수 있어요. 운동 기록은 종료 후 CSV로 저장하세요.',
@@ -42,10 +57,11 @@ export const ko={
   unpair:'연결 해제',device:'KICKR · 블루투스 파워미터',settings:'라이딩 설정',paused:'잠시 쉬는 중',help:'조작 방법',
   select:'코스 선택',full:'전체 화면',sound:'소리',mute:'음소거',close:'닫기',next:'다음 풍경',pause:'일시정지',view:'시점 전환',
   relight:'신경망 간접광 · 잔상 억제 (높음 이상)',quality:'화질',ql:['절전','표준','높음','최대 해상도','자동'],screen:'화면 효과 줄이기',assist:'자동 조향',friend:'동반 라이더',rings:'빛의 고리',
-  camera:'시점',views:['추적','핸들','시네마틱'],lang:'언어',ref:'기준 파워',refHint:'가속과 도약에 필요한 게임 내 기준값',
+  camera:'시점',views:['추적','핸들','시네마틱','라이더 정면','근접 추적'],lang:'언어',ref:'기준 파워',refHint:'가속과 도약에 필요한 게임 내 기준값',
   ready:'준비 완료',waiting:'페달을 돌려 신호를 확인하세요',scanning:'블루투스 기기를 선택하세요',connecting:'파워 센서를 확인하는 중',
   unsupported:'이 환경에서는 Web Bluetooth를 사용할 수 없습니다. Mac 또는 Windows의 Chrome에서 localhost나 HTTPS로 여세요.',
   disconnected:'블루투스가 끊겨 주행을 멈췄어요. 기기를 다시 연결해 주세요.',stale:'파워 신호가 멈췄어요. 페달을 돌리거나 다시 연결해 주세요.',
+  padPermission:'설정에서 Pelagic의 Bluetooth 사용을 허용해 주세요.',padBluetooth:'iPad의 Bluetooth를 켜고 다시 시도해 주세요.',
   cancel:'기기 선택을 취소했습니다.',permission:'Chrome과 운영체제의 블루투스 권한을 확인해 주세요.',
   profile:'이 기기에서 사이클링 파워 또는 FTMS 알림을 찾지 못했습니다.',
   connection:'연결하지 못했습니다. 다른 앱에서 트레이너 연결을 끊고 다시 시도해 주세요.',
@@ -94,6 +110,7 @@ export const ko={
   reload:'다시 불러오기',ride:'라이딩',rest:'일시정지',controller:'트레이너',noChange:'기록의 정확성을 위해 한 세션에서는 입력 종류를 유지합니다.',rideAgain:'새 라이딩',soundOn:'소리 켜기',soundOff:'소리 끄기'
 }
 export const en={
+  rider:'Rider & bike',
   preparing:'Preparing the coast and sky',notes:'Production notes',readCode:'Source code',switchLanguage:'Switch to Korean',
   pin:'Save spot',replace:'Replace spot',restore:'Saved spot',forget:'Remove saved location',noStorage:'Local storage is unavailable.',
   pinInfo:'Keep one starting point in this browser. Export the workout separately as CSV when you finish.',
@@ -105,10 +122,11 @@ export const en={
   unpair:'Disconnect',device:'KICKR · Bluetooth power meter',settings:'Ride settings',paused:'Paused',help:'How to ride',
   select:'Select a route',full:'Fullscreen',sound:'Sound',mute:'Mute',close:'Close',next:'Next landscape',pause:'Pause',view:'Change camera',
   relight:'Neural lighting & detail (High and Native)',quality:'Quality',ql:['Eco','Standard','High','Native','Auto'],screen:'Reduce visual effects',assist:'Auto steer',friend:'Pace partner',rings:'Light gates',
-  camera:'Camera',views:['Chase','Handlebar','Cinematic'],lang:'Language',ref:'Reference power',refHint:'Sets the effort for acceleration and jumps',
+  camera:'Camera',views:['Chase','Handlebar','Cinematic','Rider front','Close follow'],lang:'Language',ref:'Reference power',refHint:'Sets the effort for acceleration and jumps',
   ready:'Ready',waiting:'Pedal to check the signal',scanning:'Choose a Bluetooth device',connecting:'Checking sensors',
   unsupported:'Web Bluetooth is unavailable here. Try Chrome on macOS or Windows over HTTPS or localhost.',
   disconnected:'Bluetooth disconnected. Your ride has paused. Reconnect to continue.',stale:'No new power readings. Try pedalling or reconnecting.',
+  padPermission:'Allow Bluetooth for Pelagic in Settings.',padBluetooth:'Turn on Bluetooth on this iPad and try again.',
   cancel:'Device selection cancelled.',permission:'Check your OS and Chrome Bluetooth permissions.',
   profile:'No Cycling Power or FTMS notifications on this device.',connection:'Connection failed. Disconnect other training apps and try again.',
   timeout:'Connection timed out. Wake the trainer and try again.',
@@ -173,6 +191,7 @@ export function routeGallery(t,mode){
 export const menuHTML=(t,mode,connected,top,place='')=>`
   <section id="home">
     <button class="locale round" data-action="language" title="${t.switchLanguage}" aria-label="${t.switchLanguage}" lang="${t===ko?'en':'ko'}">${t===ko?'English':'한국어'}</button>
+    <button class="rider-entry round" data-action="rider" title="${t.rider}" aria-label="${t.rider}">${icon('jersey')}<span>${t.rider}</span></button>
     <nav>${btn('preview',mode>=11?t.shortPreview:t.preview,'play','preview-open round',mode>=11?t.shortPreview:t.preview)}${top}</nav>
     <div class="lead">
       <div class="kicker">${logo}<span>INFINITE CYCLING</span></div>
