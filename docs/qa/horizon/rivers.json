@@ -1,0 +1,56 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "route": "nyc",
+      "s": 4817,
+      "t": 4.2,
+      "width": 848,
+      "height": 477,
+      "pixels": 51193,
+      "frames": 48,
+      "hz": 24,
+      "drift": 0,
+      "maxRepeat": 0,
+      "changed": 47182,
+      "median": 0.3774842893847,
+      "p95": 0.3887076005009249,
+      "gl": 0,
+      "shader": ""
+    },
+    {
+      "route": "seoul",
+      "s": 8041,
+      "t": 2.6,
+      "width": 848,
+      "height": 477,
+      "pixels": 19338,
+      "frames": 48,
+      "hz": 24,
+      "drift": 0,
+      "maxRepeat": 0,
+      "changed": 17875,
+      "median": 0.6437059582568136,
+      "p95": 0.6953419306517659,
+      "gl": 0,
+      "shader": ""
+    },
+    {
+      "route": "tokyo",
+      "s": 2174,
+      "t": 70.3,
+      "width": 848,
+      "height": 477,
+      "pixels": 9575,
+      "frames": 48,
+      "hz": 24,
+      "drift": 0,
+      "maxRepeat": 0,
+      "changed": 9007,
+      "median": 0.8962517876288909,
+      "p95": 0.9365729962939071,
+      "gl": 0,
+      "shader": ""
+    }
+  ]
+}

@@ -1,16 +1,34 @@
 # Pelagic
 
-**[Play in your browser](https://keeneye7.github.io/pelagic/)** · [Making of 0.9 → 1.0](https://keeneye7.github.io/) · [Downloads](https://github.com/keeneye7/pelagic/releases/tag/v1.0.0) · [한국어](README.ko.md)
+**[Play Horizon](https://keeneye7.github.io/pelagic/)** · [Production notes](https://keeneye7.github.io/) · [Download v1.1.0-preview.2](https://github.com/keeneye7/pelagic/releases/tag/v1.1.0-preview.2) · [한국어](README.ko.md)
 
-Take a bike down a Swiss mountain pass, lean into a breaking wave and unfold a pair of wings. Pelagic is a single-player cycling game with an adaptive riding partner. The Grand tour connects seven legs in a roughly 88 km loop. Keep pedalling and another lap begins.
+Ride alongside the subway on Manhattan Bridge, follow the lights beneath Banpo Bridge or catch the last of the cherry blossom on the Sumida. Then trade the city for Zion’s sandstone walls and the granite cliffs of Yosemite.
 
-[![Four frames from Pelagic, showing a surf bike inside a wave, a glider in the clouds, the Grand St Bernard road and snow near Verbier](docs/preview.jpg)](https://keeneye7.github.io/pelagic/)
+[![In-game views from Seoul, Tokyo, New York, Zion and Yosemite](docs/horizon.jpg)](https://keeneye7.github.io/#rides)
 
-Play for free in a WebGL 2 browser. A keyboard or the on-screen controls are enough. You can also connect a Bluetooth power meter or compatible smart trainer. The game draws each frame on your device. No account, video stream or remote AI service is required.
+Pelagic is a free, open-source, single-player cycling game for WebGL 2. All 16 routes run in the browser. Use a keyboard, touch controls, a Bluetooth power meter or a compatible smart trainer. The ride, the adaptive lead rider and the sound run on your device. No account required.
 
-[Watch the two-minute ride](https://keeneye7.github.io/#film) · [4K60](https://github.com/keeneye7/pelagic/releases/download/v1.0.0/Pelagic-1.0-4K60.mp4) · [1080p60](https://github.com/keeneye7/pelagic/releases/download/v1.0.0/Pelagic-1.0-1080p60.mp4) · [Astra Games](https://astra-games.ycombinator.com/g/pelagic-25a)
+[Two-minute film and 25 starting points](https://keeneye7.github.io/?route=nyc&scene=1#rides) · [4K60](https://github.com/keeneye7/pelagic/releases/download/v1.1.0-preview.2/Pelagic-Horizon-4K60.mp4) · [1080p60](https://github.com/keeneye7/pelagic/releases/download/v1.1.0-preview.2/Pelagic-Horizon-1080p60.mp4) · [Compare 15 views](https://keeneye7.github.io/#compare) · [51 studies](https://keeneye7.github.io/#reading)
 
-The film uses the game engine, with 19 scenes and original ride sounds. Jump to the [hairpin](https://keeneye7.github.io/#film-3), the [inside of the wave](https://keeneye7.github.io/#film-15) or the [flight through the clouds](https://keeneye7.github.io/#film-17). The capture advances one frame at a time. Live frame rates depend on your device.
+## Horizon · 1.1.0-preview.2
+
+Open [Tokyo at sunset](https://keeneye7.github.io/pelagic/?route=tokyo&scene=5) and select **Try without a trainer**. To pick another start, choose **Explore 5 new routes** on the home screen, open a course and select **24 sec preview**. Pick a moment with **Set start point**. Skip the preview to ride from the beginning.
+
+| Ride | Centerline | Scene |
+| --- | ---: | --- |
+| [New York](https://keeneye7.github.io/pelagic/?route=nyc) | 5.98 km | Brooklyn piers, DUMBO warehouses, subway and Manhattan Bridge |
+| [Seoul](https://keeneye7.github.io/pelagic/?route=seoul) | 8.68 km | Jamsu Bridge, the Banpo fountain, Ichon and Yeouido |
+| [Tokyo](https://keeneye7.github.io/pelagic/?route=tokyo) | 4.44 km | Asakusa, the Tobu railway and Sumida Park in spring |
+| [Zion](https://keeneye7.github.io/pelagic/?route=zion) | 9.89 km | Virgin River and the red sandstone corridor |
+| [Yosemite](https://keeneye7.github.io/pelagic/?route=yosemite) | 20.34 km | Bridalveil Creek, granite cliffs, the Merced and a continuous loop |
+
+Add `&scene=1` through `&scene=5` to choose a spot from that course's 24-second preview. For example, `?route=seoul&scene=2` opens the Moonlight Rainbow Fountain. Select **Try without a trainer** to ride. Speed, elapsed time and distance start at zero.
+
+Use `C` for views, `V` for light and mist, `N` for the next section, `H` for a clean view and hold `Space` to brake. The five courses are separate choices. Switch between them when paused to keep a single workout. The first four restart with a brief transition. The other eleven choices and their original two-minute preview are still here.
+
+**Indoor use only.** These are simulations. Grades, buildings, seasons, deck heights and access differ from reality. Parts of the Sumida terrace are pedestrian only. See the [data guide](tools/atlas/README.md) and [credits](public/credits.html#atlas).
+
+Two small neural networks run in WebGL 2 on supported High and Native settings. They estimate indirect light and combine measured detail from the current and previous frame. We trained both networks on Pelagic's own render passes. The game uses no NVIDIA DLSS model or driver. Read the [rendering notes and measurements](docs/RENDERING.md), [reference log](docs/HORIZON.md) and [validation guide](docs/VERIFY-HORIZON.md).
 
 ## Your first minute
 
@@ -19,11 +37,17 @@ The film uses the game engine, with 19 scenes and original ride sounds. Jump to 
 3. Press `C` to move between chase, handlebar and cinematic views. Try the cinematic camera inside the wave. Press `V` for a change of weather or season and `H` to hide the gauges.
 4. Pause with `P`. **Save spot** keeps one place in this browser. **Switch course and keep log** changes the route mid-ride. Finish the ride to export your CSV before closing the tab.
 
-For a shorter visit, **2 min preview** runs through 19 live scenes. Use `←` and `→` to browse. **Set start point** or `Enter` puts you there for a new ride. The preview does not control a trainer.
+On the original courses, **2 min preview** runs through 19 live scenes. Use `←` and `→` to browse. **Set start point** or `Enter` puts you there for a new ride. The preview does not control a trainer.
 
 English is the default. Select **한국어** in the top left or [start in Korean](https://keeneye7.github.io/pelagic/?lang=ko). See the [player guide](PLAY.md) for touch controls, offline play and equipment setup.
 
-## Pick a route
+## The original eleven routes
+
+[![Surf, clouds and two Alpine descents](docs/preview.jpg)](https://keeneye7.github.io/pelagic/?route=tour)
+
+The Grand tour connects seven legs into a loop of about 88 km. Keep pedalling for another lap. The original 1.0 film has 19 scenes, including [the hairpin](https://keeneye7.github.io/pelagic-1.0.html#film-3), [the wave](https://keeneye7.github.io/pelagic-1.0.html#film-15) and [flight through the clouds](https://keeneye7.github.io/pelagic-1.0.html#film-17). Both films use frame-by-frame engine capture. Live frame rates depend on your device.
+
+[Play 1.0](https://keeneye7.github.io/pelagic/v1/) · [Making of 0.9 → 1.0](https://keeneye7.github.io/pelagic-1.0.html) · [1.0 downloads](https://github.com/keeneye7/pelagic/releases/tag/v1.0.0) · [Astra Games](https://astra-games.ycombinator.com/g/pelagic-25a)
 
 | Start a ride | What to look for |
 | --- | --- |
@@ -51,7 +75,7 @@ npm start
 
 Open [the local player](http://127.0.0.1:4865/). Use `npm run play` to open a browser automatically, or `npm run dev` for the development server. To host the game, publish the contents of `dist/` under HTTPS. The build uses relative asset paths.
 
-### [Version 1.0.0 downloads](https://github.com/keeneye7/pelagic/releases/tag/v1.0.0)
+### [Horizon downloads](https://github.com/keeneye7/pelagic/releases/tag/v1.1.0-preview.2)
 
 | File | Use |
 | --- | --- |
@@ -59,7 +83,9 @@ Open [the local player](http://127.0.0.1:4865/). Use `npm run play` to open a br
 | `Pelagic-play.zip` | Unzip and open `Play Pelagic.command` on macOS or `Play Pelagic.cmd` on Windows. Requires Node.js. No package installation. |
 | `Pelagic-source.zip` | Unzip and run the npm commands above, starting with `npm ci`. |
 | `Pelagic-skills.zip` | [Five reusable workflows](skills/README.md) for researching, building and testing rides. |
-| `SHA256SUMS.txt` | Checksums for the four files above. |
+| `Horizon-offline.zip` | Unzip for the bilingual field notes, web film, mapped starts and offline game together. |
+| `Pelagic-samples.zip` | Optional render samples for training the two networks. |
+| `SHA256SUMS.txt` | SHA-256 hashes for the attached files. |
 
 ## Connect a power meter or trainer
 
@@ -86,4 +112,4 @@ Run `npm run verify` for unit tests, a virtual trainer, route checks and a produ
 
 ## Credits and licence
 
-Original code, shaders, procedural models, tools and workflows are [MIT licensed](LICENSE). Source data, surface scans, fonts and libraries retain their own terms. **Derived from © swisstopo.** USGS 3DEP. Contains modified Copernicus Sentinel data 2021, 2023, 2025. See the [full credits](https://keeneye7.github.io/pelagic/credits.html) and [licence files](public/licenses). Reference videos are not distributed with the game.
+Original code, shaders, procedural models, tools and workflows are [MIT licensed](LICENSE). Source data, surface scans, fonts and libraries retain their own terms. **Derived from © swisstopo.** USGS 3DEP. Contains modified Copernicus Sentinel data 2021, 2023, 2025. The new scenery also credits © OpenStreetMap contributors via Overture Maps Foundation (ODbL 1.0), NYC Open Data, Japan MLIT Project PLATEAU and the respective local public bodies (CC BY 4.0), USDA FSA, NPS and modified Utah SGID roads © UGRC (CC BY 4.0). See the [full credits](public/credits.html) and [licence files](public/licenses). Reference videos are not distributed with the game.

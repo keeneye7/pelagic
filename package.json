@@ -1,7 +1,7 @@
 {
   "name": "pelagic-ride",
-  "version": "1.0.0",
-  "description": "Pelagic, a local WebGL cycling game through the Alps, surf and clouds with optional Bluetooth power and FTMS terrain feedback",
+  "version": "1.1.0-preview.2",
+  "description": "A local WebGL cycling game through five mapped landscapes, Alpine descents, surf and clouds. Optional Bluetooth power and FTMS terrain feedback.",
   "type": "module",
   "license": "MIT",
   "scripts": {
@@ -20,7 +20,25 @@
     "audit:session": "node tools/audit-session.mjs",
     "audit:surf": "node tools/audit-surf.mjs",
     "verify": "npm test && npm run audit:trainer && npm run audit:worlds && npm run build",
-    "release": "sh tools/release.sh"
+    "release": "sh tools/release.sh",
+    "audit:geography": "node tools/audit-geography.mjs",
+    "audit:city": "node tools/audit-city-clearance.mjs",
+    "audit:atlas": "node tools/audit-atlas.mjs",
+    "audit:atlas-ui": "node tools/audit-atlas-ui.mjs",
+    "audit:history": "node tools/audit-history.mjs",
+    "audit:light": "node tools/light-samples.mjs",
+    "verify:atlas": "npm run audit:geography && npm run audit:pines && npm run audit:zion && npm run audit:city && npm run audit:city -- --stress",
+    "audit:models": "node tools/audit-models.mjs",
+    "audit:reflections": "node tools/audit-reflections.mjs",
+    "audit:rivers": "node tools/audit-rivers.mjs",
+    "audit:zion": "node tools/audit-zion.mjs",
+    "audit:notes": "node tools/notebook/audit-horizon.mjs",
+    "samples:flip": "node tools/flip-samples.mjs",
+    "audit:pines": "node tools/audit-pines.mjs",
+    "audit:live": "node tools/audit-live.mjs",
+    "audit:cadence": "node tools/audit-cadence.mjs",
+    "samples:surface": "node tools/surface-samples.mjs",
+    "notes:horizon": "node tools/notebook/horizon.mjs"
   },
   "dependencies": {
     "@fontsource-variable/space-grotesk": "5.2.9",

@@ -1,0 +1,906 @@
+{
+  "passed": true,
+  "method": "EXT_disjoint_timer_query_webgl2, 1/60 simulation steps, no swap interval",
+  "tests": [
+    {
+      "route": "nyc",
+      "calls": 337,
+      "error": 0,
+      "geometries": 229,
+      "level": 2,
+      "light": 0,
+      "pov": 1,
+      "primitives": 2180024,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 2354,
+      "textures": 52,
+      "cpuSubmitMs": {
+        "max": 2.400000035762787,
+        "median": 0.9000000059604645,
+        "p90": 1.5999999642372131
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 38.957041,
+        "median": 13.555187,
+        "p90": 24.255416
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "nyc",
+      "calls": 308,
+      "error": 0,
+      "geometries": 230,
+      "level": 2,
+      "light": 0,
+      "pov": 0,
+      "primitives": 1837729,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 4685,
+      "textures": 52,
+      "cpuSubmitMs": {
+        "max": 2.900000035762787,
+        "median": 0.7999999821186066,
+        "p90": 1.100000023841858
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 16.679083,
+        "median": 14.066437,
+        "p90": 15.596666
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "nyc",
+      "calls": 253,
+      "error": 0,
+      "geometries": 230,
+      "level": 2,
+      "light": 0,
+      "pov": 2,
+      "primitives": 1132591,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 5140,
+      "textures": 52,
+      "cpuSubmitMs": {
+        "max": 2.899999976158142,
+        "median": 0.7000000476837158,
+        "p90": 1.100000023841858
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 20.087458,
+        "median": 11.7962705,
+        "p90": 13.3825
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "nyc",
+      "calls": 296,
+      "error": 0,
+      "geometries": 230,
+      "level": 0,
+      "light": 2,
+      "pov": 1,
+      "primitives": 1892163,
+      "resolution": [
+        1099,
+        618
+      ],
+      "shader": "",
+      "station": 4685,
+      "textures": 45,
+      "cpuSubmitMs": {
+        "max": 2,
+        "median": 0.699999988079071,
+        "p90": 1.0999999642372131
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 29.793916,
+        "median": 8.7323535,
+        "p90": 11.846625
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "nyc",
+      "calls": 302,
+      "error": 0,
+      "geometries": 230,
+      "level": 1,
+      "light": 1,
+      "pov": 0,
+      "primitives": 1832313,
+      "resolution": [
+        1497,
+        842
+      ],
+      "shader": "",
+      "station": 4685,
+      "textures": 48,
+      "cpuSubmitMs": {
+        "max": 2.699999988079071,
+        "median": 0.699999988079071,
+        "p90": 1
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 13.5705,
+        "median": 7.925186999999999,
+        "p90": 9.096374
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "nyc",
+      "calls": 304,
+      "error": 0,
+      "geometries": 230,
+      "level": 3,
+      "light": 3,
+      "pov": 2,
+      "primitives": 1827585,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 4685,
+      "textures": 52,
+      "cpuSubmitMs": {
+        "max": 2.100000023841858,
+        "median": 0.6000000238418579,
+        "p90": 0.8999999761581421
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 21.954333,
+        "median": 12.343770500000002,
+        "p90": 13.892916
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "seoul",
+      "calls": 454,
+      "error": 0,
+      "geometries": 325,
+      "level": 2,
+      "light": 0,
+      "pov": 1,
+      "primitives": 2393465,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 1140,
+      "textures": 55,
+      "cpuSubmitMs": {
+        "max": 2.600000023841858,
+        "median": 1,
+        "p90": 1.7000000476837158
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 24.071624,
+        "median": 12.242,
+        "p90": 13.871541
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "seoul",
+      "calls": 488,
+      "error": 0,
+      "geometries": 362,
+      "level": 2,
+      "light": 0,
+      "pov": 0,
+      "primitives": 2103122,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 3270,
+      "textures": 56,
+      "cpuSubmitMs": {
+        "max": 1.800000011920929,
+        "median": 0.800000011920929,
+        "p90": 1.100000023841858
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 31.338375,
+        "median": 15.913229,
+        "p90": 18.291958
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "seoul",
+      "calls": 265,
+      "error": 0,
+      "geometries": 362,
+      "level": 2,
+      "light": 0,
+      "pov": 2,
+      "primitives": 1322872,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 7080,
+      "textures": 56,
+      "cpuSubmitMs": {
+        "max": 3.600000023841858,
+        "median": 0.6000000238418579,
+        "p90": 0.800000011920929
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 28.363583,
+        "median": 14.2119575,
+        "p90": 16.534541
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "seoul",
+      "calls": 487,
+      "error": 0,
+      "geometries": 362,
+      "level": 0,
+      "light": 2,
+      "pov": 1,
+      "primitives": 1980171,
+      "resolution": [
+        1099,
+        618
+      ],
+      "shader": "",
+      "station": 3270,
+      "textures": 49,
+      "cpuSubmitMs": {
+        "max": 1.899999976158142,
+        "median": 0.8499999940395355,
+        "p90": 1.100000023841858
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 14.241124,
+        "median": 3.97052,
+        "p90": 6.4385
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "seoul",
+      "calls": 486,
+      "error": 0,
+      "geometries": 362,
+      "level": 1,
+      "light": 1,
+      "pov": 0,
+      "primitives": 1995804,
+      "resolution": [
+        1497,
+        842
+      ],
+      "shader": "",
+      "station": 3270,
+      "textures": 52,
+      "cpuSubmitMs": {
+        "max": 1.9000000357627869,
+        "median": 0.800000011920929,
+        "p90": 1.2000000476837158
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 16.983166,
+        "median": 6.410812,
+        "p90": 8.182
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "seoul",
+      "calls": 453,
+      "error": 0,
+      "geometries": 362,
+      "level": 3,
+      "light": 3,
+      "pov": 2,
+      "primitives": 2193578,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 3270,
+      "textures": 56,
+      "cpuSubmitMs": {
+        "max": 1.800000011920929,
+        "median": 0.800000011920929,
+        "p90": 1.0999999642372131
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 31.402249,
+        "median": 14.6061455,
+        "p90": 16.722999
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "tokyo",
+      "calls": 296,
+      "error": 0,
+      "geometries": 181,
+      "level": 2,
+      "light": 0,
+      "pov": 1,
+      "primitives": 1773260,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 1700,
+      "textures": 61,
+      "cpuSubmitMs": {
+        "max": 2.099999964237213,
+        "median": 0.699999988079071,
+        "p90": 1.4000000357627869
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 35.094041,
+        "median": 12.8240615,
+        "p90": 23.50175
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "tokyo",
+      "calls": 258,
+      "error": 0,
+      "geometries": 181,
+      "level": 2,
+      "light": 0,
+      "pov": 0,
+      "primitives": 1648924,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 2460,
+      "textures": 61,
+      "cpuSubmitMs": {
+        "max": 1.5,
+        "median": 0.6000000238418579,
+        "p90": 1.2999999523162842
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 51.318666,
+        "median": 13.5419165,
+        "p90": 25.434624
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "tokyo",
+      "calls": 223,
+      "error": 0,
+      "geometries": 183,
+      "level": 2,
+      "light": 0,
+      "pov": 2,
+      "primitives": 1236418,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 3275,
+      "textures": 61,
+      "cpuSubmitMs": {
+        "max": 2.599999964237213,
+        "median": 0.5999999642372131,
+        "p90": 0.800000011920929
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 25.322458,
+        "median": 12.6517075,
+        "p90": 14.801333
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "tokyo",
+      "calls": 240,
+      "error": 0,
+      "geometries": 183,
+      "level": 0,
+      "light": 2,
+      "pov": 1,
+      "primitives": 1354008,
+      "resolution": [
+        1099,
+        618
+      ],
+      "shader": "",
+      "station": 2460,
+      "textures": 54,
+      "cpuSubmitMs": {
+        "max": 2.699999988079071,
+        "median": 0.5,
+        "p90": 0.8999999761581421
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 20.881916,
+        "median": 7.078082500000001,
+        "p90": 9.695833
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "tokyo",
+      "calls": 255,
+      "error": 0,
+      "geometries": 183,
+      "level": 1,
+      "light": 1,
+      "pov": 0,
+      "primitives": 1483055,
+      "resolution": [
+        1497,
+        842
+      ],
+      "shader": "",
+      "station": 2460,
+      "textures": 57,
+      "cpuSubmitMs": {
+        "max": 1.800000011920929,
+        "median": 0.5999999642372131,
+        "p90": 0.800000011920929
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 20.323749,
+        "median": 8.6891035,
+        "p90": 17.709999
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "tokyo",
+      "calls": 254,
+      "error": 0,
+      "geometries": 183,
+      "level": 3,
+      "light": 3,
+      "pov": 2,
+      "primitives": 1751038,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 2460,
+      "textures": 61,
+      "cpuSubmitMs": {
+        "max": 2.199999988079071,
+        "median": 0.5,
+        "p90": 1
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 28.199249,
+        "median": 14.1120415,
+        "p90": 25.2765
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "zion",
+      "calls": 203,
+      "error": 0,
+      "geometries": 135,
+      "level": 2,
+      "light": 0,
+      "pov": 1,
+      "primitives": 1956556,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 2554,
+      "textures": 52,
+      "cpuSubmitMs": {
+        "max": 4.599999964237213,
+        "median": 0.5999999940395355,
+        "p90": 1.300000011920929
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 31.586625,
+        "median": 11.146625,
+        "p90": 14.610874
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "zion",
+      "calls": 195,
+      "error": 0,
+      "geometries": 135,
+      "level": 2,
+      "light": 0,
+      "pov": 0,
+      "primitives": 1670212,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 5460,
+      "textures": 52,
+      "cpuSubmitMs": {
+        "max": 2.099999964237213,
+        "median": 0.5,
+        "p90": 1
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 14.359374,
+        "median": 11.649395,
+        "p90": 13.427208
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "zion",
+      "calls": 185,
+      "error": 0,
+      "geometries": 135,
+      "level": 2,
+      "light": 0,
+      "pov": 2,
+      "primitives": 1756712,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 7250,
+      "textures": 52,
+      "cpuSubmitMs": {
+        "max": 2.900000035762787,
+        "median": 0.5,
+        "p90": 1.100000023841858
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 15.166916,
+        "median": 13.2200625,
+        "p90": 14.832124
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "zion",
+      "calls": 169,
+      "error": 0,
+      "geometries": 135,
+      "level": 0,
+      "light": 2,
+      "pov": 1,
+      "primitives": 810384,
+      "resolution": [
+        1099,
+        618
+      ],
+      "shader": "",
+      "station": 5460,
+      "textures": 45,
+      "cpuSubmitMs": {
+        "max": 2.799999952316284,
+        "median": 0.5,
+        "p90": 0.8999999761581421
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 22.268083,
+        "median": 6.238041,
+        "p90": 8.207291
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "zion",
+      "calls": 188,
+      "error": 0,
+      "geometries": 135,
+      "level": 1,
+      "light": 1,
+      "pov": 0,
+      "primitives": 1345492,
+      "resolution": [
+        1497,
+        842
+      ],
+      "shader": "",
+      "station": 5460,
+      "textures": 48,
+      "cpuSubmitMs": {
+        "max": 2.600000023841858,
+        "median": 0.5,
+        "p90": 0.9000000357627869
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 7.149,
+        "median": 5.7632915,
+        "p90": 6.923916
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "zion",
+      "calls": 175,
+      "error": 0,
+      "geometries": 135,
+      "level": 3,
+      "light": 3,
+      "pov": 2,
+      "primitives": 1940725,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 5460,
+      "textures": 52,
+      "cpuSubmitMs": {
+        "max": 1.7000000476837158,
+        "median": 0.5,
+        "p90": 0.800000011920929
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 15.290458,
+        "median": 12.158625,
+        "p90": 14.277624
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "yosemite",
+      "calls": 239,
+      "error": 0,
+      "geometries": 167,
+      "level": 2,
+      "light": 0,
+      "pov": 1,
+      "primitives": 2105255,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 3210,
+      "textures": 51,
+      "cpuSubmitMs": {
+        "max": 2.399999976158142,
+        "median": 0.6000000238418579,
+        "p90": 1.399999976158142
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 32.107291,
+        "median": 11.7105625,
+        "p90": 14.218041
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "yosemite",
+      "calls": 220,
+      "error": 0,
+      "geometries": 167,
+      "level": 2,
+      "light": 0,
+      "pov": 0,
+      "primitives": 1686990,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 5400,
+      "textures": 51,
+      "cpuSubmitMs": {
+        "max": 1.5999999642372131,
+        "median": 0.5,
+        "p90": 0.7999999523162842
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 14.910958,
+        "median": 12.0033745,
+        "p90": 13.759125
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "yosemite",
+      "calls": 185,
+      "error": 0,
+      "geometries": 167,
+      "level": 2,
+      "light": 0,
+      "pov": 2,
+      "primitives": 1685060,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 12600,
+      "textures": 51,
+      "cpuSubmitMs": {
+        "max": 7.699999988079071,
+        "median": 0.6000000238418579,
+        "p90": 1
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 29.177041,
+        "median": 12.0785205,
+        "p90": 14.507
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "yosemite",
+      "calls": 195,
+      "error": 0,
+      "geometries": 183,
+      "level": 0,
+      "light": 2,
+      "pov": 1,
+      "primitives": 948134,
+      "resolution": [
+        1099,
+        618
+      ],
+      "shader": "",
+      "station": 5400,
+      "textures": 45,
+      "cpuSubmitMs": {
+        "max": 1.899999976158142,
+        "median": 0.5,
+        "p90": 0.7000000476837158
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 17.678208,
+        "median": 5.237666,
+        "p90": 7.075375
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "yosemite",
+      "calls": 218,
+      "error": 0,
+      "geometries": 183,
+      "level": 1,
+      "light": 1,
+      "pov": 0,
+      "primitives": 1480254,
+      "resolution": [
+        1497,
+        842
+      ],
+      "shader": "",
+      "station": 5400,
+      "textures": 48,
+      "cpuSubmitMs": {
+        "max": 2.600000023841858,
+        "median": 0.5,
+        "p90": 0.699999988079071
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 6.878666,
+        "median": 5.311999500000001,
+        "p90": 6.755458
+      },
+      "shaderError": ""
+    },
+    {
+      "route": "yosemite",
+      "calls": 215,
+      "error": 0,
+      "geometries": 183,
+      "level": 3,
+      "light": 3,
+      "pov": 2,
+      "primitives": 1857296,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "shader": "",
+      "station": 5400,
+      "textures": 52,
+      "cpuSubmitMs": {
+        "max": 2.5,
+        "median": 0.5,
+        "p90": 0.800000011920929
+      },
+      "frames": 72,
+      "glError": 0,
+      "gpuMs": {
+        "max": 16.056333,
+        "median": 12.516979,
+        "p90": 14.815
+      },
+      "shaderError": ""
+    }
+  ]
+}

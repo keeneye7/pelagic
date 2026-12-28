@@ -1,12 +1,18 @@
-# Pelagic 1.0 · Player guide
+# Pelagic · Horizon preview · Player guide
 
 [Play online](https://keeneye7.github.io/pelagic/) · [한국어](PLAY.ko.md) · [Production notes](https://keeneye7.github.io/)
 
 Choose **Try without a trainer** to get moving. The bike steers for you. From Grand tour, press `N` for the ocean, `N` again for flight and once more for the snow. Press `C` twice from chase view on the water to see the wave from the side.
 
+## Five new courses in Horizon
+
+Select **Explore 5 new routes** on the home screen. New York, Seoul, Tokyo, Zion and Yosemite each include a 24-second tour. Use **Set start point**, then **Try without a trainer**. Press `N` for the next stop, `V` to change the light and `Space` to brake. Pause to switch courses without clearing the log. These are indoor simulations. Parts of the real Sumida terrace prohibit cycling. Open **Data and licences** for provenance and downloads.
+
+For a direct start, open [the fountain in Seoul](https://keeneye7.github.io/pelagic/?route=seoul&scene=2) or append `?route=seoul&scene=2` to the local game address. The second of five Seoul scenes opens at the fountain. Replace `seoul` with `nyc`, `tokyo`, `zion` or `yosemite` and choose a scene from 1 to 5. Starting a ride still requires your selection. **Ride settings → Neural lighting & detail** is available on supported High and Native configurations.
+
 ## Where to play
 
-- On the web, use the [live game](https://keeneye7.github.io/pelagic/). English opens by default. Select **한국어** on the first screen to switch languages.
+- [Play Horizon](https://keeneye7.github.io/pelagic/) or [open the 1.0 archive](https://keeneye7.github.io/pelagic/v1/). English opens by default. Select **한국어** on the first screen to switch languages.
 - For offline play, open the standalone `Pelagic.html` in desktop Chrome.
 - For the local player, unzip `Pelagic-play.zip` completely. Use Node.js 22.12 or later and open `Play Pelagic.command` on macOS or `Play Pelagic.cmd` on Windows. No other packages are needed.
 - From a terminal, run `node tools/serve.js` in the player folder and open [Grand tour](http://127.0.0.1:4865/?route=tour). Use the address shown in the terminal if the launcher selected another port. Stop the server with `Ctrl+C` after closing the tab.

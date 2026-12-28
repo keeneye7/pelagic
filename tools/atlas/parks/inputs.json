@@ -1,0 +1,122 @@
+{
+  "USGS_one_meter_x32y413_UT_ZionNP_QL1_2016.tif": {
+    "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/UT_ZionNP_QL1_2016/TIFF/USGS_one_meter_x32y413_UT_ZionNP_QL1_2016.tif",
+    "sha256": "0666c8a72f3553ed2a74e6b28e28c606c6c93449c5a177438625d1fda93d9ae1",
+    "park": "zion"
+  },
+  "USGS_one_meter_x32y413_UT_ZionNP_QL2_2016.tif": {
+    "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/UT_ZionNP_QL2_2016/TIFF/USGS_one_meter_x32y413_UT_ZionNP_QL2_2016.tif",
+    "sha256": "4df2ebb05fa2efea8f96a4725a983d82a62a3dde809066c1a2b96b17f1bf9f54",
+    "park": "zion"
+  },
+  "USGS_1M_11_x26y418_CA_YosemiteNP_2019_D19.tif": {
+    "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_YosemiteNP_2019_D19/TIFF/USGS_1M_11_x26y418_CA_YosemiteNP_2019_D19.tif",
+    "sha256": "900190f5a727ab908a24b63019100cbffc2b9042c8b8f96dfcca1c23e1194e1b",
+    "park": "yosemite"
+  },
+  "USGS_1M_11_x26y419_CA_YosemiteNP_2019_D19.tif": {
+    "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_YosemiteNP_2019_D19/TIFF/USGS_1M_11_x26y419_CA_YosemiteNP_2019_D19.tif",
+    "sha256": "4262943f117050a03459c42596331a65823c4d5439f495cee010b1b4984d3146",
+    "park": "yosemite"
+  },
+  "USGS_1M_11_x27y418_CA_YosemiteNP_2019_D19.tif": {
+    "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_YosemiteNP_2019_D19/TIFF/USGS_1M_11_x27y418_CA_YosemiteNP_2019_D19.tif",
+    "sha256": "d7b055eee4837576ef07156a5c8eec0523c741e11a51fdcb20151ef95c432bfc",
+    "park": "yosemite"
+  },
+  "USGS_1M_11_x27y419_CA_YosemiteNP_2019_D19.tif": {
+    "url": "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1m/Projects/CA_YosemiteNP_2019_D19/TIFF/USGS_1M_11_x27y419_CA_YosemiteNP_2019_D19.tif",
+    "sha256": "2961266cb9484840cdea00b72451c0bc5c5ad5966352c3ed18d80303050d7393",
+    "park": "yosemite"
+  },
+  "m_3711241_se_12_060_20210907.tif.npz": {
+    "url": "https://coastalimagery.blob.core.windows.net/digitalcoast/UT_NAIP_2021_9639/m_3711241_se_12_060_20210907.tif",
+    "sha256": "0570f35a48e39cec34d977f40e3358c92fcc2848d2afa49a608134785053c51f",
+    "park": "zion"
+  },
+  "m_3711241_sw_12_060_20210905.tif.npz": {
+    "url": "https://coastalimagery.blob.core.windows.net/digitalcoast/UT_NAIP_2021_9639/m_3711241_sw_12_060_20210905.tif",
+    "sha256": "5901d171fe4f98e1ef1c5944703dd73da283e6b6ed13ef979fb43ab46b3816fe",
+    "park": "zion"
+  },
+  "m_3711249_ne_12_060_20210907.tif.npz": {
+    "url": "https://coastalimagery.blob.core.windows.net/digitalcoast/UT_NAIP_2021_9639/m_3711249_ne_12_060_20210907.tif",
+    "sha256": "039f8e29050bf21257e96d1b913bc9fb3acff438e91f44d54e54f3d699c1046b",
+    "park": "zion"
+  },
+  "m_3711249_nw_12_060_20210905.tif.npz": {
+    "url": "https://coastalimagery.blob.core.windows.net/digitalcoast/UT_NAIP_2021_9639/m_3711249_nw_12_060_20210905.tif",
+    "sha256": "95b79b0ca36facfe2e7a701daad6dd8ae53020d2ba0442f80d513753958d0078",
+    "park": "zion"
+  },
+  "m_3711348_se_12_060_20210905.tif.npz": {
+    "url": "https://coastalimagery.blob.core.windows.net/digitalcoast/UT_NAIP_2021_9639/m_3711348_se_12_060_20210905.tif",
+    "sha256": "531ade2b3a8a48e66a3054648c45536ff53d62985413de2df169f5823e250bc3",
+    "park": "zion"
+  },
+  "m_3711356_ne_12_060_20210905.tif.npz": {
+    "url": "https://coastalimagery.blob.core.windows.net/digitalcoast/UT_NAIP_2021_9639/m_3711356_ne_12_060_20210905.tif",
+    "sha256": "eaf942fff4b37a835db6d3c644fe54754c543c939dc037bd6c750620f80c2136",
+    "park": "zion"
+  },
+  "m_3711911_se_11_060_20220812.tif.npz": {
+    "url": "https://coastalimagery.blob.core.windows.net/digitalcoast/CA_NAIP_2022_9868/m_3711911_se_11_060_20220812.tif",
+    "sha256": "bb9d2c68aa08bf3528201091bf56ddf8ddc722f5f9346fb9067fcd497dcc8316",
+    "park": "yosemite"
+  },
+  "m_3711911_sw_11_060_20220812.tif.npz": {
+    "url": "https://coastalimagery.blob.core.windows.net/digitalcoast/CA_NAIP_2022_9868/m_3711911_sw_11_060_20220812.tif",
+    "sha256": "f90f7b28702b220af5ce2025f8b924efbeddcabca7eb1ecc5a8e09d4c3898dc9",
+    "park": "yosemite"
+  },
+  "m_3711912_se_11_060_20220820.tif.npz": {
+    "url": "https://coastalimagery.blob.core.windows.net/digitalcoast/CA_NAIP_2022_9868/m_3711912_se_11_060_20220820.tif",
+    "sha256": "5ec3ca0b0f40f495ba3f05b9c12f4d845d8356243ff2252fa70d44a25c86bced",
+    "park": "yosemite"
+  },
+  "m_3711912_sw_11_060_20220812.tif.npz": {
+    "url": "https://coastalimagery.blob.core.windows.net/digitalcoast/CA_NAIP_2022_9868/m_3711912_sw_11_060_20220812.tif",
+    "sha256": "b63cdf426bf6a4ae2aeb7b0e3ab7f0ac024f8e453f0e054745d0f5851f0978ce",
+    "park": "yosemite"
+  },
+  "m_3711919_ne_11_060_20220807.tif.npz": {
+    "url": "https://coastalimagery.blob.core.windows.net/digitalcoast/CA_NAIP_2022_9868/m_3711919_ne_11_060_20220807.tif",
+    "sha256": "8d4ff248ac72deefd3240de5c79121adafdd3fd97827ba5a8ab0fae9d20e3562",
+    "park": "yosemite"
+  },
+  "m_3711919_nw_11_060_20220807.tif.npz": {
+    "url": "https://coastalimagery.blob.core.windows.net/digitalcoast/CA_NAIP_2022_9868/m_3711919_nw_11_060_20220807.tif",
+    "sha256": "bf9275918d2c6dc5e915859e3957a7999ec903bcd5c0c18c5a5778b31a6f86b9",
+    "park": "yosemite"
+  },
+  "m_3711919_se_11_060_20220807.tif.npz": {
+    "url": "https://coastalimagery.blob.core.windows.net/digitalcoast/CA_NAIP_2022_9868/m_3711919_se_11_060_20220807.tif",
+    "sha256": "367ae779e0c93f3dd2d35fca37737a6f8d5c757127f1d1e17f9cdbbe677ec3b2",
+    "park": "yosemite"
+  },
+  "m_3711919_sw_11_060_20220807.tif.npz": {
+    "url": "https://coastalimagery.blob.core.windows.net/digitalcoast/CA_NAIP_2022_9868/m_3711919_sw_11_060_20220807.tif",
+    "sha256": "497b43e1fd4519caa8e917d913871e140104639d1d481740afa8757852d10c3d",
+    "park": "yosemite"
+  },
+  "m_3711920_ne_11_060_20220820.tif.npz": {
+    "url": "https://coastalimagery.blob.core.windows.net/digitalcoast/CA_NAIP_2022_9868/m_3711920_ne_11_060_20220820.tif",
+    "sha256": "d30150f5fe34d9b825767bf786c800f37e28500d9ea676bb13bddb19f6b78d99",
+    "park": "yosemite"
+  },
+  "m_3711920_nw_11_060_20220806.tif.npz": {
+    "url": "https://coastalimagery.blob.core.windows.net/digitalcoast/CA_NAIP_2022_9868/m_3711920_nw_11_060_20220806.tif",
+    "sha256": "87716561865f9d1a5d356de08f5c414d114a2e18226c95fb137e034e64009479",
+    "park": "yosemite"
+  },
+  "m_3711920_se_11_060_20220820.tif.npz": {
+    "url": "https://coastalimagery.blob.core.windows.net/digitalcoast/CA_NAIP_2022_9868/m_3711920_se_11_060_20220820.tif",
+    "sha256": "b0d2de5affda97120f4321a1d4fa2a25d8cfc77cef2cc1488c361aedb8feb995",
+    "park": "yosemite"
+  },
+  "m_3711920_sw_11_060_20220806.tif.npz": {
+    "url": "https://coastalimagery.blob.core.windows.net/digitalcoast/CA_NAIP_2022_9868/m_3711920_sw_11_060_20220806.tif",
+    "sha256": "b22e4f81cd61468c22f47e9db67b97ff345986933d7cf3b31fbc8cd075402178",
+    "park": "yosemite"
+  }
+}

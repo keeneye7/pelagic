@@ -26,6 +26,11 @@ def url(text):
         if not re.fullmatch(r'[a-zA-Z0-9_-]{11}',video):
             raise ValueError('Use a YouTube watch link and record the time separately')
         return 'https://www.youtube.com/watch?v='+video
+    # The two reviewed city pages redirect to a blank page without the
+    # public menu number. No other query strings or fragments are needed.
+    seoul = {'/www/contents/856.do':'mid=536', '/www/contents/660.do':'mid=438'}
+    if (x.netloc == 'hangang.seoul.go.kr' and seoul.get(x.path) == x.query and not x.fragment):
+        return urlunsplit(('https', host, x.path, x.query, ''))
     if x.query:
         raise ValueError('Remove tracking parameters, tokens and other query strings from primary links')
     return urlunsplit(('https', x.netloc, x.path, '', x.fragment))

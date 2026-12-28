@@ -25,14 +25,14 @@ vec3 aerialPass(vec3 surface,vec3 p,float cold){
   vec3 view=ray/max(.01,d);
   float sun=max(0.,dot(view,normalize(vec3(-1.,.97,-.5))));
   float atmosphere=exp(-max(-.71,(cameraPosition.y+p.y)*.000295));
-  float optical=max(0.,d-61.)*.0000705*atmosphere;
+  float optical=max(0.,d-41.)*.0001025*atmosphere;
   float aureole=sun*sun*sun*sun;
   optical*=1.+.28*aureole+.35*cold;
   vec3 beta=vec3(.857,1.03,1.268);
   vec3 transmission=exp(-beta*optical);
   float dense=smoothstep(.3,3.25,optical);
-  vec3 tint=mix(vec3(.228,.354,.506),vec3(.422,.605,.826),dense);
-  tint+=vec3(.237,.208,.137)*aureole;
+  vec3 tint=mix(vec3(.176,.281,.454),vec3(.422,.605,.826),dense);
+  tint+=vec3(.269,.229,.157)*aureole;
   tint=mix(tint,vec3(.495,.668,.936),cold*.455);
   vec3 color=mix(tint,surface,transmission);
   return color;

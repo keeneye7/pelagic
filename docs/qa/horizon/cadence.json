@@ -1,0 +1,164 @@
+{
+  "passed": true,
+  "seconds": 10,
+  "watts": 190,
+  "focusEmulation": true,
+  "method": "rAF, first 1.5 s excluded, no UI/audio, fixed High, simulator, no verification of display scan-out",
+  "checks": [
+    {
+      "mode": "nyc",
+      "station": 2315,
+      "final": 2448.767809519989,
+      "pov": 1,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "quality": 2,
+      "relight": true,
+      "steps": 1202,
+      "intervalMs": 10016.29999999997,
+      "wallHz": 120.0055909428157,
+      "callbackP95": 9.299999952316284,
+      "fences": {
+        "submitted": 1202,
+        "signalledBeforeLastCallback": 1201,
+        "peakOutstanding": 1,
+        "p95Outstanding": 1
+      },
+      "meanHz": 120.0043928396717,
+      "medianMs": 8.300000000000182,
+      "p95Ms": 9.200000000000728,
+      "p99Ms": 9.300000000001091,
+      "longestMs": 9.400000000000546,
+      "over25ms": 0,
+      "interrupt": 0,
+      "error": 0,
+      "shader": ""
+    },
+    {
+      "mode": "seoul",
+      "station": 1361,
+      "final": 1477.9748688479376,
+      "pov": 2,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "quality": 2,
+      "relight": true,
+      "steps": 1202,
+      "intervalMs": 10015.799999999985,
+      "wallHz": 120.01278006353009,
+      "callbackP95": 9.200000047683716,
+      "fences": {
+        "submitted": 1202,
+        "signalledBeforeLastCallback": 1200,
+        "peakOutstanding": 1,
+        "p95Outstanding": 1
+      },
+      "meanHz": 120.01038359392179,
+      "medianMs": 8.300000000000182,
+      "p95Ms": 9.200000000000728,
+      "p99Ms": 9.399999999999636,
+      "longestMs": 9.400000000000546,
+      "over25ms": 0,
+      "interrupt": 0,
+      "error": 0,
+      "shader": ""
+    },
+    {
+      "mode": "tokyo",
+      "station": 3211,
+      "final": 3333.4928548143507,
+      "pov": 0,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "quality": 2,
+      "relight": true,
+      "steps": 1201,
+      "intervalMs": 10008.29999999996,
+      "wallHz": 119.99920067172185,
+      "callbackP95": 9.300000011920929,
+      "fences": {
+        "submitted": 1201,
+        "signalledBeforeLastCallback": 1200,
+        "peakOutstanding": 1,
+        "p95Outstanding": 1
+      },
+      "meanHz": 120.00039966827582,
+      "medianMs": 8.300000000000182,
+      "p95Ms": 9.300000000000182,
+      "p99Ms": 9.400000000000546,
+      "longestMs": 9.400000000001455,
+      "over25ms": 0,
+      "interrupt": 0,
+      "error": 0,
+      "shader": ""
+    },
+    {
+      "mode": "zion",
+      "station": 2556,
+      "final": 2739.244711374465,
+      "pov": 1,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "quality": 2,
+      "relight": true,
+      "steps": 1201,
+      "intervalMs": 10007.799999999967,
+      "wallHz": 120.00639501174778,
+      "callbackP95": 9.300000011920929,
+      "fences": {
+        "submitted": 1201,
+        "signalledBeforeLastCallback": 1200,
+        "peakOutstanding": 1,
+        "p95Outstanding": 1
+      },
+      "meanHz": 120.00639501189113,
+      "medianMs": 8.300000000000182,
+      "p95Ms": 9.300000000000182,
+      "p99Ms": 9.399999999999636,
+      "longestMs": 9.400000000000546,
+      "over25ms": 0,
+      "interrupt": 0,
+      "error": 0,
+      "shader": ""
+    },
+    {
+      "mode": "yosemite",
+      "station": 4583,
+      "final": 4721.401362899775,
+      "pov": 2,
+      "resolution": [
+        1920,
+        1080
+      ],
+      "quality": 2,
+      "relight": true,
+      "steps": 1201,
+      "intervalMs": 10008.299999999988,
+      "wallHz": 120.00039966884707,
+      "callbackP95": 9.300000011920929,
+      "fences": {
+        "submitted": 1201,
+        "signalledBeforeLastCallback": 1199,
+        "peakOutstanding": 1,
+        "p95Outstanding": 1
+      },
+      "meanHz": 120.00039966827548,
+      "medianMs": 8.300000000000182,
+      "p95Ms": 9.300000000000182,
+      "p99Ms": 9.400000000000091,
+      "longestMs": 9.400000000000546,
+      "over25ms": 0,
+      "interrupt": 0,
+      "error": 0,
+      "shader": ""
+    }
+  ]
+}

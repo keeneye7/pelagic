@@ -101,7 +101,7 @@ export function realAcceleration(ride,power,input){
   if(power>0)ride.launched=true
   if(!ride.launched)return 0
   const mass=83,gravity=9.80665
-  const density=1.225*Math.exp(-(2000+r.y)/9000)
+  const density=1.225*Math.exp(-(r.altitude??(2000+r.y))/9000)
   const tuck=smooth(8,19,v)
   const drag=.5*density*mix(.387,.275,tuck)*(draft?.69:1)*v*v
   const rolling=mass*gravity*(route.snow?.009:.0045)*cos(r.pitch)

@@ -1,7 +1,8 @@
+import {atlasNames} from './atlas/route.js'
 // A single explicit local bookmark. Keep only information needed to find
 // a view. The workout, device, inputs and learned parameters are excluded.
 const key='pelagic.start.v1'
-export const modes=['voyage','coast','surf','sky','trail','bernard','winter','freeride','snowpark','powder','tour']
+export const modes=['voyage','coast','surf','sky','trail','bernard','winter','freeride','snowpark','powder','tour',...atlasNames]
 
 export function marker(ride,pov,clock){
   return {mode:ride.mode,s:ride.s,light:ride.skyMode,pov,clock}
@@ -11,7 +12,7 @@ export function bookmark(ride,mode,pov,clock){
   const place={v:1,...marker(ride,pov,clock),mode}
   if(ride.tour){place.lap=ride.lap;place.leg=ride.leg}
   if(ride.powder)place.storm=!!ride.route.storm
-  else if(ride.mountain)place.snow=!!ride.route.snow
+  else if(ride.mountain&&!ride.route.atlas)place.snow=!!ride.route.snow
   return place
 }
 
@@ -21,7 +22,7 @@ export function atMarker(ride,place){
     if(!ride.locate(place.lap,place.leg,place.s))return ride
   }else ride.seek(place.s)
   if(ride.powder&&place.storm!==undefined)ride.route.storm=place.storm
-  else if(ride.mountain&&place.snow!==undefined)ride.route.snow=place.snow
+  else if(ride.mountain&&!ride.route.atlas&&place.snow!==undefined)ride.route.snow=place.snow
   ride.skyMode=place.light
   ride.startView=place.pov
   return ride

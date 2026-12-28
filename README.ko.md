@@ -1,22 +1,48 @@
-# Pelagic 1.0
+# Pelagic
 
-[바로 타기](https://keeneye7.github.io/pelagic/?lang=ko) · [제작 노트 0.9 → 1.0](https://keeneye7.github.io/?lang=ko) · [다운로드](https://github.com/keeneye7/pelagic/releases/tag/v1.0.0) · [English](README.md)
+**[호라이즌 바로 타기](https://keeneye7.github.io/pelagic/?lang=ko)** · [제작 노트](https://keeneye7.github.io/?lang=ko) · [v1.1.0-preview.2 다운로드](https://github.com/keeneye7/pelagic/releases/tag/v1.1.0-preview.2) · [English](README.md)
 
-바닷가 능선을 내려가 파도 위로 올라타고, 자전거의 날개를 펼쳐 구름 사이를 날아보세요. 그랜드 투어는 베르비에 설원과 그랑 생베르나르 고갯길까지 일곱 구간을 한 번에 잇습니다. 한 바퀴에 약 88km를 달린 뒤 다음 바퀴로 이어집니다.
+뉴욕에서는 지하철과 나란히 맨해튼교를 건넙니다. 서울 잠수교에서는 분수의 불빛 아래를 지나고, 도쿄 스미다강에서는 흩날리는 벚꽃을 따라갑니다. 도시를 벗어나면 자이언의 붉은 사암과 요세미티의 화강암 절벽이 기다립니다.
 
-![파도를 타는 자전거, 구름 사이의 글라이더, 한여름 고갯길과 베르비에 설산에서 캡처한 네 게임 화면](docs/preview.jpg)
+[![서울, 도쿄, 뉴욕, 자이언, 요세미티의 게임 화면](docs/horizon.jpg)](https://keeneye7.github.io/?lang=ko#rides)
 
-[2분 주행 영상](https://keeneye7.github.io/?lang=ko#film) · [4K60](https://github.com/keeneye7/pelagic/releases/download/v1.0.0/Pelagic-1.0-4K60.mp4) · [1080p60](https://github.com/keeneye7/pelagic/releases/download/v1.0.0/Pelagic-1.0-1080p60.mp4) · [Astra Games](https://astra-games.ycombinator.com/g/pelagic-25a)
+Pelagic은 브라우저에서 16개 코스를 달리는 무료 오픈소스 실내 자전거 게임입니다. WebGL 2 환경에서 키보드, 화면 버튼, 블루투스 파워미터 또는 호환 트레이너로 즐길 수 있습니다. 화면과 동료 라이더의 페이스, 주행음은 기기에서 실시간으로 계산합니다. 계정이나 구독은 필요 없습니다.
 
-실제 게임 엔진으로 렌더링한 19개 장면에 게임의 주행음을 담았습니다. [헤어핀](https://keeneye7.github.io/?lang=ko#film-3), [파도 안쪽](https://keeneye7.github.io/?lang=ko#film-15), [구름 사이](https://keeneye7.github.io/?lang=ko#film-17)에서 바로 볼 수도 있습니다. 영상은 한 프레임씩 계산해 녹화했고, 실시간 주행의 화면 속도는 기기에 따라 다릅니다.
+[2분 영상과 출발점 25곳](https://keeneye7.github.io/?lang=ko&route=nyc&scene=1#rides) · [4K60](https://github.com/keeneye7/pelagic/releases/download/v1.1.0-preview.2/Pelagic-Horizon-4K60.mp4) · [1080p60](https://github.com/keeneye7/pelagic/releases/download/v1.1.0-preview.2/Pelagic-Horizon-1080p60.mp4) · [전후 비교 15쌍](https://keeneye7.github.io/?lang=ko#compare) · [연구 기록 51건](https://keeneye7.github.io/?lang=ko#reading)
+
+## 호라이즌 프리뷰 · 1.1.0-preview.2
+
+[도쿄의 저녁 벚꽃길](https://keeneye7.github.io/pelagic/?route=tokyo&scene=5&lang=ko)에서 **장비 없이 체험**을 선택하세요. 다른 출발점을 찾으려면 첫 화면의 **새 코스 5곳 둘러보기**에서 코스를 고르세요. **24초 미리보기** 중 원하는 순간에 **출발점으로 선택**을 누르면 됩니다. 처음부터 타려면 미리보기를 건너뛰고 체험을 시작하세요.
+
+| 바로 타기 | 중심선 길이 | 풍경 |
+| --- | ---: | --- |
+| [뉴욕](https://keeneye7.github.io/pelagic/?route=nyc&lang=ko) | 5.98km | 브루클린 부두, 덤보 벽돌 창고, 맨해튼교와 지하철 |
+| [서울](https://keeneye7.github.io/pelagic/?route=seoul&lang=ko) | 8.68km | 잠수교와 반포대교 분수, 이촌, 여의도 전망 |
+| [도쿄](https://keeneye7.github.io/pelagic/?route=tokyo&lang=ko) | 4.44km | 아사쿠사, 도부 철교, 스미다 공원의 벚꽃길 |
+| [자이언](https://keeneye7.github.io/pelagic/?route=zion&lang=ko) | 9.89km | 버진강과 붉은 사암 협곡 |
+| [요세미티](https://keeneye7.github.io/pelagic/?route=yosemite&lang=ko) | 20.34km | 브라이덜베일 크리크, 화강암 절벽과 머세드강 |
+
+`C`로 시점, `V`로 빛과 안개를 바꿉니다. `N`은 다음 구간, `H`는 계기판 표시, `Space`를 길게 누르면 감속합니다. 코스는 다섯 개로 나뉘며 일시정지 중 운동 기록을 유지한 채 옮길 수 있습니다. 요세미티는 순환형이고 다른 네 곳은 끝에서 화면을 잠깐 전환해 처음으로 이어집니다. 기존 11개 선택지와 2분 미리보기도 남아 있습니다.
+
+**실내 주행 전용입니다.** 경사와 건물, 계절, 교량 높이와 통행 조건은 현실과 다릅니다. 스미다강 테라스에는 보행자 전용 구간이 있습니다. [지형 자료 안내](tools/atlas/README.md)와 [출처 및 이용 조건](public/credits.html#atlas-ko)을 확인하세요.
+
+각 코스 주소에 `&scene=1`부터 `&scene=5`를 붙이면 24초 미리보기 속 장면을 출발점으로 고를 수 있습니다. `?route=seoul&scene=2&lang=ko`는 서울 달빛무지개분수에서 열립니다. **장비 없이 체험**을 누르면 시간과 거리, 속도가 0부터 시작합니다.
+
+지원하는 WebGL 2 기기에서 높음과 최대 해상도 설정을 사용하면 자체 신경망 두 개가 간접광을 계산하고 연속된 화면의 세부를 복원합니다. 게임에서 생성한 조명과 영상 표본으로 학습했습니다. NVIDIA DLSS 모델이나 드라이버는 포함하지 않습니다. [제작 및 연구 노트](docs/HORIZON.ko.md) · [렌더링 실측](docs/RENDERING.md) · [검증 절차](docs/VERIFY-HORIZON.md)
+
+## 1.0의 여정
+
+[![파도, 구름과 두 알프스 코스](docs/preview.jpg)](https://keeneye7.github.io/pelagic/?route=tour&lang=ko)
+
+그랜드 투어는 해안, 파도, 구름, 설산을 일곱 구간으로 잇습니다. 한 바퀴에 약 88km를 달립니다. 1.0의 19개 장면 중 [헤어핀](https://keeneye7.github.io/pelagic-1.0.html?lang=ko#film-3), [파도 안쪽](https://keeneye7.github.io/pelagic-1.0.html?lang=ko#film-15), [구름 사이](https://keeneye7.github.io/pelagic-1.0.html?lang=ko#film-17)를 골라 보세요. 두 영상 모두 게임 엔진에서 한 프레임씩 그렸습니다. 실시간 속도는 기기에 따라 달라집니다.
+
+[1.0 게임](https://keeneye7.github.io/pelagic/v1/?lang=ko) · [제작 노트 0.9 → 1.0](https://keeneye7.github.io/pelagic-1.0.html?lang=ko) · [1.0 다운로드](https://github.com/keeneye7/pelagic/releases/tag/v1.0.0) · [Astra Games](https://astra-games.ycombinator.com/g/pelagic-25a)
 
 [한국어로 시작하기](PLAY.ko.md) · [English guide](PLAY.md) · [X와 영상 연구](docs/RESEARCH.md) · [오픈소스 대안](docs/ALTERNATIVES.md) · [재사용 스킬](skills/README.ko.md) · [기술 검증](docs/VERIFY.md) · [영상 제작 노트 만들기](docs/VERIFY-0.9.ko.md#오프라인-영상-제작-노트)
 
-Pelagic은 WebGL 2에서 실시간으로 그리는 1인용 실내 사이클링 게임입니다. 영상을 재생하지 않습니다. 입력, 120Hz 물리 계산, 동료 라이더의 페이스 학습, 오디오 합성, 기록 저장이 모두 기기에서 이루어집니다. 계정이나 구독은 필요 없습니다.
-
-처음에는 영어로 열립니다. 첫 화면 왼쪽 위 **한국어**를 선택하면 언어 설정을 기억합니다. [한국어 링크](https://keeneye7.github.io/pelagic/?lang=ko)로도 바로 열 수 있습니다.
-
 ## 실행 방법
+
+기본 언어는 영어입니다. 첫 화면에서 **한국어**를 선택하거나 [한국어 링크](https://keeneye7.github.io/pelagic/?lang=ko)를 열어도 됩니다.
 
 | 받은 파일 | 시작 |
 | --- | --- |
@@ -24,6 +50,9 @@ Pelagic은 WebGL 2에서 실시간으로 그리는 1인용 실내 사이클링 �
 | `Pelagic-play.zip` | 압축을 풀고 Node.js 22.12 이상이 설치된 환경에서 `Play Pelagic.command` 또는 `Play Pelagic.cmd`를 엽니다. Bluetooth 연결에 권장합니다. |
 | `Pelagic-source.zip` 또는 Git 저장소 | 아래 명령으로 라이브러리를 설치하고 빌드합니다. 생성한 파일은 `dist/`에 있습니다. |
 | `Pelagic-skills.zip` | [스킬 실행 가이드](skills/README.ko.md)를 참고하세요. 코스 제작, 조사, 영상 검수, 가상 트레이너 시험에 쓸 수 있습니다. |
+| `Horizon-offline.zip` | 압축을 풀어 오프라인 제작 노트, 지도와 2분 영상, 게임을 함께 엽니다. |
+| `Pelagic-samples.zip` | 신경망 학습을 재현할 때 쓰는 선택 자료입니다. |
+| `SHA256SUMS.txt` | 첨부 파일의 SHA-256 해시입니다. |
 
 ```sh
 npm ci
@@ -81,4 +110,4 @@ npm start
 
 ## 라이선스
 
-직접 작성한 코드·셰이더·절차 모델·제작 도구와 다섯 스킬은 [MIT](LICENSE)입니다. **Derived from © swisstopo.** USGS 3DEP. Contains modified Copernicus Sentinel data 2021, 2023, 2025. 지형 및 항공사진, Poly Haven 재질, Three.js와 서체에는 각 제공 조건이 적용됩니다. [제작자와 이용 조건](public/credits.html) 및 [라이선스 파일](public/licenses)을 배포본에 함께 넣었습니다. 참고한 원본 영상과 다른 게임의 자산은 배포본에 포함하지 않았습니다.
+직접 작성한 코드·셰이더·절차 모델·제작 도구와 다섯 스킬은 [MIT](LICENSE)입니다. **Derived from © swisstopo.** USGS 3DEP. Contains modified Copernicus Sentinel data 2021, 2023, 2025. 서울의 © OpenStreetMap 기여자 및 Overture 가공 데이터베이스에는 ODbL 1.0, 일본 국토교통성 PLATEAU 및 해당 지자체와 유타 UGRC 도로 자료에는 CC BY 4.0을 적용합니다. NYC Open Data, USDA FSA, NPS의 지형 및 항공사진, Poly Haven 재질, Three.js와 서체에는 각 제공 조건이 적용됩니다. [제작자와 이용 조건](public/credits.html) 및 [라이선스 파일](public/licenses)을 배포본에 함께 넣었습니다. 참고한 원본 영상과 다른 게임의 자산은 배포본에 포함하지 않았습니다.

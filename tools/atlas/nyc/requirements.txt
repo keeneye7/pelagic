@@ -1,0 +1,6 @@
+# Tested with CPython 3.12, PROJ 9.8.1 and GEOS 3.14.1.
+numpy==2.5.5
+pyproj==3.8.0
+shapely==2.2.0
+# Only --refresh needs an HTTP client.
+requests==2.34.2

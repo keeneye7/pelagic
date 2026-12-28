@@ -1,6 +1,7 @@
 import {abs,clamp,cos,mix,max,min,mod,noise,sin,smooth} from './route.js'
 import {swellAt,contact} from './breaker.js'
 import {Foley} from './rideFoley.js'
+import {ambience} from './atlas/ambience.js'
 
 const number=(v,otherwise=0)=>Number.isFinite(v)?v:otherwise
 
@@ -156,7 +157,9 @@ export class RideSound {
     f.set('brake',t,contact*roll*brake*(snow?.024:.131),812+681*velocity+153*rough,bend*.17,.81+.27*velocity,.045)
     // Arcade roofs have one hard wall on the right, an open left side and
     // posts every six metres. Tunnels have continuous walls on both sides.
-    f.reflect(t,tunnel?1.09:covered?.728:0)
+    const space=route?.atlas?ambience(f,t,clock,route,r,lane):0
+    f.endFields(t)
+    f.reflect(t,tunnel?1.09:covered?.728:space)
     f.set('wall',t,roll*(tunnel?.089:covered?.033+.071*pillar:0),
       199+103*velocity+185*pillar,tunnel?.04:.43-1.15*pillar,.98,.035)
 

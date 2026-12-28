@@ -1,0 +1,72 @@
+{
+  "passed": true,
+  "crossingsByLevel": [
+    {
+      "errors": [],
+      "frames": 72,
+      "level": 0
+    },
+    {
+      "errors": [],
+      "frames": 72,
+      "level": 1
+    },
+    {
+      "errors": [],
+      "frames": 72,
+      "level": 2
+    },
+    {
+      "errors": [],
+      "frames": 72,
+      "level": 3
+    }
+  ],
+  "still": {
+    "drift": 0,
+    "error": 0,
+    "frames": 180,
+    "medianLumaDelta": 9.868400694444455,
+    "p95LumaDelta": 13.685158333333376,
+    "seconds": 9,
+    "shader": ""
+  },
+  "gpu": [
+    {
+      "calls": 229,
+      "error": 0,
+      "frames": 72,
+      "height": 1080,
+      "medianGpuMs": 10.9704375,
+      "p90GpuMs": 12.883458,
+      "pov": 0,
+      "shader": "",
+      "triangles": 949104,
+      "width": 1920
+    },
+    {
+      "calls": 218,
+      "error": 0,
+      "frames": 72,
+      "height": 1080,
+      "medianGpuMs": 10.776458,
+      "p90GpuMs": 12.559125,
+      "pov": 1,
+      "shader": "",
+      "triangles": 1002026,
+      "width": 1920
+    },
+    {
+      "calls": 183,
+      "error": 0,
+      "frames": 72,
+      "height": 1080,
+      "medianGpuMs": 9.6883955,
+      "p90GpuMs": 10.981333,
+      "pov": 2,
+      "shader": "",
+      "triangles": 1006765,
+      "width": 1920
+    }
+  ]
+}

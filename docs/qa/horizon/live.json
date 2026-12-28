@@ -1,0 +1,280 @@
+{
+  "passed": true,
+  "seconds": 24,
+  "watts": 156,
+  "focusEmulation": true,
+  "method": "24 seconds after 1.5 s from rest, a real demo with DOM and default Auto, sound disabled. Browser callbacks only.",
+  "checks": [
+    {
+      "route": "nyc",
+      "station": 3279,
+      "wallSeconds": 25.5,
+      "seconds": 25.5,
+      "distance": 123.99,
+      "power": 156,
+      "sampleCount": 25,
+      "speedKph": 20.492,
+      "sections": [
+        3
+      ],
+      "distinctClockValues": 25,
+      "sampledCallbacks": 2867,
+      "drawsIncludingStartup": 3048,
+      "levels": [
+        0,
+        0,
+        2867,
+        0
+      ],
+      "withLight": 2867,
+      "changes": [
+        {
+          "atMs": 0,
+          "level": 2,
+          "size": [
+            1920,
+            1080
+          ]
+        }
+      ],
+      "motion": {
+        "eligible": 2867,
+        "unchangedTick": 422,
+        "repeated": 0,
+        "duplicateS": 0,
+        "rawRmsStepErrorMm": 20.064,
+        "rawMaxStepErrorMm": 49.8,
+        "rmsStepErrorMm": 0.011,
+        "maxStepErrorMm": 0.063
+      },
+      "startupMaxMs": 10.3,
+      "above25ms": 2,
+      "above50ms": 2,
+      "gl": 0,
+      "lost": false,
+      "shader": "",
+      "p50": 8.3,
+      "p95": 9.4,
+      "p99": 10.2,
+      "maxMs": 66.6,
+      "paused": true
+    },
+    {
+      "route": "seoul",
+      "station": 1361,
+      "wallSeconds": 25.5,
+      "seconds": 25.5,
+      "distance": 139.273,
+      "power": 156,
+      "sampleCount": 25,
+      "speedKph": 30.424,
+      "sections": [
+        2
+      ],
+      "distinctClockValues": 25,
+      "sampledCallbacks": 2787,
+      "drawsIncludingStartup": 2968,
+      "levels": [
+        0,
+        0,
+        2787,
+        0
+      ],
+      "withLight": 2787,
+      "changes": [
+        {
+          "atMs": 0,
+          "level": 2,
+          "size": [
+            1920,
+            1080
+          ]
+        }
+      ],
+      "motion": {
+        "eligible": 2788,
+        "unchangedTick": 254,
+        "repeated": 0,
+        "duplicateS": 0,
+        "rawRmsStepErrorMm": 18.638,
+        "rawMaxStepErrorMm": 64.911,
+        "rmsStepErrorMm": 0.011,
+        "maxStepErrorMm": 0.076
+      },
+      "startupMaxMs": 9.4,
+      "above25ms": 10,
+      "above50ms": 0,
+      "gl": 0,
+      "lost": false,
+      "shader": "",
+      "p50": 8.3,
+      "p95": 9.3,
+      "p99": 24.8,
+      "maxMs": 50,
+      "paused": true
+    },
+    {
+      "route": "tokyo",
+      "station": 3211,
+      "wallSeconds": 25.5,
+      "seconds": 25.5,
+      "distance": 139.922,
+      "power": 156,
+      "sampleCount": 25,
+      "speedKph": 26.7,
+      "sections": [
+        7,
+        8
+      ],
+      "distinctClockValues": 25,
+      "sampledCallbacks": 2880,
+      "drawsIncludingStartup": 3061,
+      "levels": [
+        0,
+        0,
+        2880,
+        0
+      ],
+      "withLight": 2880,
+      "changes": [
+        {
+          "atMs": 0,
+          "level": 2,
+          "size": [
+            1920,
+            1080
+          ]
+        }
+      ],
+      "motion": {
+        "eligible": 2881,
+        "unchangedTick": 0,
+        "repeated": 0,
+        "duplicateS": 0,
+        "rawRmsStepErrorMm": 0.981,
+        "rawMaxStepErrorMm": 7.053,
+        "rmsStepErrorMm": 0.009,
+        "maxStepErrorMm": 0.027
+      },
+      "startupMaxMs": 9.3,
+      "above25ms": 0,
+      "above50ms": 0,
+      "gl": 0,
+      "lost": false,
+      "shader": "",
+      "p50": 8.3,
+      "p95": 8.5,
+      "p99": 9.1,
+      "maxMs": 9.3,
+      "paused": true
+    },
+    {
+      "route": "zion",
+      "station": 2556,
+      "wallSeconds": 25.5,
+      "seconds": 25.5,
+      "distance": 152.192,
+      "power": 156,
+      "sampleCount": 25,
+      "speedKph": 30.08,
+      "sections": [
+        1
+      ],
+      "distinctClockValues": 25,
+      "sampledCallbacks": 2876,
+      "drawsIncludingStartup": 3053,
+      "levels": [
+        0,
+        0,
+        2876,
+        0
+      ],
+      "withLight": 2876,
+      "changes": [
+        {
+          "atMs": 0,
+          "level": 2,
+          "size": [
+            1920,
+            1080
+          ]
+        }
+      ],
+      "motion": {
+        "eligible": 2876,
+        "unchangedTick": 420,
+        "repeated": 0,
+        "duplicateS": 0,
+        "rawRmsStepErrorMm": 28.418,
+        "rawMaxStepErrorMm": 68.734,
+        "rmsStepErrorMm": 0.01,
+        "maxStepErrorMm": 0.05
+      },
+      "startupMaxMs": 33.3,
+      "above25ms": 2,
+      "above50ms": 0,
+      "gl": 0,
+      "lost": false,
+      "shader": "",
+      "p50": 8.3,
+      "p95": 9.3,
+      "p99": 9.4,
+      "maxMs": 33.3,
+      "paused": true
+    },
+    {
+      "route": "yosemite",
+      "station": 4583,
+      "wallSeconds": 25.5,
+      "seconds": 25.5,
+      "distance": 150.255,
+      "power": 156,
+      "sampleCount": 25,
+      "speedKph": 29.116,
+      "sections": [
+        2
+      ],
+      "distinctClockValues": 25,
+      "sampledCallbacks": 2881,
+      "drawsIncludingStartup": 3061,
+      "levels": [
+        0,
+        0,
+        2881,
+        0
+      ],
+      "withLight": 2881,
+      "changes": [
+        {
+          "atMs": 0,
+          "level": 2,
+          "size": [
+            1920,
+            1080
+          ]
+        }
+      ],
+      "motion": {
+        "eligible": 2881,
+        "unchangedTick": 0,
+        "repeated": 0,
+        "duplicateS": 0,
+        "rawRmsStepErrorMm": 3.488,
+        "rawMaxStepErrorMm": 8.592,
+        "rmsStepErrorMm": 0.01,
+        "maxStepErrorMm": 0.031
+      },
+      "startupMaxMs": 9.4,
+      "above25ms": 0,
+      "above50ms": 0,
+      "gl": 0,
+      "lost": false,
+      "shader": "",
+      "p50": 8.3,
+      "p95": 9.3,
+      "p99": 9.4,
+      "maxMs": 9.4,
+      "paused": true
+    }
+  ]
+}

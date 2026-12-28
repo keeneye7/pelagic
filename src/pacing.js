@@ -46,7 +46,7 @@ export function racingLine(route,station,speed,leader=false){
   const ahead=clamp(speed*offset,1.6,4.)
   const turns=route.bends,n=turns.length-1
   const bend=d=>{
-    const f=clamp(station+ahead+d,0,n-.001),i=Math.floor(f)
+    const f=route.loop?route.station(station+ahead+d):clamp(station+ahead+d,0,n-.001),i=Math.floor(f)
     return mix(turns[i],turns[i+1],f-i)
   }
   const look=clamp(11+speed*.62,13,26)
@@ -58,7 +58,27 @@ export function racingLine(route,station,speed,leader=false){
   const apex=(leader?.87:.71)*inner
   const out=(.568*setup+.275*exit)*(1-.89*Math.abs(inner))
   const margin=.525*smooth(.094,.18,bend(0))
-  return clamp(1.204+apex-out+drift*(1-Math.abs(inner)*.74)-margin,.36,2.27)
+  const line=clamp(1.204+apex-out+drift*(1-Math.abs(inner)*.74)-margin,.36,2.27)
+  if(route.atlas&&!route.park){
+    // A narrow two-way path needs room for the bars and shoulders. Ease
+    // both bikes in before the turn, including the Manhattan exit ramp.
+    const width=route.widthAt(station)
+    const edge=width-.66-.48*smooth(.016,.096,Math.max(Math.abs(bend(0)),Math.abs(bend(8))))
+    const goal=(line-1.208)*.407+Math.min(width*.397,.788)+(leader?.057:-.039)
+    return Math.min(goal,edge)
+  }
+  return line
+}
+
+// The contact patch can be within the lane while the helmet leans into
+// a rail. Reserve shoulder, yaw and curve clearance independently on both
+// sides. Clamp the actual bank in world space, then return to the road frame.
+export function corridorLean(road,lane,lean){
+  const side=lean+road.bank<0?1:-1
+  const room=road.width-.475-side*lane
+  if(room>=1.03)return lean
+  const cap=Math.asin(clamp(room/1.354,0,1))
+  return -side*Math.min(Math.abs(lean+road.bank),cap)-road.bank
 }
 
 // The lead bike brakes before the viewer reaches a hairpin and pulls out
@@ -90,6 +110,7 @@ export function descendTogether(ride,g,dt,priorGap){
   g.braking=front.limit<g.speed+.16||ride.braking&&gap<3.5
   const lean=-Math.atan(front.curvature*g.speed*g.speed/9.80665)
   g.lean=damp(g.lean,clamp(lean-.069*g.steer,-.692,.692),7.4,dt)
+  if(route.atlas&&!route.park)g.lean=corridorLean(front,g.lane,g.lean)
   const pedal=smooth(0,4,speed)*(1-smooth(10.8+2.6*pull,14.4+2.74*pull,speed))*(1-smooth(.016,.038,Math.abs(front.curvature)))
   g.power=ride.reference*pace.forecast*pedal
   g.spin=damp(g.spin||0,g.braking?0:pedal*(5.92+3.59*pull),4.,dt)

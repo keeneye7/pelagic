@@ -1,5 +1,7 @@
 # Pelagic 제작 스킬
 
+Horizon에서 추가한 [지도 기반 코스 제작](ride-studio/references/atlas.md) · [신경망 렌더러 검증](webgl-motion-review/references/learned-renderer.md) · [연구 51건](../docs/HORIZON-LOG.ko.md)
+
 [English](README.md)
 
 한 번에 진행하려면 아래 문장과 함께 참고 링크나 프로젝트를 보내 주세요.

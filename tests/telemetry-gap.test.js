@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
 import {Trainer} from '../src/trainer.js'
 import {Ride} from '../src/ride.js'
+import {stepForDisplay} from '../src/displayPose.js'
 import {virtualTrainer} from '../skills/indoor-trainer-game/scripts/virtual-trainer.mjs'
 
 // Evaluate the real frame and pause handlers with no renderer, DOM or radio.
@@ -17,7 +18,7 @@ async function setup(t,control){
   fake.power(200)
   if(control){trainer.control.enabled=true;await trainer.control.start()}
   const noop=()=>{}
-  const env={screen:'ride',hardware:true,trainer,ride:new Ride(),uiTime:0,lastUi:0,storageNote:'',
+  const env={stepForDisplay,screen:'ride',hardware:true,trainer,ride:new Ride(),uiTime:0,lastUi:0,storageNote:'',
     aud:{stop:noop,update:noop,accent:noop},g:{render:noop,prepareLeg:noop,clock:0},show:noop,
     resetInput:noop,pressed:new Set(),opts:{quality:1},readings:noop}
   runInNewContext(handler('pause','resume')+handler('playing','frame'),env)
@@ -54,4 +55,19 @@ test('Real 0 W preserves coasting and an intentional pause preserves session opt
   await trainer.control.releasing
   assert.equal(trainer.control.enabled,true)
   assert.equal(trainer.control.state,'off')
+})
+
+test('A blur or intentional pause that beats the stale-feed frame clears resistance opt-in',async t=>{
+  const {fake,trainer,app}=await setup(t,true)
+  fake.advance(2501)
+  assert.equal(trainer.read().valid,false)
+  app.pause()
+  await trainer.control.releasing
+  assert.equal(trainer.control.enabled,false)
+  assert.equal(trainer.control.state,'off')
+  const count=fake.log.length
+  fake.power(210)
+  assert.equal(trainer.read().valid,true)
+  assert.equal(await trainer.control.start(),false)
+  assert.equal(fake.log.length,count)
 })

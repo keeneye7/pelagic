@@ -1,0 +1,269 @@
+[
+  {
+    "id": "nyc",
+    "stationLength": 5981,
+    "passed": true,
+    "surface": {
+      "count": 451732,
+      "air": 50693,
+      "wet": 502425,
+      "flood": 0,
+      "waterAt": [
+        2999.5,
+        2.14
+      ],
+      "waterClearanceM": 1.6891594141703266,
+      "worstStation": [
+        2848.5,
+        -2.14
+      ],
+      "minClearanceM": 0.08602341633033951,
+      "over": 0
+    },
+    "lens": {
+      "minProjectedWheelMargin": 0.18870651202696986,
+      "station": 1389,
+      "maxTurnDegreesPerM": 6.8809345662407955,
+      "turnStation": 5944,
+      "outside": 0
+    },
+    "pedals": {
+      "watts": 190,
+      "seconds": 750,
+      "metres": 5924.963838493266,
+      "complete": true,
+      "finishMetres": 5916.293550566299,
+      "odometry": {
+        "samples": 89875,
+        "hz": 120,
+        "displayMetres": 5916.255354121685,
+        "wheelMetres": 5916.254837595714,
+        "absoluteDeltaM": 0.014448716231995347,
+        "weightedAbsError": 0.0000024422063226073133,
+        "maxStepErrorM": 0.00031860834737869326,
+        "stepAt": 3004.0160455326254,
+        "maxHalfSecondArcError": 0.0003820825409299733
+      },
+      "checkedSections": 7,
+      "peakSpeedKmh": 56.56929954629025,
+      "maxGradePct": 6.19952183080537,
+      "gradeAt": 5936.995290892971,
+      "maxOffsetFraction": 0.4915061870326409,
+      "maxGuideGapDeltaM": 1.5611091236182801,
+      "maxHalfSecondChordError": 0.023992165563711754
+    }
+  },
+  {
+    "id": "seoul",
+    "stationLength": 8675,
+    "passed": true,
+    "surface": {
+      "count": 664133,
+      "air": 64588,
+      "wet": 728721,
+      "flood": 0,
+      "waterAt": [
+        2300,
+        2.32
+      ],
+      "waterClearanceM": 2.901787919256376,
+      "worstStation": [
+        1745,
+        -2.32
+      ],
+      "minClearanceM": 0.06584628094323587,
+      "over": 0
+    },
+    "lens": {
+      "minProjectedWheelMargin": 0.1941560907338714,
+      "station": 7389,
+      "maxTurnDegreesPerM": 6.015140253870574,
+      "turnStation": 1742,
+      "outside": 0
+    },
+    "pedals": {
+      "watts": 190,
+      "seconds": 921.5,
+      "metres": 8667.9397402072,
+      "complete": true,
+      "finishMetres": 8657.386795478147,
+      "odometry": {
+        "samples": 110453,
+        "hz": 120,
+        "displayMetres": 8657.323788137843,
+        "wheelMetres": 8657.323927908254,
+        "absoluteDeltaM": 0.0027445035854650303,
+        "weightedAbsError": 3.170152408098118e-7,
+        "maxStepErrorM": 0.0001183785566961082,
+        "stepAt": 1736.0211227706359,
+        "maxHalfSecondArcError": 0.00005959455519422008
+      },
+      "checkedSections": 10,
+      "peakSpeedKmh": 42.695532233575626,
+      "maxGradePct": 3.5778231385022377,
+      "gradeAt": 1546.0689642286757,
+      "maxOffsetFraction": 0.44555460634601673,
+      "maxGuideGapDeltaM": 1.7085431540913305,
+      "maxHalfSecondChordError": 0.012691529538396917
+    }
+  },
+  {
+    "id": "tokyo",
+    "stationLength": 4441,
+    "passed": true,
+    "surface": {
+      "count": 373065,
+      "air": 0,
+      "wet": 373065,
+      "flood": 0,
+      "waterAt": [
+        3551,
+        2.06
+      ],
+      "waterClearanceM": 1.7991200518110768,
+      "worstStation": [
+        4441,
+        -2.06
+      ],
+      "minClearanceM": 0.0418660315923345,
+      "over": 0
+    },
+    "lens": {
+      "minProjectedWheelMargin": 0.23382917828561056,
+      "station": 1759,
+      "maxTurnDegreesPerM": 1.7960597271119323,
+      "turnStation": 2812,
+      "outside": 0
+    },
+    "pedals": {
+      "watts": 190,
+      "seconds": 469.5,
+      "metres": 4450.298879072461,
+      "complete": true,
+      "finishMetres": 4438.935577500105,
+      "odometry": {
+        "samples": 56199,
+        "hz": 120,
+        "displayMetres": 4438.9254987362365,
+        "wheelMetres": 4438.925498697464,
+        "absoluteDeltaM": 0.00020213682081578075,
+        "weightedAbsError": 4.55373312467914e-8,
+        "maxStepErrorM": 0.0000017446503103174527,
+        "stepAt": 2811.505404112843,
+        "maxHalfSecondArcError": 0.0000011915268750550823
+      },
+      "checkedSections": 10,
+      "peakSpeedKmh": 35.491314697407766,
+      "maxGradePct": 0.38677294177603416,
+      "gradeAt": 2155.2463914282766,
+      "maxOffsetFraction": 0.4255757946499252,
+      "maxGuideGapDeltaM": 0.6312824572596583,
+      "maxHalfSecondChordError": 0.0005197456977544812
+    }
+  },
+  {
+    "id": "zion",
+    "stationLength": 9894,
+    "passed": true,
+    "surface": {
+      "count": 831117,
+      "air": 0,
+      "wet": 0,
+      "flood": 0,
+      "waterAt": null,
+      "waterClearanceM": null,
+      "worstStation": [
+        153,
+        3.4300000000000006
+      ],
+      "minClearanceM": 0.07855077217931285,
+      "over": 0
+    },
+    "lens": {
+      "minProjectedWheelMargin": 0.27177867488648866,
+      "station": 8093,
+      "maxTurnDegreesPerM": 2.4612740014622525,
+      "turnStation": 151,
+      "outside": 0
+    },
+    "pedals": {
+      "watts": 190,
+      "seconds": 829.5,
+      "metres": 9897.552687788051,
+      "complete": true,
+      "finishMetres": 9887.781662964577,
+      "odometry": {
+        "samples": 99446,
+        "hz": 120,
+        "displayMetres": 9887.727635538902,
+        "wheelMetres": 9887.727906577105,
+        "absoluteDeltaM": 0.004806458957371501,
+        "weightedAbsError": 4.861034946083988e-7,
+        "maxStepErrorM": 0.0000563442925844565,
+        "stepAt": 150.50530166673934,
+        "maxHalfSecondArcError": 0.000020734889575768634
+      },
+      "checkedSections": 6,
+      "peakSpeedKmh": 63.649520084795306,
+      "maxGradePct": 6.577692247223145,
+      "gradeAt": 7459.5997382676105,
+      "maxOffsetFraction": 0.5025444521724134,
+      "maxGuideGapDeltaM": 0.5608631752138535,
+      "maxHalfSecondChordError": 0.0017491893032178796
+    }
+  },
+  {
+    "id": "yosemite",
+    "stationLength": 20338,
+    "passed": true,
+    "surface": {
+      "count": 1708413,
+      "air": 0,
+      "wet": 6585,
+      "flood": 0,
+      "waterAt": [
+        12424.25,
+        3.69
+      ],
+      "waterClearanceM": 1.686794015619569,
+      "worstStation": [
+        145.25,
+        3.69
+      ],
+      "minClearanceM": 0.07007173673145008,
+      "over": 0
+    },
+    "lens": {
+      "minProjectedWheelMargin": 0.2688597815475888,
+      "station": 4396,
+      "maxTurnDegreesPerM": 4.302532116469371,
+      "turnStation": 9790,
+      "outside": 0
+    },
+    "pedals": {
+      "watts": 190,
+      "seconds": 2059,
+      "metres": 20346.67681795286,
+      "complete": true,
+      "finishMetres": 20335.615162526366,
+      "odometry": {
+        "samples": 246908,
+        "hz": 120,
+        "displayMetres": 20335.63944127244,
+        "wheelMetres": 20335.63981311758,
+        "absoluteDeltaM": 0.005290968413699996,
+        "weightedAbsError": 2.6018205274438767e-7,
+        "maxStepErrorM": 0.00006588878915063379,
+        "stepAt": 19352.507171932462,
+        "maxHalfSecondArcError": 0.000027905852962417654
+      },
+      "checkedSections": 8,
+      "peakSpeedKmh": 60.70563392780872,
+      "maxGradePct": 6.367030236059527,
+      "gradeAt": 18455.434172410394,
+      "maxOffsetFraction": 0.46536450196857476,
+      "maxGuideGapDeltaM": 0.6034952035624883,
+      "maxHalfSecondChordError": 0.007499884126814793
+    }
+  }
+]

@@ -2,6 +2,7 @@
 // Local development builds only. No network media, browser profile export,
 // microphone, Bluetooth connection or production debug API is involved.
 import {execFileSync,execFile,spawn} from 'node:child_process'
+import {atlasFilm} from '../src/atlas/films.js'
 import {receiveFrames} from './frames.mjs'
 import {homedir} from 'node:os'
 import {resolve} from 'node:path'
@@ -16,7 +17,7 @@ const {values:args}=parseArgs({options:{
 }})
 if(args.help){
   console.log('node tools/replay.mjs --port 5173 --shot tour --width 1920 --fps 60 --audio --out NEW_DIRECTORY')
-  console.log('Shots: tour, pass, one-pass, water, flight, powder, coast, still-water, surf, orbit, compare, sweep, smoke. See the shot list in this file.')
+  console.log('Shots: tour, atlas, atlas-sweep, pass, one-pass, water, flight, powder, coast, still-water, surf, orbit, compare, sweep, smoke. See the shot list in this file.')
   process.exit()
 }
 const fps=Number(args.fps),width=Number(args.width),height=width*9/16,port=Number(args.port)
@@ -29,7 +30,7 @@ function command(...params){
   return execFileSync(cli,['--space',space,...params],{maxBuffer:16<<20,timeout:30000,encoding:'utf8'}).trim()
 }
 const ev=expr=>command('eval',expr)
-const shots=({tour,pass,water,flight,'one-pass':[shot('bernard',460,1,48,19,121,2.83)],powder:[powder],coast:[coast],'still-water':[tide],surf:[surf],orbit:[orbit],compare:[tide,surf],
+const shots=({tour,atlas:atlasFilm,'atlas-sweep':atlasFilm.map(s=>({...s,seconds:1})),pass,water,flight,'one-pass':[shot('bernard',460,1,48,19,121,2.83)],powder:[powder],coast:[coast],'still-water':[tide],surf:[surf],orbit:[orbit],compare:[tide,surf],
   sweep:tour.map(s=>({...s,seconds:1.5})),smoke:[{...tide,seconds:.5},{...powder,seconds:.5}]})[args.shot]
 if(!Array.isArray(shots))throw Error('Unknown shot')
 if(existsSync(destination))throw Error('Choose a new output directory')
@@ -103,11 +104,16 @@ try{
         g.render(ride,dt);ride.events.length=0;
         if(lab.shaderError)throw Error(lab.shaderError.slice(0,160));
         i++;
-        const jpeg=await new Promise(resolve=>g.canvas.toBlob(resolve,'image/jpeg',.966));
-        if(!jpeg||jpeg.type!=='image/jpeg')throw Error('JPEG encoding failed');
+        // Background tabs throttle asynchronous canvas encoders severely
+        // at 4K. Capture this exact frame before the drawing buffer clears.
+        const uri=g.canvas.toDataURL('image/jpeg',.966),prefix='data:image/jpeg;base64,';
+        if(!uri.startsWith(prefix))throw Error('JPEG encoding failed');
+        const raw=uri.slice(prefix.length);
+        const jpeg=Uint8Array.fromBase64?Uint8Array.fromBase64(raw):
+          Uint8Array.from(atob(raw),c=>c.charCodeAt(0));
         const ack=await fetch(${JSON.stringify(receiver.url)},{method:'POST',body:jpeg,
           credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',
-          headers:{'X-Pelagic-Frame':String(${frame}+frame)}});
+          headers:{'Content-Type':'image/jpeg','X-Pelagic-Frame':String(${frame}+frame)}});
         if(!ack.ok)throw Error('Frame receiver returned '+ack.status);
       };
       lab.logReplay=()=>JSON.stringify([ride.s,ride.speed,g.clock,g.cam.position.toArray(),g.cam.quaternion.toArray(),g.ren.getContext().getError()]);
@@ -118,15 +124,16 @@ try{
     const count=Math.round(fps*clip.seconds)
     console.log(clip.route,'at',clip.s,'m,',count,'frames')
     const first=frame
-    for(let i=0;i<count;i+=fps){
-      const end=Math.min(i+fps,count)
+    const chunk=width>=3000?Math.min(fps,12):Math.min(fps,30)
+    for(let i=0;i<count;i+=chunk){
+      const end=Math.min(i+chunk,count)
       await receiver.batch(first+end,async()=>{
         const expr='(async()=>{for(let i='+i+';i<'+end+';i++)await lab.replay(i);return "ok"})()'
         const result=await invoke(cli,['--space',space,'eval',expr],{timeout:32000,encoding:'utf8'})
         if(result.stdout.trim()!=='ok')throw Error('Capture was interrupted')
       })
       frame=receiver.frame
-      if(!(frame%(fps*2)))console.log(frame,'/',(frame/fps).toFixed(1)+'s')
+      if(end===count||Math.floor(frame/(2*fps))!==Math.floor((first+i)/(2*fps)))console.log(frame,'/',(frame/fps).toFixed(1)+'s')
     }
     if(args.audio){
       const length=Number(ev('lab.soundtrack()'))

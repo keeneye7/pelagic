@@ -1,8 +1,13 @@
 import * as T from 'three'
+import {flightLight} from './weather.js'
 import {upperSky} from './skylight.js'
 import {Meter,response} from './photometry.js'
 import {TyreContact,tyreShader} from './tyres.js'
 import {CameraFlow,projection} from './shutter.js'
+import {airLight} from './airLight.js'
+import {SkyProbe} from './skyProbe.js'
+import {SurfaceHistory} from './reconstruction.js'
+import {LightHistory} from './relight.js'
 import {contactPass,contactResolve} from './occlusion.js'
 import {lutBytes,lutSize,lutGain,projectionGLSL} from './sunScatter.js'
 import {max,min,clamp,mix,smooth,sin,cos} from './route.js'
@@ -123,7 +128,7 @@ vec3 skyColor(vec3 d){
   return c;
 }
 `
-const basis=`varying vec2 vUv;
+export const basis=`varying vec2 vUv;
 uniform mat3 viewToWorld;
 uniform vec2 screen;
 uniform vec3 eye;
@@ -140,7 +145,7 @@ uniform float zTravel;
 uniform float fidelity;
 uniform float fieldY;
 uniform float fieldSize;
-uniform float hazeVisibility;
+uniform float hazeVisibility,inland;
 uniform vec2 drift;
 
 uniform highp sampler3D sunScatter;
@@ -166,6 +171,7 @@ vec4 march(vec3 d, float limit, bool sunset){
   // travel stationary through the fog blend as well. The alpine field
   // uses independent world coordinates and can scale in every direction.
   vec3 size=sunset?vec3(914.,744.,1280.):vec3(1470.*fieldSize,593.*fieldSize,1280.*mix(1.,fieldSize,alps));
+  size=mix(size,vec3(2194.,399.,1570.)*fieldSize,inland);
   vec3 origin=sunset?vec3(0.,67.,0.):vec3(0.,fieldY,0.);
   vec3 entry=(eye+vec3(drift.x,0.,drift.y)-origin)/size+vec3(.5,0.,.036);
   if(sunset)entry.x=(eye.x+16.*sin(.019*now))/size.x+.5;
@@ -176,6 +182,9 @@ vec4 march(vec3 d, float limit, bool sunset){
     mat2 turn=mat2(64.,-34.,34.,64.)/72.;
     entry.xz=turn*entry.xz+vec2(.762,.321);
     vdir.xz=turn*vdir.xz;
+    // A continental moisture band spans several 3-D tiles. Its drift
+    // is continuous with the same world-space wind as the cloud cells.
+    entry.xz+=inland*vec2(.064,-.261);
   }
   float pitch=(d.y>=0.?1.:-1.)*max(abs(d.y),.00001);
   float a=((sunset?.002:.454)-entry.y)*size.y/pitch;
@@ -214,10 +223,18 @@ vec4 march(vec3 d, float limit, bool sunset){
       q.x+=.027*sin(p.z*2.094395)+.014*sin(p.z*14.137167+p.y*4.)+
            (p.y-.144)*.095*front;
       q.z+=.023*sin(p.x*10.52+p.y*5.8)*sin(p.z*1.5707963);
-      stretch+=1.67*clear;
+      // Lift one flank at a time. All frequencies have an integer number
+      // of cycles across the 72-tile origin and are continuous at a rebase.
+      float side=smoothstep(-.12,.12,p.x-.5)*2.-1.;
+      float push=sin(6.7195176*s+1.48)+.46*cos(13.7008346*s-.53);
+      float curl=sin(p.y*8.2+side*2.7+10.733775*s);
+      float flank=smoothstep(.038,.21,abs(p.x-.5));
+      q.x+=.027*push*(.42+.58*flank)+.011*curl*flank;
+      q.z+=.033*side*flank*(.46+.54*cos(4.3633231*s));
+      stretch+=1.67*clear+flank*(.172+.138*side*push+.078*curl);
       q.y=(p.y-.122)*stretch+.122+
-          .033*sin(p.x*14.33+2.1*front)*smoothstep(.082,.448,p.y);
-      channel=(.096+.013*cos(37.69911*p.z)-abs(q.x-.5))*lift;
+          .033*sin(p.x*14.33+2.1*front)*smoothstep(.082,.448,p.y)+.026*flank*side*push*smoothstep(.02,.17,p.y);
+      channel=(.092+.016*cos(37.69911*p.z)-abs(p.x-.5+.019*push))*lift;
       channel-=.168*(1.-lift)+.141*smoothstep(.128,.411,p.y);
       if(q.y>=.992){
         t+=root*clamp((q.y-.903)/stretch,.015,.163);
@@ -234,6 +251,10 @@ vec4 march(vec3 d, float limit, bool sunset){
       m.a=mix(m.a,.74,.31*lift+.38*throat);
     }else{
       float tail=.027*sin(12.56637*q.z-1.3)*sin(12.56637*q.x+.47);
+      if(inland>.001){
+        float front=sin(q.x*3.24+q.z*2.691)+.51*cos(q.z*1.92-q.x*4.78);
+        sdf+=inland*(.028-.046*smoothstep(-.481,.892,front))-.004*inland;
+      }
       sdf=max(sdf+.028+.017*alps,.486+tail+.021*m.a-q.y);
     }
     float rayScale=root/(1.+abs(d.y)*(stretch-1.));
@@ -359,21 +380,25 @@ vec4 stratus(vec3 d,float limit){
   }
   return vec4(L,1.-T);
 }
+${airLight}
 void main(){
   vec3 ray=sight(vUv);float k=length(ray);
   vec3 d=ray/k;
   float depth=rangeOf(texture2D(zbuf,vUv).x)*k;
+  float surfaceDistance=depth;
   if(depth<11.&&air>.02)depth=3300.;
   if(depth<8.||hazeVisibility<.002){gl_FragColor=vec4(0.);return;}
   if(storm>.999){gl_FragColor=stratus(d,depth);return;}
   vec4 daytime=vec4(0.),flight=vec4(0.);
   if(air<.999)daytime=march(d,min(depth,6800.*fieldSize),false);
   if(air>.001)flight=march(d,min(depth,3080.),true);
-  gl_FragColor=mix(daytime,flight,air)*hazeVisibility;
+  float veil=1.-inland*(1.-smoothstep(.044,.295,d.y))*.914;
+  gl_FragColor=mix(daytime,flight,air)*(veil*hazeVisibility);
   if(storm>.001)gl_FragColor=mix(gl_FragColor,stratus(d,depth),storm);
+  gl_FragColor=airColumn(gl_FragColor,d,surfaceDistance);
 }`
 const composite=skyGLSL+basis+contactResolve+projection+tyreShader+`
-uniform sampler2D sceneTex;
+uniform sampler2D sceneTex,opaqueTex;
 uniform sampler2D cloudsTex;
 uniform vec2 sunScreen;
 uniform vec2 focal;
@@ -425,7 +450,7 @@ void main(){
     }
     color=streak/(float(taps)+1.57);
   }
-  if(roof.x>.001)color=portalLight(color,sight(uv)*depth,texture2D(sceneTex,uv).a);
+  if(roof.x>.001)color=portalLight(color,sight(uv)*depth,texture2D(opaqueTex,uv).a);
   vec2 toward=sunScreen-uv;
   float radial=length(toward*asp);
   vec3 halo=vec3(0.);
@@ -527,7 +552,7 @@ const uniform=v=>({value:v})
 export function lighting(){
   return {sun:uniform(new T.Vector3(.44,.46,-.83).normalize()),lightTint:uniform(new T.Color(1,.84,.65)),
     windEast:uniform(new T.Vector2()),shelter:uniform(0),roof:uniform(new T.Vector3()),gold:uniform(0),marine:uniform(0),alps:uniform(0),frost:uniform(0),storm:uniform(0),liftFade:uniform(0),evening:uniform(.22),air:uniform(0),now:uniform(0),zTravel:uniform(0),
-    tangent:uniform(new T.Vector3()),fieldY:uniform(200),fieldSize:uniform(1),hazeVisibility:uniform(1),drift:uniform(new T.Vector2())}
+    tangent:uniform(new T.Vector3()),fieldY:uniform(200),fieldSize:uniform(1),inland:uniform(0),hazeVisibility:uniform(1),drift:uniform(new T.Vector2())}
 }
 
 export function environment(l,key,fill,world,cam,r,time,base,snow=0){
@@ -538,7 +563,7 @@ export function environment(l,key,fill,world,cam,r,time,base,snow=0){
   l.shelter.value=.737*(r.cover||0)+.221*(r.bore||0)
   l.roof.value.set(r.cover||0,r.bore||0,r.opening||0)
   l.now.value=time;l.zTravel.value=mountain?0:-(base%92160)
-  l.hazeVisibility.value=1.
+  l.inland.value=0;l.hazeVisibility.value=1.
   l.storm.value=r.storm??0;l.liftFade.value=r.liftFade??0
   l.tangent.value.set(r.dx||0,r.dy||0,-(r.dn??1))
   if(mountain){
@@ -550,10 +575,10 @@ export function environment(l,key,fill,world,cam,r,time,base,snow=0){
     const anchor=key.target.position.set(r.x+r.dx*16,r.y+r.dy*10,r.z-r.dn*16)
     key.position.copy(anchor).addScaledVector(dir,128)
     l.lightTint.value.setRGB(1.118,1.02,.895)
-    key.color.copy(l.lightTint.value);key.intensity=3.42
+    key.color.copy(l.lightTint.value);key.intensity=3.84
     fill.color.setRGB(.427-.21*snow,.66-.25*snow,1.11)
     fill.groundColor.setRGB(.377+.05*snow,.327+.2*snow,.342+.39*snow)
-    fill.intensity=1.43
+    fill.intensity=1.024
     world.fog.color.setRGB(.682,.84,1.08)
     world.fog.density=r.extreme?.00032:.000247
     if(r.powder){
@@ -561,16 +586,16 @@ export function environment(l,key,fill,world,cam,r,time,base,snow=0){
       l.fieldY.value=mix(l.fieldY.value,max(-84,cam.position.y+18)+84*sin(.0057*r.s),t)
       l.lightTint.value.lerp(new T.Color(.86,.92,1.),t)
       key.color.copy(l.lightTint.value)
-      key.intensity=mix(3.42,.627,t)
+      key.intensity=mix(3.84,.627,t)
       fill.color.lerp(new T.Color(.755,.824,.957),t)
       fill.groundColor.lerp(new T.Color(.522,.587,.71),t)
-      fill.intensity=mix(1.43,1.91,t)
+      fill.intensity=mix(1.024,1.65,t)
       world.fog.color.lerp(new T.Color(.216,.24,.302),t)
       world.fog.density=mix(.00026,.000289,t)
     }
     return
   }
-  const air=smooth(.14,.965,r.air||0)
+  const air=flightLight(r)
   const gold=l.gold.value,mist=l.marine.value
   const eve=clamp(.028+.054*sin(r.s*.0021-1)+.986*air+.968*gold)
   l.drift.value.set(.74*time,l.zTravel.value+.46*time)
@@ -581,10 +606,10 @@ export function environment(l,key,fill,world,cam,r,time,base,snow=0){
   l.lightTint.value.setRGB(1.087+.22*eve,.999-.313*eve,.856-.58*eve)
   const anchor=key.target.position.set(r.x+r.dx*14,r.y+r.dy*8,-r.s+base-14)
   key.position.copy(anchor).addScaledVector(dir,128)
-  key.color.copy(l.lightTint.value);key.intensity=(3.26-.719*eve+.397*air)*(1-.704*mist)
+  key.color.copy(l.lightTint.value);key.intensity=(3.51-.792*eve+.397*air)*(1-.704*mist)
   fill.color.setRGB(.55+.076*eve,.74-.061*eve,1.07)
   fill.groundColor.setRGB(.405+.08*eve,.347-.01*eve,.285+.23*air)
-  fill.intensity=1.41-.399*gold+.254*mist
+  fill.intensity=1.07-.331*gold+.272*mist
   world.fog.color.setRGB(mix(.44,.61,eve),mix(.69,.373,eve),mix(1.01,.266,eve))
   world.fog.density=mix(mix(.002,.00094,smooth(29,304,r.y)),.00082,air)
 }
@@ -606,9 +631,10 @@ export class Optics {
     indirect.format=T.RGBAFormat
     indirect.minFilter=indirect.magFilter=T.LinearFilter
     indirect.needsUpdate=true
-    this.U={...light,ambientTex:uniform(this.ambient.texture),occlusion:uniform(0),sampleCount:uniform(14),sunScatter:uniform(indirect),vapor:uniform(field),erosion:uniform(erosionVolume()),viewToWorld:uniform(new T.Matrix3()),eye:uniform(cam.position),
+    this.U={...light,sunDepth:uniform(null),lightMatrix:uniform(new T.Matrix4()),hazeLit:uniform(0),
+      ambientTex:uniform(this.ambient.texture),occlusion:uniform(0),sampleCount:uniform(14),sunScatter:uniform(indirect),vapor:uniform(field),erosion:uniform(erosionVolume()),viewToWorld:uniform(new T.Matrix3()),eye:uniform(cam.position),
       lens:uniform(new T.Vector2()),clipRange:uniform(new T.Vector2(cam.near,cam.far)),screen:uniform(new T.Vector2()),
-      zbuf:uniform(this.main.depthTexture),sceneTex:uniform(this.main.texture),cloudsTex:uniform(this.haze.texture),
+      zbuf:uniform(this.main.depthTexture),sceneTex:uniform(this.main.texture),opaqueTex:uniform(this.main.texture),cloudsTex:uniform(this.haze.texture),
       cloudSize:uniform(new T.Vector2()),sunScreen:uniform(new T.Vector2()),flare:uniform(0),boost:uniform(0),
       tread:uniform(this.tyres.flatMap(t=>[t.rear,t.front])),
       angularRate:uniform(this.cameraFlow.angle),travelRate:uniform(this.cameraFlow.travel),measured:uniform(0),
@@ -626,6 +652,9 @@ export class Optics {
     }
     this.meter=new Meter(this,pass,type)
     this.contact=pass(basis+contactPass)
+    this.probe=new SkyProbe(renderer,world,light,skyGLSL,half)
+    this.indirect=new LightHistory(this.U,pass,basis,half)
+    this.surfaces=new SurfaceHistory(this.U,pass,basis)
     this.volume=pass(volumeFrag);this.finish=pass(composite)
   }
   resize(w,h,level) {
@@ -637,6 +666,8 @@ export class Optics {
     const down=[3.7,3,2.6,2.48][level]
     this.haze.setSize(Math.ceil(a/down),Math.ceil(b/down))
     this.ambient.setSize(Math.ceil(a*.5),Math.ceil(b*.5))
+    this.indirect.resize(this.ambient.width,this.ambient.height,level)
+    this.surfaces.resize(a,b,this.indirect.enabled)
     this.U.sampleCount.value=level===3?19:13
     this.U.occlusion.value=level>=2?.86:0
     this.U.screen.value.set(a,b);this.U.cloudSize.value.set(this.haze.width,this.haze.height)
@@ -668,10 +699,29 @@ export class Optics {
     U.flare.value=sun.z<1?1-smooth(.84,1.08,max(Math.abs(sun.x),Math.abs(sun.y))):0
     U.flare.value*=1.-light.storm.value
     U.boost.value=boost;U.velo.value=clamp(speed/17,0,1.55);U.optics.value=optics?1:0
+    this.probe.update()
+    this.mirror?.render(this)
+    U.sceneTex.value=main.texture
     ren.setRenderTarget(main);ren.render(world,cam)
-    if(U.occlusion.value>.001){ren.setRenderTarget(this.ambient);ren.render(this.contact,this.camera)}
+    U.useRelight.value=Number(U.occlusion.value>.001&&this.indirect.enabled&&this.relight!==false)
+    if(U.useRelight.value)this.indirect.draw(this,origin)
+    else{
+      this.indirect.valid=false
+      if(U.occlusion.value>.001){
+        U.ambientTex.value=this.ambient.texture
+        ren.setRenderTarget(this.ambient);ren.render(this.contact,this.camera)
+      }
+    }
+    const shadow=this.shadow
+    U.hazeLit.value=shadow?.map&&this.indirect.enabled?(1.-light.storm.value)*(1.-light.air.value):0
+    if(U.hazeLit.value>0){
+      U.sunDepth.value=shadow.map.texture
+      U.lightMatrix.value.copy(shadow.matrix)
+    }
     ren.setRenderTarget(haze);ren.render(this.volume,this.camera)
+    if(this.cut)this.meter.previousTime=undefined
     this.meter.run(ren,this.camera,this.view,light.now.value)
+    if(U.useRelight.value&&this.surfaces.enabled)this.surfaces.draw(this)
     ren.setRenderTarget(null);ren.render(this.finish,this.camera)
   }
 }

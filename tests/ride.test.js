@@ -220,3 +220,26 @@ test('assisted island starts stay in the right lane, the pacer leans and manual 
   r.step(.623,{watts:186,steer:-1})
   assert.ok(r.lane<0)
 })
+
+test('Exporting at a leg boundary retains the last ridden surface and speed',()=>{
+  const ride=tour()
+  assert.equal(ride.locate(0,5,6595),true)
+  ride.step(.25,{watts:220})
+  const before=ride.csv()
+  assert.match(before,/,POWDER,/)
+  for(let n=0;n<28;n++){
+    ride.skip()
+    assert.equal(ride.csv(),before)
+  }
+  const alpine=pass()
+  const winter=new Ride({mode:'winter',route:alpine})
+  alpine.snow=true
+  winter.step(.5,{watts:215})
+  const ice=winter.csv()
+  alpine.snow=false
+  const summer=new Ride({mode:'bernard',route:alpine}).continueFrom(winter)
+  assert.equal(summer.csv(),ice)
+  assert.match(ice,/,WINTER,/)
+  summer.step(.5,{watts:165})
+  assert.match(summer.csv(),/,190,.*ALPINE,/)
+})

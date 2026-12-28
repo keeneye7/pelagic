@@ -112,7 +112,7 @@ export class Foley {
     echo.normalize=false;echo.buffer=concrete(c,this.random)
     returnGain.gain.value=0;this.echo=returnGain.gain
     solid.connect(echo);echo.connect(returnGain);returnGain.connect(direct)
-    const voice=(where,kind='white',type='bandpass',q=.62,local=false)=>{
+    const voice=(where,kind='white',type='bandpass',q=.62,local=false,random=this.random)=>{
       const filter=c.createBiquadFilter(),pos=spatial(c,where,local)
       filter.type=type;filter.Q.value=q;filter.frequency.value=800
       if(kind==='pawls'&&type==='highpass'){
@@ -122,7 +122,7 @@ export class Foley {
         shadow.type='highshelf';shadow.frequency.value=3570;shadow.gain.value=-5.8
         filter.connect(shadow);shadow.connect(pos)
       }else filter.connect(pos)
-      const buffer=this.table[kind],offset=this.random()*buffer.duration
+      const buffer=this.table[kind],offset=random()*buffer.duration
       return {buffer,offset,filter,frequency:filter.frequency,pos,local,level:0}
     }
     this.channels={
@@ -144,17 +144,47 @@ export class Foley {
       spray:voice(direct,'spray','bandpass',.72),
       wash:voice(direct)
     }
+    // Keep scenery independent of the random offsets of the rider's impacts.
+    const fieldRandom=rng(441972)
+    this.fieldVoice=(kind,q)=>voice(direct,kind,'bandpass',q,false,fieldRandom)
     this.shots=new Set();this.reverb=0
     this.on=false
   }
+  // Only audible scenery owns a filter and a stereo panner. If the sound
+  // returns during the release, it gets a separate pair and its own ramp.
+  field(name,t,kind,gain,hz,x,rate=1,tau=.114,q=.72){
+    let v=this.fields?.get(name)
+    if(!v){
+      if(!(gain>.00028))return
+      v=this.fieldVoice(kind,q)
+      v.name=name
+      v.frequency.value=clamp(hz,45,this.ctx.sampleRate*.43)
+      if(v.pos.pan)v.pos.pan.value=clamp(x,-1,1)
+      this.fields??=new Map()
+      this.fields.set(name,v)
+    }
+    v.live=true
+    this.tune(v,t,gain,hz,x,rate,tau)
+  }
+  endFields(t,quiet=false){
+    if(!this.fields?.size)return
+    for(const v of this.fields.values()){
+      if(quiet||!v.live)this.release(v,t,quiet?.013:.044)
+      v.live=false
+    }
+  }
   release(v,t,tau){
     if(!v.source)return
+    if(v.name)this.fields.delete(v.name)
     v.gain.setTargetAtTime(0,t,tau)
     v.source.stop(t+tau*8)
     v.level=0;v.source=null
   }
   set(name,t,gain,hz,x=0,rate=1,tau=.079,z=-1,y=0){
-    const v=this.channels[name],p=v.pos
+    this.tune(this.channels[name],t,gain,hz,x,rate,tau,z,y)
+  }
+  tune(v,t,gain,hz,x,rate,tau,z=-1,y=0){
+    const p=v.pos
     if(!(gain>(v.source ? .00013 : .00028))){
       this.release(v,t,tau);return
     }
@@ -167,6 +197,11 @@ export class Foley {
       v.rate=source.playbackRate;v.rate.value=v.speed=clamp(rate,.16,3.1)
       amp.gain.value=0;v.gain=amp.gain
       source.connect(amp);amp.connect(v.filter)
+      if(v.name)source.onended=()=>{
+        source.disconnect?.();amp.disconnect?.();v.filter.disconnect?.()
+        if(p!==this.direct)p.disconnect?.()
+        source.onended=null
+      }
       source.start(t,v.offset)
     }
     approach(v,'level',v.gain,t,gain,tau,.000093)
@@ -215,6 +250,7 @@ export class Foley {
     const a=this.master.gain
     a.cancelScheduledValues(t);a.setTargetAtTime(0,t,.006);a.setValueAtTime(0,t+.067)
     this.echo.setTargetAtTime(0,t,.015);this.reverb=0
+    this.endFields(t,true)
     for(const v of Object.values(this.channels))this.release(v,t,.013)
     for(const node of this.shots)node.stop(t+.069)
     this.shots.clear()

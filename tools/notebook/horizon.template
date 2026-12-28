@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b2028">
+<meta name="description" content="Explore five Pelagic rides. Scrub their profiles, compare the renders and launch the game at any of 25 scenes.">
+<title>Pelagic / Horizon · Field notes</title>
+<link rel="icon" href="{{LOGO}}">
+<style>
+@font-face{font-family:Space;src:url({{SPACE}}) format("woff2");font-weight:300 700;font-display:swap}
+@font-face{font-family:Barlow;src:url({{BARLOW}}) format("woff2");font-weight:800;font-style:italic;font-display:swap}
+{{STYLE}}
+</style>
+</head>
+<body>
+<header id="top">
+  <img id="backdrop" alt="" fetchpriority="high">
+  <nav class="wrap">
+    <a class="brand" href="#top"><img src="{{LOGO}}" width="36" height="36" alt="">PELAGIC</a>
+    <div><a href="#rides" data-ko="코스">Routes</a><a href="#compare" data-ko="전후 비교">Compare</a><a href="#bench" data-ko="연구">Research</a></div>
+    <button id="lang" type="button">한국어</button>
+  </nav>
+  <div class="wrap cover">
+    <p class="eyebrow"><b class="dot"></b><span data-ko="제작 노트">Field notes</span> <span class="slash">/</span> <span id="version"></span></p>
+    <h1>Horizon</h1>
+    <p data-ko="한강의 저녁빛부터 요세미티의 아침까지. 다섯 길에서 빛과 움직임을 다시 그렸습니다.">From evening on the Hangang to morning in Yosemite. Five rides through changing light.</p>
+    <div class="actions">
+      <a class="button" id="open" href="#rides"><span data-ko="코스 선택">Explore rides</span> <b>↓</b></a>
+      <button class="button ghost" id="play"><i class="triangle"></i> <span data-ko="영상 보기">Play film</span> <span>02:00</span></button>
+    </div>
+  </div>
+  <div class="wrap lower"><span><span data-ko="코스 05">Route 05</span><i class="dash"></i></span><span data-ko="서울 · 한강">Seoul · Hangang</span><span data-ko="게임 속 장면">In-game capture</span></div>
+</header>
+<main>
+  <section class="wrap" id="rides">
+    <div class="intro">
+      <div><p class="eyebrow"><em>01</em><span data-ko="5개 코스  /  41개 구간">5 routes  /  41 sections</span></p>
+        <h2 data-ko="어디서 출발할까요?">Pick a starting point</h2></div>
+      <p data-ko="25개 장면 중 하나를 골라 그곳에서 출발해 보세요. 게임 홈에서 ‘장비 없이 체험’을 누르면 속도와 운동 기록은 0부터 시작합니다.">Choose any of 25 scenes, then open the game and select “Try without a trainer”. Speed and workout totals start at zero.</p>
+    </div>
+    <div id="routes" class="routes" role="group"></div>
+    <div class="spread">
+      <div class="film">
+        <div class="screen">
+          <video id="movie" inert playsinline controls preload="none" src="./Pelagic-Horizon-1080p60.mp4"></video>
+          <button id="poster"><img id="still" alt=""><span class="play"><i class="triangle"></i></span><span class="stamp" id="stamp"></span></button>
+        </div>
+        <div class="line">
+          <h3 id="caption"></h3>
+          <div class="mediaTools">
+            <button id="captions" type="button" aria-pressed="false" aria-controls="movie" hidden>CC</button>
+            <a href="./Pelagic-Horizon-4K60.mp4" class="record">4K / 60 ↗</a>
+          </div>
+        </div>
+        <div id="shots" role="group"></div>
+        <p id="missing" class="note" hidden data-ko="영상은 Horizon.html 옆에 Pelagic-Horizon-1080p60.mp4를 두면 재생됩니다. 아래 장면과 지도는 바로 볼 수 있습니다.">Keep Pelagic-Horizon-1080p60.mp4 next to Horizon.html to play the film. All stills and profiles work independently.</p>
+      </div>
+      <aside>
+        <div class="line"><h3 id="city"></h3><small id="km"></small></div>
+        <p id="courseCopy"></p>
+        <svg id="map" viewBox="0 0 360 151" role="img"></svg>
+        <div class="line small"><b id="part"></b><span id="progress"></span></div>
+        <div class="profile">
+          <svg id="hills" viewBox="0 0 360 58" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <input id="station" type="range" min="0" step="1">
+        </div>
+        <div class="line micro"><span id="elevation"></span><span id="incline"></span></div>
+        <a href="./Pelagic.html" class="button" id="start" target="_blank" rel="noopener"><span data-ko="선택한 장면에서 시작">Ride this scene</span><b>↗</b></a>
+      </aside>
+    </div>
+    <p class="note small" data-ko="높이 그래프를 끌면 게임 속 경사와 위치가 바뀝니다. 출발점은 위의 장면으로 고릅니다. 지도는 실내 라이딩용이며, 실제 보행 전용 구간이 포함됩니다.">Drag along the profile to inspect the simulated grade. The selected scene sets your game start. These indoor routes include pedestrian-only areas in real life.</p>
+  </section>
+  <div class="dark">
+    <section class="wrap" id="compare">
+      <div class="intro">
+        <div><p class="eyebrow"><em>02</em><span data-ko="같은 위치 · 같은 시각">Same station · same instant</span></p>
+        <h2 data-ko="빛의 차이를 보다">A closer look</h2></div>
+        <p data-ko="비교할 버전을 고르고 손잡이를 좌우로 움직여 보세요. 왼쪽은 선택한 버전, 오른쪽은 현재 모습입니다. 두 화면은 같은 순간에 같은 위치에서 찍었습니다.">Pick a starting version and move the divider. The left side shows that render, the right shows the current one. Both cameras share a position and a clock.</p>
+      </div>
+      <div id="eras" role="group"></div>
+      <div class="tools" id="pairs" role="group"></div>
+      <div id="split">
+        <img id="after" alt="">
+        <img id="before" alt="">
+        <span id="old"></span><span id="next" data-ko="현재">Current</span>
+        <i id="bar"><b>‹&nbsp; ›</b></i>
+        <input id="slider" type="range" min="0" max="100" value="42">
+      </div>
+      <div class="description"><h3 id="plateName"></h3><p id="plateText"></p></div>
+    </section>
+  </div>
+  <section class="wrap" id="bench">
+    <div class="intro">
+      <div><p class="eyebrow"><em>03</em><span data-ko="렌더링 연구">Rendering research</span></p>
+      <h2 data-ko="프레임 안에서">Inside a frame</h2></div>
+      <p data-ko="게임이 만든 표본으로 두 개의 작은 신경망을 학습했습니다. 브라우저에서 계산하며 NVIDIA DLSS 5는 사용하지 않습니다.">Two small networks trained on Pelagic’s own renders run locally in WebGL 2. They use no NVIDIA DLSS 5 software or weights.</p>
+    </div>
+    <div class="grid" id="results"></div>
+    <p class="note" data-ko="수치는 고밀도 조명 표본이나 네 배 픽셀로 다시 그린 장면에 비해 오차가 줄어든 비율입니다. 실제 영상과 닮은 정도를 측정하지는 않습니다. 일부 가는 선은 대비가 낮아지고 화면 밖 물체는 반사에서 빠집니다.">The numbers show reductions in error against denser light probes or a frame rendered with four times as many pixels. They do not measure resemblance to real footage. Fine lines can lose contrast and off-screen objects can disappear from reflections.</p>
+    <details id="timing">
+      <summary data-ko="화면이 빠른데도 자전거가 끊겨 보인 이유">Why the bike could hesitate at high frame rates</summary>
+      <p data-ko="물리 계산은 1초에 120번 일어납니다. 브라우저가 두 계산 사이에 다시 그리면 바퀴가 같은 곳에 한 번 더 보일 수 있습니다. 이제 직전 두 위치를 이어 자전거와 동료를 그립니다. 화면은 약 8.3ms 뒤따르고 센서와 운동 기록에는 원래 계산을 씁니다.">The simulation takes 120 steps each second. A browser can draw twice between steps and repeat a position. We now sample a path between the two most recent states for both bikes. The picture follows by about 8.3 ms. Sensors and workout records keep their original timing.</p>
+      <div id="motionRows"></div>
+      <p id="motionCopy"></p>
+    </details>
+    <section id="detail">
+      <div class="line">
+        <h3 data-ko="같은 장면, 세 가지 계산">One frame, three ways</h3>
+        <div class="lens">
+          <button type="button" id="backOne">←</button>
+          <select id="sample"></select>
+          <button type="button" id="nextOne">→</button>
+        </div>
+      </div>
+      <div id="windows">
+        <figure><div><img alt=""><i id="finder"></i></div><figcaption data-ko="선택 영역">Sample area</figcaption></figure>
+        <figure><div><img alt=""></div><figcaption data-ko="복원 전">Before resolve</figcaption></figure>
+        <figure><div><img alt=""></div><figcaption data-ko="복원 후">After resolve</figcaption></figure>
+        <figure><div><img alt=""></div><figcaption data-ko="4K 축소 기준">4K area reference</figcaption></figure>
+      </div>
+      <div class="line" id="metrics">
+        <div><span data-ko="화면 전체 오차">Full-frame error</span> · LDR-FLIP <strong id="delta"></strong></div>
+        <div id="angles" role="group"></div>
+      </div>
+      <p id="series" aria-live="polite"></p>
+      <p class="explain" data-ko="기준 화면에서 무늬가 촘촘한 곳을 골라 192 × 108픽셀씩 잘랐습니다. 수치는 1080p 화면 전체에서 4K 기준과 다른 정도로, 작을수록 가깝습니다. PPD는 시야 1도에 담기는 픽셀 수입니다. 단일 화면 검사로 움직임이나 실사와의 유사성을 판정할 수는 없습니다.">We picked a detailed 192 × 108 area using only the reference. The scores use the full 1080p frame. A smaller value means less difference from the 4K reference. PPD means pixels per degree of vision. This still-image test cannot measure motion or resemblance to real footage.</p>
+    </section>
+    <section id="reading">
+      <div class="line">
+        <h3 data-ko="출처와 실험">Sources &amp; experiments</h3>
+        <input id="find" type="search" maxlength="120" autocomplete="off">
+      </div>
+      <div class="line filters"><div id="kinds" role="group"></div><span id="found" role="status"></span></div>
+      <div id="references"></div>
+      <button class="expand" id="expand" type="button" aria-expanded="false" aria-controls="references"></button>
+    </section>
+    <div class="bottom">
+      <div><h3 data-ko="코드와 제작 방법">Build it yourself</h3>
+      <p data-ko="소스의 docs/HORIZON.ko.md에 51건의 조사 기록과 원자료, 재현 방법이 있습니다. 게임은 학습 표본 없이도 실행됩니다.">Open docs/HORIZON.md in the source for 51 research entries, data sources and reproduction steps. You can play without the training samples.</p></div>
+      <div class="files">
+        <a href="./Pelagic-source.zip"><span data-ko="게임 소스">Source code</span> ↓</a>
+        <a href="./Pelagic-skills.zip"><span data-ko="제작 스킬">Creator skills</span> ↓</a>
+        <a href="./Pelagic-samples.zip"><span data-ko="학습 표본">Training samples</span> ↓</a>
+      </div>
+    </div>
+    <details>
+      <summary data-ko="자료 출처와 라이선스">Data, credits &amp; licences</summary>
+      <p data-ko="가상 노선과 지형은 자전거 게임에 맞춰 좌표를 바꾸고 다듬었습니다. 실제 통행이나 지형을 보증하지 않습니다.">We reprojected, simplified and adapted these sources for a cycling game. Routes and structures can differ from the places they depict.</p>
+      <p>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> via <a href="https://overturemaps.org/attribution/">Overture Maps</a> ·
+      <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a> ·
+      <a href="./seoul.json" download>Seoul JSON</a> · <a href="./seoul-bank.bin" download>Seoul bank mesh</a><br>
+      <a href="https://opendata.cityofnewyork.us/">NYC Open Data</a> ·
+      <a href="https://www.mlit.go.jp/plateau/">Geodata © respective local public bodies, Japan MLIT Project PLATEAU</a> ·
+      <a href="https://gis.utah.gov/products/sgid/transportation/road-centerlines/">Modified roads © Utah Geospatial Resource Center</a> ·
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a><br>
+      USGS 3DEP, NHD and SRTM · USDA Farm Service Agency NAIP · NPS Yosemite · Derived from © swisstopo · Contains modified Copernicus Sentinel data. Full notices in public/credits.html in the source archive.</p>
+      <pre id="license"></pre>
+    </details>
+  </section>
+</main>
+<footer class="wrap"><a class="brand" href="#top"><img src="{{LOGO}}" width="32" height="32" alt="">PELAGIC</a><span>Horizon  /  2026</span><a href="#top" data-ko="맨 위로 ↑">Back to top ↑</a></footer>
+<script type="application/json" id="archive">{{DATA}}</script>
+<script type="module">{{SCRIPT}}</script>
+</body>
+</html>

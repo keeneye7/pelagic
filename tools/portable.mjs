@@ -10,7 +10,7 @@ import {mkdir,readFile,readdir,writeFile} from 'node:fs/promises'
 const root=fileURLToPath(new URL('../',import.meta.url))
 const publicDir=resolve(root,'public')
 const dest=resolve(process.argv[2]||'releases/Pelagic.html')
-const mime={'.bin':'application/octet-stream','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.html':'text/html;charset=utf-8'}
+const mime={'.json':'application/json','.bin':'application/octet-stream','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.html':'text/html;charset=utf-8'}
 const read=path=>readFile(resolve(publicDir,path))
 const text=async path=>(await read(path)).toString('utf8')
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
@@ -21,7 +21,7 @@ const tag=(name,contents)=>{
   return `<script type="application/octet-stream" id="media/${name}" data-mime="${type}">${b64(contents)}</script>`
 }
 const pack=[]
-for(const group of ['art','bernard','verbier','cards']){
+for(const group of ['art','bernard','verbier','cards','atlas']){
   for(const file of (await readdir(resolve(publicDir,group))).sort()){
     if(file.startsWith('.'))continue
     const name=group+'/'+file
@@ -29,6 +29,14 @@ for(const group of ['art','bernard','verbier','cards']){
   }
 }
 let credits=await text('credits.html'),licences=''
+// Downloadable derivative databases must also work when the credits are
+// viewed through a standalone blob URL with no file server.
+for(const f of ['atlas/seoul.json','atlas/seoul-bank.bin']){
+  const href='./'+f
+  if(!credits.includes(href))throw Error('Missing attribution download '+f)
+  const type=f.endsWith('.bin')?'application/gzip':'application/json'
+  credits=credits.replaceAll(href,'data:'+type+';base64,'+b64(await read(f)))
+}
 for(const file of (await readdir(resolve(publicDir,'licenses'))).sort()){
   if(!file.endsWith('.txt'))continue
   const id='license-'+file.slice(0,-4)

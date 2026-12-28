@@ -1,6 +1,30 @@
 # Pelagic release notes
 
-[Play](https://keeneye7.github.io/pelagic/) · [Compare the two builds](https://keeneye7.github.io/) · [한국어 제작 노트](https://keeneye7.github.io/?lang=ko)
+[Play](https://keeneye7.github.io/pelagic/) · [Production notes](https://keeneye7.github.io/) · [한국어 제작 노트](https://keeneye7.github.io/?lang=ko)
+
+## 1.1.0-preview.2 · Horizon · 2026-12-28
+
+[Play the public preview](https://keeneye7.github.io/pelagic/) · [Download this build](https://github.com/keeneye7/pelagic/releases/tag/v1.1.0-preview.2) · [Play 1.0](https://keeneye7.github.io/pelagic/v1/) · [0.9 → 1.0 notes](https://keeneye7.github.io/pelagic-1.0.html)
+
+- Give DUMBO two open shops, add droplets and mist to Banpo, and follow the Sumida lanterns at sunset. Add fractures and runoff to Yosemite, vary the sandstone beds in Zion and clear shrubs from the Virgin River.
+- Fit a 1,384-parameter detail model on 201 views. Measure the post-processed frame against a supersampled reference at two viewing distances. [See the results](docs/RENDERING.md#after-tone-mapping) including where error increased.
+- Update the two-minute film and add selectable English and Korean titles. The companion now includes 15 matched pairs, 18 three-way detail comparisons and 51 searchable studies.
+- Smooth live camera and wheel motion between 120 Hz physics ticks. The picture follows by one tick. Trainer input, workout distance and CSV keep their original timing.
+- Include reproducible checks for the riverbank, chapter links, captions, language changes, small screens and final colour output. [Repeat the tests](docs/VERIFY-HORIZON.md).
+
+[한국어 제작 노트](docs/HORIZON.ko.md) · [Field notes](docs/HORIZON.md)
+
+## 1.1.0-preview.1 · Horizon · 2026-12-28
+
+This development build was local. Preview 2 is the first public Horizon build.
+
+- Add five mapped rides in New York, Tokyo, Seoul, Zion and Yosemite. Their 41 sections span 49.329 km of centreline. Every course has five selectable scenes and a 24-second preview.
+- Render moving river reflections, bridge traffic, passing trains, ferries, pedestrians, blossom, a fountain, rock strata and a larger forest. Use positional game sound and atmospheric light in the same scene clock.
+- Train two small WebGL 2 networks for indirect light and fine detail. Include source, generated coefficients, reference measurements and parity tests. This preview uses no NVIDIA DLSS components.
+- Keep repeated Enter presses and credit links from starting a ride. Preserve the last ridden segment and grade across a paused switch. Clear resistance opt-in when an expired sensor feed and a pause coincide.
+- Add a bilingual film companion, data preparation tools, a [research log](docs/HORIZON-LOG.ko.md), [field notes](docs/HORIZON.md), [test procedures](docs/VERIFY-HORIZON.md) and two new guides in the existing skill pack.
+
+[한국어 제작 노트](docs/HORIZON.ko.md) · [Data notices](public/credits.html#atlas)
 
 ## 1.0.0 · 2026-12-27
 

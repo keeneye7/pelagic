@@ -29,7 +29,12 @@ const card=[
   ['freeride',481,0,1.9,17,true],
   ['snowpark',508,0,4,14,true],
   ['powder',7214,1,2.4,18,true],
-  ['voyage',151,0,3.27,16,true]
+  ['voyage',151,0,3.27,16,true],
+  ['nyc',2354,2,4.6,11,false],
+  ['seoul',1361,2,3.0,10,false],
+  ['tokyo',2456,0,5.1,9,false],
+  ['zion',2602,2,4.7,14,false],
+  ['yosemite',4637,2,3.5,13,false]
 ]
 
 function capture(lab,id,options,large){
@@ -75,6 +80,6 @@ try{
   }
   done=true
 }finally{
-  try{run('task','done',done?'코스 카드 11개를 저장했습니다.':'코스 카드 재검토가 필요합니다.')}catch{}
+  try{run('task','done',done?'코스 카드 16개를 저장했습니다.':'코스 카드 재검토가 필요합니다.')}catch{}
   try{run('release')}catch{}
 }

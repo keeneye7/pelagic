@@ -1,5 +1,7 @@
 # Pelagic production workflows
 
+Horizon adds notes on [mapped courses](ride-studio/references/atlas.md) and [testing learned renderers](webgl-motion-review/references/learned-renderer.md) in Korean. See [the 51 reference studies](../docs/HORIZON-LOG.ko.md).
+
 [한국어](README.ko.md) · [Research log](../docs/RESEARCH.en.md) · [Game](https://keeneye7.github.io/pelagic/)
 
 These five reusable Codex skills came out of building and testing Pelagic. Start with `$ride-studio` and a reference or use the smaller tools individually. A sample request for an agent follows.

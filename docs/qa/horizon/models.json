@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "field": "relight",
+      "cases": 96,
+      "outputs": 384,
+      "maxAbs": 2.384185791015625e-7,
+      "meanAbs": 2.7019874930071335e-8,
+      "sha256": "11abd27cd6f3d134c7f8070a944ab4fbaddcd1ee08675aa23311330631c29be3"
+    },
+    {
+      "field": "surface",
+      "cases": 96,
+      "outputs": 384,
+      "maxAbs": 4.76837158203125e-7,
+      "meanAbs": 2.7186751886768928e-8,
+      "sha256": "f2372cca678a5d5873f79f83d0498ed023a7934d7c6768e9d16ea3511e057048"
+    }
+  ]
+}

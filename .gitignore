@@ -10,3 +10,4 @@ replay/
 __pycache__/
 *.pyc
 baked/
+.venv-atlas/

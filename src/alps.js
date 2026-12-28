@@ -212,7 +212,7 @@ const terrainGLSL=`
     +.276*sin(.007*pGeo.z+.0057*pGeo.x)+.13*cos(.016*pGeo.x-.0049*pGeo.y);
   float shaft=smoothstep(-.34,.43,cloud+.053*crack);
   float windward=cloudDeck(pGeo)*smoothstep(110.,469.,horizon);
-  float sunPatch=mix(1.,.84+.23*shaft,haze)*(1.-windward*.859);
+  float sunPatch=mix(1.,.693+.423*shaft,haze)*(1.-windward*.917);
   // Wind-scoured faces stay bare in winter. Vary deposition along gullies
   // instead of fading the entire mountainside to a flat sheet of white.
   float winter=max(snow,smoothstep(795.,1260.,pGeo.y-180.*bands.r));
@@ -372,6 +372,8 @@ function roadMaterial(maps,season){
     compile(shader)
     shader.uniforms.repairMap={value:repairMap}
     shader.fragmentShader=roadUnits+shader.fragmentShader
+      .replace('gl_FragColor.a=1.-clamp(vCover,0.,1.);',
+        'gl_FragColor.a=lensWet>.024&&vCover<.015?-lensWet:1.-clamp(vCover,0.,1.);')
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(.846,.294,bitumen);')
   }
   return mat
@@ -478,11 +480,11 @@ function matsFor(maps,season){
     cube,steel,granite:markerStone(maps,season),structure:new T.MeshStandardMaterial({roughness:.85}),lamp:new T.MeshBasicMaterial({color:new T.Color(1.48,1.42,1.29)}),
     earth:surface(maps,season,{map:maps.albedo,side:T.DoubleSide},terrainGLSL,`
       vec3 bounced=mix(vec3(.995,.958,.872),vec3(.759,.894,1.062),winter);
-      reflectedLight.indirectDiffuse*=bounced*(.681+.46*openness+.092*altitude);
-      reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(.641,.806,.892),windward);
+      reflectedLight.indirectDiffuse*=bounced*(.533+.574*openness+.089*altitude);
+      reflectedLight.indirectDiffuse*=mix(vec3(1.),vec3(.572,.729,.855),windward);
       float grazing=smoothstep(-.047,.278,dot(n,normalize(vec3(-1.,.97,-.5))));
-      reflectedLight.directDiffuse*=sunPatch*(1.021-.074*winter+.09*distant)*(.126+.874*grazing);
-      reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.462,.385,.281)*contactFace*(1.-winter);
+      reflectedLight.directDiffuse*=sunPatch*(1.023-.164*winter+.13*distant)*(.126+.874*grazing);
+      reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.376,.296,.212)*contactFace*(1.-winter);
       vec3 bounce=mix(vec3(1.126,1.033,.894),vec3(.726,.829,1.07),1.-openness);
       float skylight=(.026+.061*altitude+.044*face+.05*exposure)*(1.-.84*sunlit*directSun);
       skylight*=.832+.168*exposure;

@@ -1,0 +1,950 @@
+[
+  {
+    "id": "nyc",
+    "watts": 225,
+    "ok": true,
+    "coverage": true,
+    "bridges": [
+      {
+        "id": "brooklyn",
+        "runs": [
+          [
+            2685,
+            2719
+          ]
+        ]
+      },
+      {
+        "id": "manhattan",
+        "runs": [
+          [
+            3150,
+            3190
+          ],
+          [
+            3677,
+            3704
+          ],
+          [
+            4013,
+            5824
+          ]
+        ]
+      }
+    ],
+    "signs": [
+      {
+        "text": "COLUMBIA ST",
+        "s": 178,
+        "lateral": 4.27,
+        "distance": 4.271
+      },
+      {
+        "text": "ATLANTIC AV",
+        "s": 841,
+        "lateral": -4.27,
+        "distance": 4.271
+      },
+      {
+        "text": "OLD FULTON ST",
+        "s": 2478,
+        "lateral": 4.27,
+        "distance": 4.271
+      },
+      {
+        "text": "FRONT ST",
+        "s": 2620,
+        "lateral": -4.27,
+        "distance": 4.271
+      },
+      {
+        "text": "MAIN ST",
+        "s": 2841,
+        "lateral": 4.27,
+        "distance": 4.271
+      },
+      {
+        "text": "PLYMOUTH ST",
+        "s": 2991,
+        "lateral": 4.27,
+        "distance": 4.271
+      },
+      {
+        "text": "JAY ST",
+        "s": 3337,
+        "lateral": -4.27,
+        "distance": 4.271
+      },
+      {
+        "text": "YORK ST",
+        "s": 3587,
+        "lateral": 4.27,
+        "distance": 4.271
+      },
+      {
+        "text": "PIER 6",
+        "s": 1101,
+        "lateral": -12.345,
+        "distance": 12.345
+      },
+      {
+        "text": "PIER 5",
+        "s": 1294,
+        "lateral": -12.845,
+        "distance": 12.845
+      },
+      {
+        "text": "PIER 3",
+        "s": 1730,
+        "lateral": -17.115,
+        "distance": 17.115
+      },
+      {
+        "text": "FULTON FERRY",
+        "s": 2478,
+        "lateral": -44.083,
+        "distance": 44.087
+      }
+    ],
+    "captions": [
+      [
+        0,
+        "Brooklyn waterfront",
+        -466.61,
+        -1510.5,
+        2.9
+      ],
+      [
+        1125,
+        "The piers",
+        -210.053,
+        -798.378,
+        2.496
+      ],
+      [
+        2310,
+        "Brooklyn Bridge",
+        253.256,
+        237.238,
+        3.46
+      ],
+      [
+        2982,
+        "Between the bridges",
+        704.359,
+        410.981,
+        1.802
+      ],
+      [
+        3810,
+        "The ramp",
+        1081.411,
+        -16.399,
+        16.281
+      ],
+      [
+        4570,
+        "Manhattan Bridge",
+        866.311,
+        473.68,
+        38.451
+      ],
+      [
+        5240,
+        "Manhattan approach",
+        605.22,
+        1090.726,
+        38.28
+      ]
+    ],
+    "walkers": {
+      "spans": 60,
+      "edgeGap": 1.827,
+      "samples": 20070,
+      "s": 2572,
+      "at": [
+        432.354,
+        289.38,
+        4.106
+      ]
+    },
+    "passes": [
+      {
+        "axis": 0,
+        "frames": 40376,
+        "maxStep": 0.22,
+        "finish": true,
+        "groups": {},
+        "near": {
+          "guide-deck": {
+            "gap": 0.044,
+            "s": 3692.767,
+            "at": [
+              1035.323,
+              71.396,
+              15.531
+            ]
+          },
+          "rider-deck": {
+            "gap": 0.062,
+            "s": 3803.994,
+            "at": [
+              1077.9,
+              -14.611,
+              16.338
+            ]
+          },
+          "director-roadProps": {
+            "gap": 0.147,
+            "s": 5843.333,
+            "at": [
+              377.262,
+              1641.184,
+              21.33
+            ]
+          }
+        }
+      },
+      {
+        "axis": -1,
+        "frames": 41649,
+        "maxStep": 0.22,
+        "finish": true,
+        "groups": {},
+        "near": {
+          "rider-deck": {
+            "gap": 0.075,
+            "s": 5936.533,
+            "at": [
+              359.482,
+              1736.48,
+              15.98
+            ]
+          },
+          "director-roadProps": {
+            "gap": 0.135,
+            "s": 4841.658,
+            "at": [
+              760.695,
+              719.984,
+              45.663
+            ]
+          }
+        }
+      },
+      {
+        "axis": 1,
+        "frames": 40362,
+        "maxStep": 0.22,
+        "finish": true,
+        "groups": {},
+        "near": {
+          "rider-deck": {
+            "gap": 0.073,
+            "s": 3803.741,
+            "at": [
+              1076.933,
+              -15.095,
+              16.38
+            ]
+          },
+          "director-roadProps": {
+            "gap": 0.147,
+            "s": 5843.406,
+            "at": [
+              377.256,
+              1641.211,
+              21.327
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "seoul",
+    "watts": 225,
+    "ok": true,
+    "coverage": true,
+    "bridges": [
+      {
+        "id": "hannam",
+        "runs": []
+      },
+      {
+        "id": "banpo",
+        "station": 1259.6,
+        "runs": [
+          [
+            768,
+            1752
+          ]
+        ]
+      },
+      {
+        "id": "dongjak",
+        "station": 2871.4,
+        "runs": [
+          [
+            2851,
+            2892
+          ]
+        ]
+      },
+      {
+        "id": "hangang",
+        "station": 4981.9,
+        "runs": [
+          [
+            4963,
+            5000
+          ]
+        ]
+      },
+      {
+        "id": "hangangRail",
+        "station": 5510.6,
+        "runs": [
+          [
+            5484,
+            5537
+          ]
+        ]
+      },
+      {
+        "id": "wonhyo",
+        "station": 6410.7,
+        "runs": [
+          [
+            6401,
+            6420
+          ]
+        ]
+      },
+      {
+        "id": "mapo",
+        "station": 7634.9,
+        "runs": [
+          [
+            7613,
+            7656
+          ]
+        ]
+      },
+      {
+        "id": "seogang",
+        "runs": []
+      }
+    ],
+    "signs": [
+      {
+        "text": "잠수교   Jamsu",
+        "s": 810,
+        "lateral": 1.203,
+        "distance": 1.203
+      },
+      {
+        "text": "잠수교   Jamsu",
+        "s": 1681,
+        "lateral": -0.34,
+        "distance": 0.549
+      },
+      {
+        "text": "반포한강공원",
+        "s": 16,
+        "lateral": -10.911,
+        "distance": 10.918
+      },
+      {
+        "text": "자전거 대여",
+        "s": 83,
+        "lateral": -8.635,
+        "distance": 8.636
+      },
+      {
+        "text": "한강매점",
+        "s": 467,
+        "lateral": -15.761,
+        "distance": 15.765
+      },
+      {
+        "text": "라면  ·  음료",
+        "s": 463,
+        "lateral": -18.685,
+        "distance": 18.693
+      },
+      {
+        "text": "이촌한강공원",
+        "s": 1811,
+        "lateral": -6.389,
+        "distance": 6.39
+      },
+      {
+        "text": "이촌쉼터",
+        "s": 3097,
+        "lateral": -6.082,
+        "distance": 6.083
+      },
+      {
+        "text": "자전거 대여",
+        "s": 3916,
+        "lateral": -13.869,
+        "distance": 13.869
+      },
+      {
+        "text": "한강매점",
+        "s": 5726,
+        "lateral": -14.741,
+        "distance": 14.748
+      },
+      {
+        "text": "라면  ·  음료",
+        "s": 5722,
+        "lateral": -17.509,
+        "distance": 17.514
+      },
+      {
+        "text": "밤섬     Bamseom",
+        "s": 7929,
+        "lateral": -6.585,
+        "distance": 6.588
+      }
+    ],
+    "captions": [
+      [
+        0,
+        "Banpo Hangang Park",
+        1908.96,
+        -1401.93,
+        3.48
+      ],
+      [
+        781,
+        "Jamsu Bridge",
+        2494.452,
+        -1008.194,
+        3.36
+      ],
+      [
+        1053,
+        "Banpo fountain",
+        2399.842,
+        -754.727,
+        3.36
+      ],
+      [
+        1805,
+        "North bank",
+        2094.349,
+        -139.47,
+        3.729
+      ],
+      [
+        2670,
+        "Dongjak Bridge",
+        1357.264,
+        -511.172,
+        3.457
+      ],
+      [
+        4660,
+        "Hangang Bridge",
+        -529.799,
+        -64.507,
+        3.267
+      ],
+      [
+        5320,
+        "Rail crossing",
+        -1100.312,
+        242.567,
+        3.792
+      ],
+      [
+        5695,
+        "Yeouido skyline",
+        -1389.63,
+        474.93,
+        3.921
+      ],
+      [
+        6170,
+        "Wonhyo Bridge",
+        -1556.534,
+        902.848,
+        3.251
+      ],
+      [
+        7390,
+        "Mapo Bridge",
+        -2388.035,
+        1660.294,
+        3.306
+      ]
+    ],
+    "walkers": {
+      "spans": 34,
+      "edgeGap": 2.043,
+      "samples": 21246,
+      "s": 235.25,
+      "at": [
+        2065.74,
+        -1232.561,
+        3.616
+      ]
+    },
+    "passes": [
+      {
+        "axis": 0,
+        "frames": 51194,
+        "maxStep": 0.207,
+        "finish": true,
+        "groups": {},
+        "near": {
+          "guide-deck": {
+            "gap": 0.044,
+            "s": 1737.818,
+            "at": [
+              2150.311,
+              -115.938,
+              3.471
+            ]
+          },
+          "rider-deck": {
+            "gap": 0.069,
+            "s": 1738.708,
+            "at": [
+              2153.872,
+              -116.547,
+              3.445
+            ]
+          },
+          "director-roadProps": {
+            "gap": 0.16,
+            "s": 7381.77,
+            "at": [
+              -2379.07,
+              1653.828,
+              4.605
+            ]
+          }
+        }
+      },
+      {
+        "axis": -1,
+        "frames": 57227,
+        "maxStep": 0.223,
+        "finish": true,
+        "groups": {},
+        "near": {
+          "rider-deck": {
+            "gap": 0.12,
+            "s": 5112.927,
+            "at": [
+              -934.674,
+              133.372,
+              3.132
+            ]
+          },
+          "director-roadProps": {
+            "gap": 0.165,
+            "s": 1348.192,
+            "at": [
+              2293.212,
+              -483.933,
+              8.544
+            ]
+          }
+        }
+      },
+      {
+        "axis": 1,
+        "frames": 51227,
+        "maxStep": 0.207,
+        "finish": true,
+        "groups": {},
+        "near": {
+          "rider-deck": {
+            "gap": 0.079,
+            "s": 1738.282,
+            "at": [
+              2154.812,
+              -115.691,
+              3.489
+            ]
+          },
+          "director-roadProps": {
+            "gap": 0.16,
+            "s": 7381.944,
+            "at": [
+              -2378.987,
+              1653.735,
+              4.606
+            ]
+          }
+        }
+      }
+    ]
+  },
+  {
+    "id": "tokyo",
+    "watts": 225,
+    "ok": true,
+    "coverage": true,
+    "bridges": [
+      {
+        "id": "ryogoku",
+        "station": -99.1,
+        "runs": []
+      },
+      {
+        "id": "sobu",
+        "station": 186.5,
+        "runs": [
+          [
+            181,
+            192
+          ]
+        ]
+      },
+      {
+        "id": "kuramae",
+        "station": 777.8,
+        "runs": [
+          [
+            767,
+            789
+          ]
+        ]
+      },
+      {
+        "id": "umaya",
+        "station": 1193.5,
+        "runs": [
+          [
+            1182,
+            1205
+          ]
+        ]
+      },
+      {
+        "id": "komagata",
+        "station": 1676.5,
+        "runs": [
+          [
+            1664,
+            1689
+          ]
+        ]
+      },
+      {
+        "id": "azuma",
+        "station": 1928.2,
+        "runs": [
+          [
+            1917,
+            1940
+          ]
+        ]
+      },
+      {
+        "id": "tobu",
+        "station": 2219.4,
+        "runs": [
+          [
+            2214,
+            2225
+          ]
+        ]
+      },
+      {
+        "id": "kototoi",
+        "station": 2539.1,
+        "runs": [
+          [
+            2529,
+            2550
+          ]
+        ]
+      },
+      {
+        "id": "sakura",
+        "station": 3006.4,
+        "runs": [
+          [
+            3001,
+            3012
+          ]
+        ]
+      },
+      {
+        "id": "shirahige",
+        "station": 4193.5,
+        "runs": [
+          [
+            4183,
+            4205
+          ]
+        ]
+      }
+    ],
+    "signs": [
+      {
+        "text": "浅 草 駅",
+        "s": 1995,
+        "lateral": -78.569,
+        "distance": 78.57
+      },
+      {
+        "text": "蔵前橋",
+        "s": 767,
+        "lateral": 5.416,
+        "distance": 5.437
+      },
+      {
+        "text": "厩橋",
+        "s": 1181,
+        "lateral": 5.428,
+        "distance": 5.438
+      },
+      {
+        "text": "駒形橋",
+        "s": 1663,
+        "lateral": 4.818,
+        "distance": 4.818
+      },
+      {
+        "text": "吾妻橋",
+        "s": 1916,
+        "lateral": 4.977,
+        "distance": 4.985
+      },
+      {
+        "text": "言問橋",
+        "s": 2528,
+        "lateral": 5.047,
+        "distance": 5.049
+      },
+      {
+        "text": "白鬚橋",
+        "s": 4181,
+        "lateral": 4.459,
+        "distance": 4.459
+      },
+      {
+        "text": "和 紙",
+        "s": 41,
+        "lateral": -6.629,
+        "distance": 6.631
+      },
+      {
+        "text": "焙 煎",
+        "s": 106,
+        "lateral": -8.238,
+        "distance": 8.238
+      },
+      {
+        "text": "そ ば",
+        "s": 142,
+        "lateral": -6.665,
+        "distance": 6.668
+      },
+      {
+        "text": "陶 器",
+        "s": 491,
+        "lateral": -5.773,
+        "distance": 5.774
+      },
+      {
+        "text": "珈 琲",
+        "s": 1027,
+        "lateral": -15.337,
+        "distance": 15.338
+      },
+      {
+        "text": "甘 味",
+        "s": 1077,
+        "lateral": -9.6,
+        "distance": 9.604
+      },
+      {
+        "text": "御 食 事",
+        "s": 1548,
+        "lateral": -8.192,
+        "distance": 8.192
+      },
+      {
+        "text": "おでん",
+        "s": 1776,
+        "lateral": -5.751,
+        "distance": 5.771
+      },
+      {
+        "text": "扇 子",
+        "s": 1810,
+        "lateral": -7.029,
+        "distance": 7.037
+      },
+      {
+        "text": "茶 屋",
+        "s": 2329,
+        "lateral": -5.89,
+        "distance": 5.896
+      },
+      {
+        "text": "隅 田 公 園",
+        "s": 3214,
+        "lateral": -4.822,
+        "distance": 4.824
+      }
+    ],
+    "captions": [
+      [
+        0,
+        "Sumida terrace",
+        -1063.1,
+        -1630,
+        1.95
+      ],
+      [
+        526,
+        "Kuramae",
+        -779.729,
+        -1192.619,
+        1.942
+      ],
+      [
+        980,
+        "Umaya Bridge",
+        -589.897,
+        -783.818,
+        1.917
+      ],
+      [
+        1467,
+        "Komagata",
+        -394.022,
+        -340.184,
+        1.963
+      ],
+      [
+        1801,
+        "Azuma Bridge",
+        -222.368,
+        -55.203,
+        1.952
+      ],
+      [
+        2107,
+        "Tobu crossing",
+        -47.131,
+        193.846,
+        2.041
+      ],
+      [
+        2395,
+        "Sumida Park",
+        151.876,
+        399.26,
+        2.057
+      ],
+      [
+        2879,
+        "Sakura Bridge",
+        457.9,
+        771.178,
+        1.893
+      ],
+      [
+        3285,
+        "Riverside walk",
+        660.85,
+        1118.888,
+        1.877
+      ],
+      [
+        3980,
+        "Shirahige Bridge",
+        790.382,
+        1798.132,
+        2.009
+      ]
+    ],
+    "walkers": {
+      "spans": 69,
+      "edgeGap": 2.21,
+      "samples": 17955,
+      "s": 4237.25,
+      "at": [
+        799.93,
+        2053.011,
+        1.77
+      ]
+    },
+    "passes": [
+      {
+        "axis": 0,
+        "frames": 25951,
+        "maxStep": 0.18,
+        "finish": true,
+        "groups": {},
+        "near": {
+          "guide-deck": {
+            "gap": 0.125,
+            "s": 4234.57,
+            "at": [
+              804.893,
+              2053.463,
+              1.894
+            ]
+          },
+          "rider-deck": {
+            "gap": 0.124,
+            "s": 4238.557,
+            "at": [
+              804.865,
+              2053.433,
+              1.894
+            ]
+          }
+        }
+      },
+      {
+        "axis": -1,
+        "frames": 29159,
+        "maxStep": 0.165,
+        "finish": true,
+        "groups": {},
+        "near": {
+          "rider-deck": {
+            "gap": 0.128,
+            "s": 0.689,
+            "at": [
+              -1062.931,
+              -1629.338,
+              1.953
+            ]
+          }
+        }
+      },
+      {
+        "axis": 1,
+        "frames": 25954,
+        "maxStep": 0.182,
+        "finish": true,
+        "groups": {},
+        "near": {
+          "rider-deck": {
+            "gap": 0.128,
+            "s": 4238.408,
+            "at": [
+              805.655,
+              2053.146,
+              1.898
+            ]
+          }
+        }
+      }
+    ]
+  }
+]

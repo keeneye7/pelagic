@@ -19,3 +19,11 @@ export function updateWeather(light,mode,r,dt){
   light.gold.value=jump?gold:clamp(damp(light.gold.value,gold,2.43,dt))
   light.marine.value=jump?mist:clamp(damp(light.marine.value,mist,2.43,dt))
 }
+
+// The wing unfolds in about 100 m. Solar elevation follows a much longer
+// section of the coast so the sun cannot pivot across the sky at launch.
+// On dedicated courses phase() returns a fixed position inside the chapter.
+export function flightLight(r){
+  if(!Number.isFinite(r.p))return r.air||0
+  return smooth(16110,17392,r.p)*(1-smooth(23890,25206,r.p))
+}

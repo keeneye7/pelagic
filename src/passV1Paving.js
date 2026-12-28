@@ -150,7 +150,16 @@ export const pave=`
   melt=max(melt,.71*(1.-smoothstep(.62,3.58,abs(along-748.07))));
   float damp=melt*(1.-smoothstep(.03,.68,.123*(dust-.14)+edge))*(1.-vCover);
   pavement=mix(pavement,mix(pavement*.39,vec3(.33,.469,.616),.24),damp);
-  float bitumen=clamp(tar+.92*damp+cover*tracks*.68+rolling*.139,0.,1.);
+  // Meltwater follows the depressed wheel tracks and accumulates by the
+  // gutter. Keep the slowly varying source separate from aggregate detail.
+  float thaw=smoothstep(.32,.89,.52+.341*cos(.032*along)+.22*cos(.064*along+1.26));
+  float basin=.54*drift+.86*mottling+.37*pale+.038*sin(along*.361+2.28*a);
+  basin+=.13*rolling+.042*roadAge+.062*shoulder+.461*(stone-.156);
+  float lensWet=smoothstep(.369,.512,basin)*(.24+.73*thaw)*(.73+.27*rolling);
+  lensWet=clamp(lensWet+.56*damp,0.,1.)*(1.-smoothstep(.01,.17,vCover));
+  lensWet*=mix(1.,.099+.45*tracks,cover)*(1.-.63*marking);
+  pavement*=1.-.537*lensWet;
+  float bitumen=clamp(tar+.92*damp+cover*tracks*.68+rolling*.139+.83*lensWet,0.,1.);
   diffuseColor.rgb*=mix(pavement,mix(slush,glaze,tracks),cover);
 `
 

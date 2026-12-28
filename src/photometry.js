@@ -22,9 +22,9 @@ vec3 portalLight(vec3 color,vec3 delta,float clearPath){
   float forward=smoothstep(roof.z+2.,roof.z+13.,along)*smoothstep(.01,3.,roof.z);
   float seen=max(spill,forward);
   float far=smoothstep(2.52,9.12,length(delta));
-  float doorway=far*seen*roof.x*clearPath;
-  color*=1.+doorway*mix(12.3,5.1,roof.y);
-  color+=vec3(.251,.27,.308)*doorway;
+  float doorway=far*seen*roof.x*max(0.,clearPath);
+  color*=1.+doorway*mix(4.68,4.84,roof.y);
+  color+=vec3(.102,.113,.145)*doorway;
   float racer=(1.-smoothstep(.61,1.42,length(delta)))*roof.x;
   vec3 bounced=mix(vec3(.786,.812,.81),vec3(.432,.341,.269),roof.y);
   color*=mix(vec3(1.),bounced,racer);
@@ -155,12 +155,12 @@ vec3 film(vec3 c){
   float y=dot(c,Y);
   float amount=.075+.126*smoothstep(.82,4.9,y);
   vec3 filmLight=mix(c,vec3(y),amount);
-  vec3 s=pow(filmLight,vec3(1.18));
-  s=pow(s/(s+.231),vec3(.734));
+  vec3 s=pow(filmLight,vec3(1.246));
+  s=pow(s/(s+.241),vec3(.702));
   float grey=dot(s,Y);
-  vec3 result=mix(vec3(grey),s,1.076-.114*smoothstep(.59,.99,grey));
-  result*=1.053;
-  return clamp(.011+.986*result,0.,1.);
+  vec3 result=mix(vec3(grey),s,1.045-.135*smoothstep(.59,.99,grey));
+  result*=1.046;
+  return clamp(.007+.989*result,0.,1.);
 }
 // Approximate in-lens scattering with three point-spread scales, allowing
 // broad highlight shoulders while retaining local texture at smaller scales.
@@ -178,5 +178,5 @@ vec3 expose(vec3 c,vec2 uv){
   float high=smoothstep(.35,3.,dot(wide+mid,Y));
   float wrap=.51+.53*high+1.11*roof.x;
   c+=wrap*(bleed-.067*c);
-  return max(vec3(0.),c*(1.+.092*detail)*exp2(ev));
+  return max(vec3(0.),c*(1.+.146*detail)*exp2(ev));
 }`

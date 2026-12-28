@@ -39,6 +39,7 @@ export class Engine{
     Object.assign(this.light,art.sky)
     this.chest=new ChestCamera()
     this.optics=new Optics(this.ren,this.cam,this.scene,this.light,art.air)
+    this.optics.shadow=this.sun.shadow
     this.art=art
     this.fantasy=new T.Group()
     this.fantasy.fog=this.scene.fog;this.peak=new T.Group()
@@ -78,6 +79,14 @@ export class Engine{
     try{this.powder=await this.snowReady;return this.powder.route}
     catch(err){this.snowReady=null;throw err}
   }
+  async atlasCourse(id){
+    if(this.atlas?.data.id===id)return this.atlas.route
+    const {loadCourse}=await import('./atlas/world.js')
+    const atlas=await loadCourse(this,id)
+    this.atlas?.dispose()
+    this.atlas=atlas
+    return atlas.route
+  }
   async mountains(){
     if(!this.loading)this.loading=loadAlps(this.peak,this.art)
     try{this.alps=await this.loading;return this.alps.route}
@@ -105,11 +114,16 @@ export class Engine{
     this.clock+=dt
     const {cam,world}=this,{s,route,lane,r}=ride,base=floor(s/72)*72
     updateWeather(this.light,ride.skyMode,r,dt)
+    this.optics.waterMotion=Math.max(r.surf||0,.81*(r.air||0))
+    this.optics.cut=dt<=0||this.lastRoute!==route
+    this.lastRoute=route
     this.optics.transition=menu?0:ride.fade||0
     this.optics.view=menu?-1:this.pov
     this.optics.motion=this.pov===2&&!menu?.51:1
-    this.fantasy.visible=!ride.mountain;this.peak.visible=ride.alpine;this.ridge.visible=ride.extreme&&!ride.powder
+    this.fantasy.visible=!ride.mountain;this.peak.visible=ride.alpine&&!route.atlas;this.ridge.visible=ride.extreme&&!ride.powder
     this.powderGroup.visible=ride.powder
+    if(this.atlas)this.atlas.root.visible=this.atlas.route===route
+    this.optics.mirror=route.atlas?this.atlas.river:null
     if(ride.powder){this.powder.render(this,ride,dt,menu);return}
     if(ride.extreme){
       this.freeride??=new FreerideWorld(this.ridge,this.light,this.art,ride.route)
@@ -202,7 +216,7 @@ export class Engine{
     const {r,lane,route,s,guide,speed}=ride,{cam}=this
     const first=this.pov===1&&!menu,drone=this.pov===2||menu
     const hero=this.hero.pose(r,ride,this.clock,0,first)
-    this.friend.root.visible=this.companion!==false&&Math.abs(guide.s-s)<95&&guide.s-s>1.65&&r.p+guide.s-s<route.length
+    this.friend.root.visible=this.companion!==false&&Math.abs(guide.s-s)<95&&guide.s-s>1.65&&(route.loop||r.p+guide.s-s<route.length)
     this.friend.pose(route.sample(guide.s),guide,this.clock,0)
     if(first){
       this.chest.position(cam,hero,ride,this.clock,this.reduced)
@@ -213,7 +227,7 @@ export class Engine{
       const side=lane+(drone?(menu?-1.52:-1.27*cos(this.clock*.25)):0)
       const high=drone?1.21+.073*sin(this.clock*.53):2.07
       cam.position.fromArray(point(p,side,high))
-      if(r.p<back)cam.position.addScaledVector(V(p.dx,p.dy,-p.dn),r.p-back)
+      if(!route.loop&&r.p<back)cam.position.addScaledVector(V(p.dx,p.dy,-p.dn),r.p-back)
       const aim=V().fromArray(point(ahead,lane*.68+(menu?-.96:0),drone?1.03:.45))
       if(menu)aim.lerp(V().fromArray(point(r,lane-.99,1.045)),.61)
       cam.lookAt(aim)
@@ -221,6 +235,11 @@ export class Engine{
       cam.fov=drone?(cam.aspect<1?57:43):62+speed*(this.reduced?.04:.42)
     }
     this.compose(menu)
+    if(route.atlas){
+      this.atlas.update(this,ride,dt,menu)
+      this.optics.render(speed,0,!this.reduced)
+      return
+    }
     this.alps.update(ride,cam,this.clock,dt,menu)
     const eyeSample=first?r:route.sample(r.p-(drone?3.44:4.2),true,true)
     environment(this.light,this.sun,this.sky,this.scene,cam,{...r,cover:eyeSample.cover,bore:eyeSample.bore,opening:eyeSample.opening,liftFade:menu?0:ride.lift},this.clock,0,this.alps.season.value)

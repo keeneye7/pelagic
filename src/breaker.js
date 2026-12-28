@@ -384,18 +384,26 @@ export class Breaker{
       // An already spent lip subsides into a broken shoulder. Without this
       // the aft lens can see empty, near-circular arches receding over the
       // ocean. Leave the near contact and the pace rider's line untouched.
-      const spent=max(smooth(8.,23.,s-d),smooth(29.,68.,d-s))
+      const forward=smooth(33.,77.,d-s)
+      const spent=max(smooth(8.,23.,s-d),forward)
       // A broken sheet reaches the trough almost a second after it
       // leaves the rim. Evaluate the earlier profile at the same fixed
       // station, including on seeks, offline renders and frame drops.
       let prior=spent<1&&envelope>.47?swellAt(d,time-.79,envelope).span:w.span
       if(spent>0){
-        const peak=1.247+.143*sin(.497*d+time*1.56)+.127*sin(.337*d-time*1.21)
+        // Continue energy downrange as oblique shoulders with a moving
+        // foamy ridge. The spent, trailing side still cannot form a ring.
+        const packet=.5+.5*cos(.142*d+1.327*time+.78*sin(.083*d-.541*time))
+        const peak=1.205+.134*sin(.497*d+time*1.56)+.104*sin(.337*d-time*1.21)+
+          forward*(.193+.439*w.curl+.437*packet)
+        w.front+=forward*(1.28*packet+.89*sin(.079*d-.62*time))
+        w.tide+=forward*envelope*(.693*packet-.219)
+        w.radius*=1.+forward*(.092+.151*packet)
         w.span=mix(w.span,peak,spent)
         prior=mix(prior,peak,spent)
         w.radius*=1.-(.382+.21*w.crash)*spent
         w.curl*=1.-.91*spent
-        w.crash=mix(w.crash,.29+.228*sin(.44*d+1.83*time),spent)
+        w.crash=mix(w.crash,.29+.228*sin(.44*d+1.83*time)+.33*forward*packet,spent)
       }
       const i=j*12
       a[i]=r.x;a[i+1]=base-d;a[i+2]=w.front;a[i+3]=w.radius

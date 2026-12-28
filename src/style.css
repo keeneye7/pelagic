@@ -74,7 +74,7 @@ input[type=checkbox]:checked:after{transform:translateX(17px);background:#143132
 .route-pick{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;
   height:clamp(144px,21.5dvh,202px);padding:15px;text-align:left;white-space:normal;isolation:isolate;
   border-radius:14px;overflow:hidden;background:#172837;box-shadow:0 0 0 1px #ffffff29;transition:box-shadow .2s}
-.route-pick:first-child{grid-column:span 2}
+.classics .route-pick:first-child{grid-column:span 2}
 .route-pick img,.route-pick:after{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1;transition:transform .4s}
 .route-pick:after{content:'';background:linear-gradient(180deg,#07162126,#0717210f 25%,#05111fad 70%,#050e1bf5)}
 .tile-id{position:absolute;left:12px;top:10px;background:#0d1e2ec4;color:white;font-weight:700;border-radius:6px;
@@ -312,3 +312,25 @@ html:lang(ko) .lead p{text-wrap:balance;word-break:keep-all}
   #hud .stage{left:55%;max-width:calc(100vw - 236px)}
   #hud .course-label b{text-wrap:balance}
 }
+
+/* Course selector. The five new preview films play directly on the
+   current course, so a change of view can become a starting point. */
+@media(min-width:861px){.route-grid.regions{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(min-width:591px) and (max-width:860px){.regions .route-pick:first-child{grid-column:span 2}}
+@media(max-width:590px){.regions .route-pick:last-child{grid-column:span 2}}
+.catalog-title{font:700 13px Space,sans-serif;letter-spacing:.094em;text-transform:uppercase;color:var(--mint);margin:0 0 11px}
+.map-note{font-size:11px;line-height:1.5;text-align:left;letter-spacing:0;word-break:keep-all}
+.map-note+.catalog-title{border-top:1px solid var(--line);padding-top:15px;margin-top:15px}
+.map-note a{color:var(--mint);white-space:nowrap;text-underline-offset:3px}
+.explore{display:flex;width:max-content;gap:7px;color:var(--mint);margin-top:12px;padding:6px 0;
+  text-shadow:0 1px 5px #000b;font-size:clamp(13px,.99vw,17px)}
+.explore svg{width:18px;transition:transform .15s}
+.explore:hover{background:none}
+.explore:hover svg{transform:translateX(5px)}
+#home .credit,.in-ride-credit{pointer-events:auto;text-decoration:none}
+#home .credit:hover,.in-ride-credit:hover{text-decoration:underline}
+.in-ride-credit{position:absolute;left:50%;transform:translateX(-50%);bottom:max(5px,1.12vh);
+  color:white;text-shadow:0 1px 4px #000,0 0 8px #142632;white-space:nowrap;font:500 10px Space,sans-serif}
+@media(max-height:550px){.explore{margin-top:1px;padding:4px 0;font-size:12px}#home .credit{right:3.6vw;bottom:3px;font-size:10px}}
+@media(max-width:650px){#hud .in-ride-credit{font-size:9px;bottom:max(3px,env(safe-area-inset-bottom,0px))}
+  .map-note{font-size:11px}.explore{font-size:13px}#home .credit{font-size:10px;right:4vw}}

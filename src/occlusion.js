@@ -52,24 +52,25 @@ void main(){
 `
 
 export const contactResolve=`
-uniform float occlusion;
+uniform float occlusion,useRelight;
 uniform sampler2D ambientTex;
-float ambientContact(vec2 uv,float z){
-  if(occlusion<.001||z>105.)return 0.;
+vec3 ambientContact(vec2 uv,float z){
+  if(occlusion<.001||z>105.)return vec3(0.);
   float q=log2(1.+z)*.141;
   ivec2 size=textureSize(ambientTex,0);
   vec2 p=uv*vec2(size)-.5;
   ivec2 centre=ivec2(floor(p+.5));
-  float w=0.,m=0.;
+  float w=0.;
+  vec3 m=vec3(0.);
   for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
     ivec2 ij=clamp(centre+ivec2(i,j),ivec2(0),size-1);
-    vec3 tap=texelFetch(ambientTex,ij,0).rgb;
-    float delta=(tap.g+tap.b/255.-q)*143.;
+    vec4 tap=texelFetch(ambientTex,ij,0);
+    float delta=useRelight>.5?(tap.a-z)/(.018+.033*z):(tap.g+tap.b/255.-q)*143.;
     vec2 d=vec2(ij)-p;
     float f=max(0.,1.-dot(d,d)*.261)/(1.+delta*delta);
-    m+=tap.r*f;
+    m+=(useRelight>.5?tap.rgb:tap.rrr)*f;
     w+=f;
   }
-  return min(.611,occlusion*m/max(.92,w));
+  return min(vec3(.69),occlusion*m/max(.92,w));
 }
 `

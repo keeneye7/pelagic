@@ -1,9 +1,13 @@
+import {places,atlasNames} from './atlas/route.js'
+import {films,filmStart} from './atlas/films.js'
+import {locationTitle} from './atlas/titles.js'
 import './style.css'
 import {DefaultLoadingManager as loading} from 'three'
 import {asset} from './assets.js'
 import {Engine} from './engine.js'
 import {FrameBudget} from './quality.js'
 import {Ride} from './ride.js'
+import {stepForDisplay} from './displayPose.js'
 import {Preview} from './preview.js'
 import {titles,setupTake} from './takes.js'
 import {modes,atMarker,bookmark,readPlace,writePlace} from './places.js'
@@ -18,7 +22,7 @@ const byId=id=>document.getElementById(id)
 const canvas=byId('ride'),ui=byId('ui')
 const style=document.createElement('div')
 ui.after(style)
-const opts={language:'en',quality:4,pov:0,alpinePov:1,sound:true,
+const opts={language:'en',quality:4,relight:true,pov:0,alpinePov:1,sound:true,
   reference:165,assist:true,companion:true,collect:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}
 try{
   const v=JSON.parse(localStorage.getItem('pelagic.settings.v1')||'{}')
@@ -49,13 +53,13 @@ function switchLanguage(lang){
   localizePage()
 }
 localizePage()
-const preview=[146,406,765,17340,24638,518,518,81,476,7214,17340]
+const preview=[146,406,765,17340,24638,518,518,81,476,7214,17340,...atlasNames.map(id=>places[id].entry)]
 let mode=Math.max(0,modes.indexOf(query.get('route')||'tour'))
 const g=new Engine(),aud=new RideSound()
 let ride,hardware=false,stats,screen='loading',panel='',panelFrom='',uiTime=0,lastUi=-.2
 let lastPedal=156,demo=156,previous=0,msgUntil=0,infoUntil=0,hidden=false,sourceError='',ready=false,poster=true
 const budget=new FrameBudget()
-let timeUnder=0,previewSession=null,place=null,storageNote=''
+let timeUnder=0,previewSession=null,place=filmStart(query),storageNote=''
 let lastMenu=-100,timeout=0,forcedPower=null
 const pressed=new Set(),pointers=new Map()
 const isStart=()=>screen==='home'
@@ -78,6 +82,7 @@ function settings(){
   try{localStorage.setItem('pelagic.settings.v1',JSON.stringify(opts))}catch{}
 }
 function options(){
+  g.optics.relight=opts.relight
   g.reduced=opts.reduced;g.companion=opts.companion;g.effects.collect=opts.collect
   g.pov=ride.startView??(ride.alpine||ride.powder?opts.alpinePov:opts.pov);ride.assist=opts.assist;ride.reference=opts.reference
   ride.collect=opts.collect;ride.companion=opts.companion
@@ -88,6 +93,7 @@ function options(){
 }
 function soundBtn(){return btn('sound',opts.sound?t.soundOff:t.soundOn,opts.sound?'sound':'mute')}
 function routeForMode(i=mode){
+  if(i>=11)return g.atlas.route
   if(i===10)return new Route('voyage')
   if(i<5)return null
   if(i===9){g.powder.route.storm=true;return g.powder.route}
@@ -111,7 +117,7 @@ function releaseWarning(){
   return ''
 }
 function pointName(p){
-  if(p.index!==undefined)return titles[p.index][Number(t!==ko)]
+  if(p.index!==undefined)return (films[p.mode]?.titles||titles)[p.index][Number(t!==ko)]
   return t.modes[modes.indexOf(p.mode)]+(p.mode==='tour'?'  ·  '+(p.leg+1)+'/7':'')
 }
 function homeControls(){
@@ -125,12 +131,21 @@ function home(){
 }
 function controls(){
   ui.innerHTML=hudHTML(t,hardware,
-    btn('camera',t.view+' (C)','view')+(ride.mountain?btn('season',(ride.powder?t.skyChange:t.weather)+' (V)',(ride.powder?ride.route.storm:ride.route.snow)?'sun':'snow'):btn('season',t.lightMode+' (V)',ride.skyMode===1?'sky':'sun'))+
+    btn('camera',t.view+' (C)','view')+(ride.mountain&&!ride.route.atlas?btn('season',(ride.powder?t.skyChange:t.weather)+' (V)',(ride.powder?ride.route.storm:ride.route.snow)?'sun':'snow'):btn('season',t.lightMode+' (V)',ride.skyMode===1?'sky':'sun'))+
     (mode===0||ride.tour||ride.mountain?btn('skip',t.next+' (N)','nextLeg'):'')+
-    btn('sound',opts.sound?t.soundOff:t.soundOn,opts.sound?'sound':'mute')+btn('pause',t.pause+' (Esc)','pause'),ride.mountain)
+    btn('sound',opts.sound?t.soundOff:t.soundOn,opts.sound?'sound':'mute')+btn('pause',t.pause+' (Esc)','pause'),ride.mountain,ride.route.atlas?ride.route.mode:null)
   if(ride.mountain){
     let line=''
-    const hi=ride.route.axis(0,2),lo=ride.route.axis(ride.route.length,2)
+    let hi=ride.route.axis(0,2),lo=ride.route.axis(ride.route.length,2)
+    if(ride.route.atlas){
+      if(!ride.route.park)byId('alt').title=t.waterLevel
+      lo=hi
+      for(let s=0;s<=ride.route.length;s+=4){
+        const h=ride.route.axis(s,2)
+        hi=Math.max(hi,h);lo=Math.min(lo,h)
+      }
+      hi+=.36;lo-=.36
+    }
     ride.profileY=h=>3+31*clamp((hi-h)/Math.max(hi-lo,1))
     for(let i=0;i<=156;i++){
       const h=ride.route.axis(i/156*ride.route.length,2)
@@ -167,7 +182,7 @@ function begin(){
   options();aud.unlock()
   controls()
   if(hardware)trainer.control?.start()
-  hint(hardware&&!ride.launched&&!trainer.read().watts?t.zero:ride.tour?t.tourHelp:ride.powder?t.snowHelp:ride.mountain?t.advice:hardware?t.tips:t.reminder+'  ·  C '+t.hint+'  ·  Esc '+t.pause,7)
+  hint(hardware&&!ride.launched&&!trainer.read().watts?t.zero:ride.tour?t.tourHelp:ride.powder?t.snowHelp:ride.route.atlas?t.atlasKeys:ride.mountain?t.advice:hardware?t.tips:t.reminder+'  ·  C '+t.hint+'  ·  Esc '+t.pause,7)
   previous=performance.now()
 }
 function hint(text,sec=3.8){
@@ -184,7 +199,8 @@ function pause(reason=''){
   if(screen!=='ride')return
   aud.stop();screen='paused';sourceError=reason;storageNote='';resetInput()
   if(hardware){
-    if(reason==='stale'&&!trainer.read().valid)trainer.control?.disable()
+    // Blur or a manual pause can get here before the stale-feed frame.
+    if(!trainer.read().valid)trainer.control?.disable()
     else trainer.control?.stop()
   }
   show('pause')
@@ -208,6 +224,7 @@ function finish(){
   aud.stop();show('summary')
 }
 function chapterTitle(index){
+  if(ride.route?.atlas)return locationTitle(ride.route.mode,index,t===ko)
   const biome=ride.mountain?'':chapters[index]?.[t===ko?'ko':'en']
   if(ride.tour)return (ride.leg+1)+'/7  ·  '+(ride.powder?t.modes[9]:ride.extreme?t.modes[ride.route.snow?8:7]:ride.alpine?t.modes[ride.route.snow?6:5]:biome)
   if(ride.powder)return t.snowLegs[index%4]+'  ·  '+(1+Math.floor(index/4))+'/3'
@@ -309,6 +326,7 @@ function show(next){
   if(panel==='options'){
     heading=t.settings
     html=select(t.quality,'quality',t.ql)+
+      (g.optics?.indirect?.capable?toggle('relight',t.relight):'')+
       select(t.camera,ride.alpine||ride.powder?'alpinePov':'pov',t.views,g.pov)+
       topRow(t.ref+' (W)',t.refHint,`<input type="number" min="30" max="550" step="5" value="${opts.reference}" data-option="reference">`)+
       toggle('assist',t.assist)+toggle('companion',t.friend)+(ride.mountain?'':toggle('collect',t.rings))+
@@ -323,9 +341,9 @@ function show(next){
     html+=routeGallery(t,mode)
   }else if(panel==='help'){
     heading=t.help
-    html='<p>'+(mode===10?t.tourHelp:ride.mountain?t.descent:t.tips)+'</p><p>'+(ride.powder?t.snowHelp:ride.mountain?t.descendHelp:t.auto)+'</p>'+
+    html='<p>'+(mode===10?t.tourHelp:ride.route?.atlas?t.atlasHelp:ride.mountain?t.descent:t.tips)+'</p><p>'+(ride.powder?t.snowHelp:ride.route.atlas?t.atlasRide:ride.mountain?t.descendHelp:t.auto)+'</p>'+
       '<p>'+t.sceneTap+(!hardware?' '+t.powerTap:'')+'</p>'+
-      topRow(ride.powder?t.skyChange:ride.mountain?t.weather:t.lightMode,'','<kbd>V</kbd>')+
+      topRow(ride.powder?t.skyChange:ride.route.atlas?t.lightMode:ride.mountain?t.weather:t.lightMode,'','<kbd>V</kbd>')+
       t.keys.map((v,i)=>(i===0&&hardware)||(i===4&&mode!==0&&mode!==10&&!ride.mountain)?'':topRow(i===2&&ride.mountain?t.brake:v,'',`<kbd>${['↑ / ↓','← / →','Space','C','N','H','Esc'][i]}</kbd>`)).join('')+(!hardware?topRow(t.coastKey,'','<kbd>0</kbd>'):'')+large('close',t.back,'right','primary')+`<div class="info-links"><a href="${asset('credits.html')}${t===ko?'#ko':''}" target="_blank" rel="noopener">${t.credits} ↗</a><a href="${studioURL()}" rel="noopener noreferrer" target="_blank">${t.notes} ↗</a><a href="https://github.com/keeneye7/pelagic" rel="noopener noreferrer" target="_blank">${t.readCode} ↗</a></div>`
   }else if(panel==='device'){
     heading=t.pair
@@ -356,9 +374,9 @@ function show(next){
   }else if(panel==='summary'){
     heading=t.stats
     const values=[[t.distance,short(stats.distance/1000),'km'],[t.elapsed,clock(stats.time),''],[t.avg,stats.avgPower,'W'],[t.peak,stats.maxPower,'W'],
-      ...(ride.mountain||ride.tour?[[t.fastest,stats.topSpeed.toFixed(1),'km/h'],[t.drop,Math.round(stats.drop),'m'],ride.tour?[t.boosts,stats.bursts,'']:[t.alt,Math.round(ride.r.altitude??ride.r.y+2000),'m']]:
+      ...(ride.mountain||ride.tour?[[t.fastest,stats.topSpeed.toFixed(1),'km/h'],[t.drop,Math.round(stats.drop),'m'],ride.tour?[t.boosts,stats.bursts,'']:[ride.route.atlas&&!ride.route.park?t.waterLevel:t.alt,Math.round(ride.r.altitude??ride.r.y+2000),'m']]:
         [[t.count,stats.gates,''],[t.best,stats.best,''],[t.boosts,stats.bursts,'']]),[t.effort,stats.kj.toFixed(1),'kJ']]
-    html=releaseWarning()+`<p>${ride.mixed?t.mixed:t.modes[mode]} · ${hardware?'BLE':t.simulation} · ${ride.mountain||ride.tour?'© swisstopo':stats.points.toLocaleString()+' PTS'}</p>
+    html=releaseWarning()+`<p>${ride.mixed?t.mixed:t.modes[mode]} · ${hardware?'BLE':t.simulation} · ${ride.route?.atlas?places[ride.route.mode].credit:ride.mountain||ride.tour?'© swisstopo':stats.points.toLocaleString()+' PTS'}</p>
       <div class="record">${values.map(([label,n,u])=>`<div><small>${label}</small><b>${n}</b>${u}</div>`).join('')}</div>`+
       large('save',t.save,'download')+large('home',t.home,'right','primary')
   }
@@ -371,7 +389,8 @@ function show(next){
 }
 
 async function prepareMode(which=mode){
-  if(which===10){
+  if(which>=11)await g.atlasCourse(modes[which])
+  else if(which===10){
     const [pass,powder]=await Promise.all([g.mountains(),g.snowField(),prepareFreeride()])
     // Build the four pipelines before pairing or starting resistance control.
     for(const route of [pass,powder,new Freeride(),new Route('voyage')]){
@@ -388,10 +407,10 @@ async function startPreview(){
   ui.innerHTML='<div class="loading">'+t.geo+'</div>'
   aud.unlock()
   try{
-    if(mode!==10)await prepareMode(10)
+    if(mode<10)await prepareMode(10)
     if(!ready)return
     budget.reset()
-    previewSession=new Preview({g,aud,t,ui,budget,auto:opts.quality===4,
+    previewSession=new Preview({g,aud,t,ui,budget,auto:opts.quality===4,atlas:mode>=11?modes[mode]:null,
       course:name=>routeForMode(modes.indexOf(name)),
       done:selection=>{
         previewSession=null
@@ -425,10 +444,10 @@ async function setMode(i,startPoint=null){
 }
 function season(){
   if(screen!=='ride')return
-  if(!ride.mountain){
+  if(!ride.mountain||ride.route.atlas){
     ride.skyMode=((ride.skyMode||0)+1)%t.skyOptions.length
     controls()
-    notify(t.skyOptions[ride.skyMode],2)
+    notify((ride.route.atlas?t.atlasLight:t.skyOptions)[ride.skyMode],2)
     return
   }
   if(ride.powder){
@@ -573,8 +592,11 @@ function release(e){
 }
 for(const name of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(name,release)
 addEventListener('keydown',e=>{
-  if(!ready||e.metaKey||e.altKey||e.ctrlKey)return
+  if(!ready||e.defaultPrevented||e.isComposing||e.metaKey||e.altKey||e.ctrlKey)return
   const code=e.code
+  // Holding Enter to select a preview must not start a new ride or
+  // request trainer control when the home screen replaces the preview.
+  if((code==='Enter'||code==='NumpadEnter')&&e.repeat){e.preventDefault();return}
   if(screen==='preview'){
     if(code==='KeyF'&&!e.repeat)fullscreen()
     else previewSession.key(e)
@@ -593,7 +615,7 @@ addEventListener('keydown',e=>{
   if(code==='KeyF'&&!e.repeat){fullscreen();return}
   if(isStart()){
     if(['ArrowLeft','ArrowRight'].includes(code)&&!e.repeat)setMode(mode+(code==='ArrowRight'?1:-1))
-    if(code==='Enter'&&e.target.tagName!=='BUTTON')begin()
+    if(code==='Enter'&&[window,document,document.body,g.canvas].includes(e.target))begin()
     return
   }
   if(screen!=='ride')return
@@ -636,7 +658,7 @@ function playing(dt){
   if(hardware&&!input.valid){pause('stale');return}
   if(hardware)trainer.control?.update(ride)
   uiTime+=dt
-  ride.step(dt,{...input,brake:pressed.has('brake'),steer:Number(pressed.has('right'))-Number(pressed.has('left'))})
+  const pose=stepForDisplay(ride,dt,{...input,brake:pressed.has('brake'),steer:Number(pressed.has('right'))-Number(pressed.has('left'))})
   for(const [event,n] of ride.events){
     if(event==='world'){budget.reset();options();controls();notify(chapterTitle(ride.r.ch),2.5)}
     if(event==='chapter')notify(chapterTitle(n),2.1)
@@ -649,7 +671,7 @@ function playing(dt){
     readings();lastUi=uiTime
   }
   aud.update(ride,g.clock+dt)
-  g.render(ride,dt)
+  g.render(pose,dt)
   g.prepareLeg(ride,dt)
   if(opts.quality===4&&budget.sample(dt))options()
 }

@@ -176,7 +176,15 @@ vec3 transmission(vec3 V,vec3 N,vec3 normal,float air,float thread,float grain,f
   vec3 sparkle=exp(-loss*path*.433)*vec3(.386,.511,.47)*spume*(.21+.88*foam)*airyness;
   vec3 water=mix(vec3(.0008,.012,.033),vec3(.006,.07,.129),air);
   water+=sparkle+vec3(.029,.107,.134)*pockets*foam*exp(-.349*path);
-  return water+diffuse+clear*backlight*open;
+  // Fold the short-wavelength caustic with the longer sun path. The
+  // circulating air pockets darken the trough, but a tilted transparent
+  // patch can still light up from behind a rolling lip.
+  float lensing=smoothstep(.26,.89,.35*caustic.b+.28*bubbles.b+.37*volume.g);
+  float filament=smoothstep(.29,.76,.39*thread+.31*concentration.a+.30*mass.g);
+  float hot=lensing*lensing*(.38+filament)*light*(1.-.78*marine);
+  water*=.71+.28*filament;
+  water+=vec3(.046,.273,.179)*clear*hot*(.62+1.1*exposure);
+  return water+diffuse*(.53+.647*focused+.512*concentrated)+clear*backlight*open*(.744+hot);
 }
 void main(){
   vec3 V=normalize(cameraPosition-waterAt);
@@ -445,6 +453,16 @@ void main(){
       splash.w*(1.-smoothstep(.29,1.21,age))*(1.-smoothstep(.62,2.37,abs(waterAt.y-entry.y)));
   }
   float airiness=sat(.54*airLoad+.32*grain+.14*spray);
+  // The pressure ridge advances at a different phase from aerated water.
+  // Integrate three ages of drifting froth with a quieter, broken tail.
+  float distantCrest=smoothstep(21.,51.,dist)*(1.-smoothstep(96.,179.,dist));
+  float surge=.5+.5*cos(.142*t-1.327*waterClock.x+.78*sin(.083*t+.541*waterClock.x));
+  float trailAge=lip+.31*drift-.82*lace.g;
+  float headFoam=1.-smoothstep(.0,1.369,abs(trailAge-.35));
+  float backFoam=1.-smoothstep(.39,3.82,abs(trailAge-1.97-.48*stream.r));
+  foam+=distantCrest*(.13+.93*surge)*(.74*headFoam+.39*backFoam*(.16+.84*foamTex.g));
+  foam+=hollow*lift*smoothstep(.62,.89,airLoad*.44+.32*stream.b+.24*high.r)*.29;
+  face*=.762+.291*facets+.062*wavelets;
   vec3 whitewater=mix(vec3(.157,.31,.371),vec3(1.36,1.47,1.55),smoothstep(.25,.81,airiness));
   whitewater*=mix(.53,1.1,sunlight)*(1.-.56*shade);
   whitewater+=vec3(.19,.285,.35)*crest*sunlight;

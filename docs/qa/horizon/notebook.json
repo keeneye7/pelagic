@@ -1,0 +1,138 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "width": 1536,
+      "height": 912,
+      "dims": 1536,
+      "firstLang": "en",
+      "lang": "en",
+      "comparisons": 15,
+      "windows": 54,
+      "sourceCounts": [
+        51,
+        14,
+        18,
+        9,
+        35
+      ],
+      "bitmaps": 25,
+      "urls": 50,
+      "errors": 0,
+      "problems": []
+    },
+    {
+      "width": 1024,
+      "height": 720,
+      "dims": 1024,
+      "firstLang": "en",
+      "lang": "en",
+      "comparisons": 15,
+      "windows": 54,
+      "sourceCounts": [
+        51,
+        14,
+        18,
+        9,
+        35
+      ],
+      "bitmaps": 25,
+      "urls": 50,
+      "errors": 0,
+      "problems": []
+    },
+    {
+      "width": 810,
+      "height": 1080,
+      "dims": 810,
+      "firstLang": "en",
+      "lang": "en",
+      "comparisons": 15,
+      "windows": 54,
+      "sourceCounts": [
+        51,
+        14,
+        18,
+        9,
+        35
+      ],
+      "bitmaps": 25,
+      "urls": 50,
+      "errors": 0,
+      "problems": []
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "dims": 390,
+      "firstLang": "en",
+      "lang": "en",
+      "comparisons": 15,
+      "windows": 54,
+      "sourceCounts": [
+        51,
+        14,
+        18,
+        9,
+        35
+      ],
+      "bitmaps": 25,
+      "urls": 50,
+      "errors": 0,
+      "problems": []
+    },
+    {
+      "width": 320,
+      "height": 700,
+      "dims": 320,
+      "firstLang": "en",
+      "lang": "en",
+      "comparisons": 15,
+      "windows": 54,
+      "sourceCounts": [
+        51,
+        14,
+        18,
+        9,
+        35
+      ],
+      "bitmaps": 25,
+      "urls": 50,
+      "errors": 0,
+      "problems": []
+    }
+  ],
+  "film": {
+    "first": {
+      "route": "seoul",
+      "scene": 2,
+      "cues": 1,
+      "active": "Seoul · Moonlight Rainbow Fountain",
+      "display": "Seoul · Moonlight Rainbow Fountain"
+    },
+    "next": {
+      "route": "yosemite",
+      "scene": 1,
+      "cues": 1,
+      "active": "Yosemite · Bridalveil Creek",
+      "display": "Yosemite · Bridalveil Creek"
+    },
+    "duration": 120,
+    "resolution": [
+      1920,
+      1080
+    ],
+    "chapters": [
+      {
+        "lang": "en",
+        "entries": 25,
+        "problems": []
+      },
+      {
+        "lang": "ko",
+        "entries": 25,
+        "problems": []
+      }
+    ]
+  }
+}

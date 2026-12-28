@@ -1,0 +1,21 @@
+{
+  "passed": true,
+  "course": "zion",
+  "triangles": 23856,
+  "baseline": {
+    "plants": 61269,
+    "roots": 1108,
+    "crowns": 1416,
+    "minMarginM": -5.723
+  },
+  "masked": {
+    "plants": 59147,
+    "roots": 0,
+    "crowns": 0,
+    "minMarginM": 1.592
+  },
+  "removed": 2122,
+  "unchangedRocks": 89450,
+  "maskBytes": 1055808,
+  "released": true
+}

@@ -61,6 +61,12 @@ vec3 cloudCeiling(vec3 ray,float lod){
     vec3 warm=vec3(.743,.374,.193)*(.94+.28*air);
     vec3 shade=vec3(.242,.228,.316);
     sunset*=mix(warm,shade,smoothstep(.07,.56,h)*.67+.33*(1.-incidence));
+    // Preserve the hue of bright clouds just above the sunset. Constrain
+    // the isolated green edge left by clipping in the warm source sky.
+    float excess=max(0.,sunset.g-dot(sunset.rb,vec2(.55,.45)));
+    sunset+=vec3(.82,-.82,.37)*excess;
+    float green=max(0.,sunset.g-max(sunset.b,sunset.r));
+    sunset+=vec3(.86,-.812,.41)*green;
     field=mix(field,sunset,smoothstep(.07,.949,evening));
   }
   if(marine+storm>.002){
