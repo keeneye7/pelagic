@@ -39,6 +39,11 @@ async function audit(){
     for(let i=0;i<5;i++){
       by('routes').children[i].click()
       const id=['nyc','tokyo','zion','yosemite','seoul'][i]
+      if(dims<=735){
+        const cell=by('routes').children[i]
+        check(cell.offsetHeight<60&&cell.scrollWidth<=cell.clientWidth+1,'mobile name '+id)
+        check(by('start').getBoundingClientRect().top<by('map').getBoundingClientRect().top,'mobile launch position')
+      }
       for(let j=0;j<5;j++){
         by('shots').children[j].click()
         const link=new URL(by('start').href)
