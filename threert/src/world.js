@@ -117,6 +117,15 @@ export async function tokyo(renderer,ride,{web=false,own,signal,progress=()=>{}}
       else await new Promise(done=>setTimeout(done,4))
     }
     scene.add(...meshes)
+    // Compile shader variants off the synchronous first draw. WebGL can
+    // continue advancing the same ride while the driver builds pipelines.
+    if(web){
+      progress('compile',0)
+      await renderer.compileAsync(scene,cam,null,({loaded,total})=>{
+        if(total)progress('compile',loaded/total)
+      })
+      signal?.throwIfAborted()
+    }
     progress('frame',1)
   }catch(error){dispose();throw error}
   finally{queue?.close();queue=null}

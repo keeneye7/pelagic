@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Only request the WebGPU bundle when its matching district is installed.
+const geometry=()=>document.querySelector('meta[name="pelagic-geometry"][content="sumida"]')
 export function tokyoPack(){
-  return !!(globalThis.isSecureContext&&navigator.gpu&&
-    document.querySelector('meta[name="pelagic-geometry"][content="sumida"]'))
+  return !!(globalThis.isSecureContext&&navigator.gpu&&geometry())
 }
 
 export function resolution(width,height){
@@ -31,7 +31,7 @@ export class TokyoPlayer{
     this.player=null
     this.active=false
     this.progress=null
-    this.dropped=false
+    this.warmDelay=0
     this.controller?.abort()
     this.controller=null
     this.arrangement=null
@@ -61,8 +61,10 @@ export class TokyoPlayer{
     const failure=e=>{if(!signal.aborted)this.fallback(e)}
     progress('open',0)
     try{
-      const url=new URL('sumida/renderer.js',document.baseURI).href
-      const {createTokyo}=await import(/* @vite-ignore */url)
+      const url=new URL('sumida/renderer.js',document.baseURI)
+      const revision=geometry()?.dataset.build
+      if(revision)url.searchParams.set('v',revision)
+      const {createTokyo}=await import(/* @vite-ignore */url.href)
       if(signal.aborted)return
       const game=await createTokyo({ride,own:this.own,signal,canvas:target,progress,failure})
       if(signal.aborted)game.dispose()
@@ -97,11 +99,11 @@ export class TokyoPlayer{
     }catch(error){this.fallback(error);return false}
   }
   rideDelta(dt,simulator){
-    // A first shader compilation can take over a second. Drop that one
-    // simulation interval without crediting distance or workout time.
-    // Live power and network sessions keep the normal stale-input guard.
-    if(simulator&&this.progress&&!this.active&&!this.dropped&&dt>1&&dt<=3){
-      this.dropped=true
+    // A cold driver can block once on shader creation and again on GPU
+    // submission. Drop these gaps only while warming a local demo. Bound
+    // the total time and keep live power, network and page-hide guards.
+    if(simulator&&this.progress&&!this.active&&dt>1&&dt<=5&&this.warmDelay+dt<=8){
+      this.warmDelay+=dt
       return 0
     }
     return dt
@@ -111,7 +113,9 @@ export class TokyoPlayer{
     if(this.failed)return 'WebGL'
     if(!this.progress)return ''
     const [step,n]=this.progress
-    if(step==='tiles')return 'ThreeRT '+Math.round(100*n)+'%'
+    if(step==='tiles')return 'ThreeRT '+Math.round(80*n)+'%'
+    if(step==='compile')return 'ThreeRT '+Math.round(80+19*n)+'%'
+    if(step==='frame')return 'ThreeRT 99%'
     return ko?'ThreeRT 준비 중':'Loading ThreeRT'
   }
 }

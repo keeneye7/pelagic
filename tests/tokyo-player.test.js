@@ -122,15 +122,23 @@ test('four bilingual palettes are shared by the ride and the native player',()=>
   }
 })
 
-test('Tokyo drops one cold compilation interval only in a local demo',()=>{
+test('Tokyo limits cold driver stalls to a bounded window in a local demo',()=>{
   const player=Object.create(TokyoPlayer.prototype)
+  player.release()
   assert.equal(player.rideDelta(1.3,true),1.3)
   player.progress=['open',0]
   assert.equal(player.rideDelta(.13,true),.13)
   assert.equal(player.rideDelta(1.3,false),1.3)
-  assert.equal(player.rideDelta(3.1,true),3.1)
-  assert.equal(player.rideDelta(1.3,true),0)
-  assert.equal(player.rideDelta(1.3,true),1.3)
+  assert.equal(player.rideDelta(5.1,true),5.1)
+  player.progress=['tiles',.5]
+  assert.equal(player.label(false),'ThreeRT 40%')
+  assert.equal(player.rideDelta(2.06,true),0)
+  player.progress=['compile',.5]
+  assert.equal(player.label(true),'ThreeRT 90%')
+  assert.equal(player.rideDelta(2.12,true),0)
+  player.progress=['frame',1]
+  assert.equal(player.label(true),'ThreeRT 99%')
+  assert.equal(player.rideDelta(3.9,true),3.9)
   player.release()
   player.progress=['tiles',.85]
   player.active=true

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
 import {build} from 'esbuild'
+import {createHash} from 'node:crypto'
 import {join,resolve,sep} from 'node:path'
 import {cpSync,mkdirSync,existsSync,readFileSync,writeFileSync,copyFileSync} from 'node:fs'
 import {createRequire} from 'node:module'
@@ -37,8 +38,11 @@ const page=join(out,'../index.html')
 if(existsSync(page)){
   const html=readFileSync(page,'utf8')
   const host=pages?'<meta name="pelagic-host" content="static">\n':''
-  if(html.includes('id="ride"')&&!html.includes('name="pelagic-geometry"'))
-    writeFileSync(page,html.replace('</head>',host+'<meta name="pelagic-geometry" content="sumida">\n</head>'))
+  if(html.includes('id="ride"')&&!html.includes('name="pelagic-geometry"')){
+    const key=pages?createHash('sha256').update(readFileSync(join(out,'renderer.js'))).digest('hex').slice(0,16):''
+    const tag='<meta name="pelagic-geometry" content="sumida"'+(key?' data-build="'+key+'"':'')+'>'
+    writeFileSync(page,html.replace('</head>',host+tag+'\n</head>'))
+  }
 }
 if(pages){
   const credits=join(out,'../credits.html')
