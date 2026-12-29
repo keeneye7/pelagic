@@ -185,7 +185,7 @@ class PowderWorld {
     const first=engine.pov===1&&!menu,drone=engine.pov===2||menu
     const g=route.sample(guide.s)
     const front=this.cyclist(hero,ride,r,time,first)
-    friend.root.visible=engine.companion!==false&&guide.s-s>1.1&&g.line===r.line
+    friend.root.visible=ride.formation?.line||ride.networkRide?engine.showMate(ride):engine.companion!==false&&guide.s-s>1.1&&g.line===r.line
     this.cyclist(friend,guide,g,time,false)
     this.storm=!dt||menu?+route.storm:damp(this.storm,+route.storm,2.1,dt)
     const fast=smooth(1,22,speed),motion=reduced?.105:1.

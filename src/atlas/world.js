@@ -5,6 +5,7 @@ import {mix,damp} from '../route.js'
 import {AtlasRoute,isAtlas} from './route.js'
 import {Kit} from './kit.js'
 import {director} from './camera.js'
+import {sumidaLight} from './sumidaRide.js'
 import {roadway} from './road.js'
 import {River} from './river.js'
 import {readBanks,district,ridges} from './city.js'
@@ -28,7 +29,7 @@ function streetLight(atlas,g,ride,dt,menu){
   const {data:d}=atlas,kr=d.id==='seoul',jp=d.id==='tokyo'
   const mode=ride.skyMode||0
   environment(l,key,fill,g.scene,cam,{...r,liftFade:menu?0:ride.lift},g.clock,0)
-  const twilight=mode?Number(mode===1):kr?.87:jp?.076:d.park?.037:.625
+  const twilight=mode?Number(mode===1):kr?.87:jp?sumidaLight(ride.s,ride.route.length):d.park?.037:.625
   const mist=mode===2?1:0
   const jump=dt<=0||g.optics.cut||atlas.sunset==null
   atlas.sunset=jump?twilight:damp(atlas.sunset,twilight,1.84,dt)
@@ -125,7 +126,10 @@ export class AtlasWorld{
   update(g,ride,dt,menu){
     const {cam,level,clock}=g
     if(menu||g.pov===2){
-      director(cam,ride,clock,menu,g.reduced)
+      const guide=ride.guide
+      const tail=!menu&&ride.formation?.line&&g.friend.root.visible&&guide.s<ride.s?
+        {route:ride.route,r:ride.route.sample(guide.s),lane:guide.lane}:ride
+      director(cam,tail,clock,menu,g.reduced)
       g.compose(menu,ride)
     }
     streetLight(this,g,ride,dt,menu)

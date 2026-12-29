@@ -5,6 +5,13 @@ import {planes,packPlanes} from './tools/planes.mjs'
 
 export default defineConfig({
   plugins:[{
+    name:'pelagic-rooms',apply:'serve',
+    async configureServer(vite){
+      if(!vite.httpServer)return
+      const {attachRooms}=await import('./tools/roomHub.mjs')
+      attachRooms(vite.httpServer,{delegate:true})
+    }
+  },{
     name:'pelagic-fields',apply:'build',
     async writeBundle({dir}){
       // Read only the originals. Vite has copied public/ to the output.

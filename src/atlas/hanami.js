@@ -9,7 +9,7 @@ const direction = .45, c = cos(direction), s = sin(direction)
 
 // Rotate to the general course of the river. A two-metre texel is enough
 // for canopy footprints, not for individual petals or the paving joints.
-function driftMap(kit,terraces) {
+export function driftMap(kit,terraces) {
   // Keep an empty border for the far bank outside this 512 × 4480 m atlas.
   const w = 256, h = 2048, pixels = new Uint8Array(w*h*4)
   const random = rng(71295)
@@ -54,7 +54,7 @@ function driftMap(kit,terraces) {
 // Three independent density bands let the treads shed all but scattered
 // petals, while exposed gutters catch overlapping rafts. Coverage is
 // filtered by ordinary mipmaps to avoid distant subpixel glitter.
-function petalMap() {
+export function petalMap() {
   const n=768, random=rng(891472), a=new Uint8Array(n*n*4)
   for (let i=0;i<9810;i++) {
     const band = i<440?0:i<2910?1:2

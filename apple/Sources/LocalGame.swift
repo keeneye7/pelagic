@@ -64,7 +64,11 @@ final class LocalGame: NSObject, WKURLSchemeHandler {
                             // Fetch serializes the stream. Return its last credit only
                             // after the GPU has released a target. Never discard a
                             // packet containing a texture upload or a uniform change.
-                            if self.inFlight >= 3 { self.pendingFrame = { respond(status.rawValue) } }
+                            // Allow the first drawable to finish while the launch
+                            // cover is still visible. Subsequent frames retain
+                            // triple buffering. A dropped frame has no callback.
+                            let first = status == .delivered && surface.completed == 0
+                            if first || self.inFlight >= 3 { self.pendingFrame = { respond(status.rawValue) } }
                             else { respond(status.rawValue) }
                         } else { respond(200) }
                     }

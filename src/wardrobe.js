@@ -1,4 +1,5 @@
 import {profile,defaults,styling,choices,haircut,minHeight,maxHeight,bodyForm,headForm,formKeys,neutralForm} from './fit.js'
+import {expressions} from './portraitMotion.js'
 import {validSpin} from './pedalMotion.js'
 
 // getRandomValues also works on a loopback dev server without a TLS proxy.
@@ -7,8 +8,8 @@ export const lightRigs=['soft','side','rim']
 export const shelfKey='pelagic.wardrobe.v1'
 export const transfer={
   proportions:bodyForm,features:[...headForm,'iris'],
-  hair:['hair','fringe','tint','helmetHair'],outfit:['outfit','jersey','shorts','inseam','jewel'],
-  shoe:['footwear'],pose:[],bike:['bike','paint']
+  hair:['hair','fringe','tint','helmetHair'],outfit:['outfit','jersey','shorts','inseam','jewel','snowWear'],
+  shoe:['footwear'],pose:[],bike:['bike','mtb','pavement','paint']
 }
 const finite=(x,min,max,fallback)=>Number.isFinite(x)?Math.max(min,Math.min(max,x)):fallback
 export function take(raw={}){
@@ -16,6 +17,7 @@ export function take(raw={}){
   const riding=['road','trail','powder'].includes(raw?.scene)
   const cad=raw?.cadence
   return {
+    ...raw?.scene==='portrait'&&expressions.includes(raw.expression)&&raw.expression!=='rest'?{expression:raw.expression}:{},
     ...lightRigs.includes(raw?.rig)&&raw.rig!=='soft'?{rig:raw.rig}:{},
     ...Number.isInteger(raw?.azimuth)&&raw.azimuth!==0&&Math.abs(raw.azimuth)<=180?{azimuth:raw.azimuth}:{},
     ...riding&&validSpin(spin)?{spin:{crank:spin.crank,wheel:spin.wheel,rpm:spin.rpm,speed:spin.speed,loadWatts:spin.loadWatts}}:{},
@@ -28,13 +30,14 @@ export function take(raw={}){
 }
 export function captureTake(room){
   return take({scene:room.portrait?'portrait':room.standing?room.exercise?'warm':'stand':room.kind,
-    rig:room.rig,azimuth:room.azimuth,angle:room.angle%(Math.PI*2),pitch:room.pitch,time:room.time,daylight:room.daylight,watts:room.state.watts,spin:room.spin,cadence:room.cadence})
+    expression:room.expression,rig:room.rig,azimuth:room.azimuth,angle:room.angle%(Math.PI*2),pitch:room.pitch,time:room.time,daylight:room.daylight,watts:room.state.watts,spin:room.spin,cadence:room.cadence})
 }
 export function applyTake(room,raw,pause=true){
   const t=take(raw)
   if(pause)room.moving=false
   room.standing=['stand','warm','portrait'].includes(t.scene)
   room.exercise=t.scene==='warm';room.portrait=t.scene==='portrait'
+  room.expression=t.expression??'rest'
   room.kind=room.standing?'road':t.scene
   room.detail=room.bikeOnly=false;room.zoom=0
   room.time=t.time;room.goal=room.angle=t.angle;room.pitch=t.pitch
@@ -59,11 +62,12 @@ export function openRecipe(raw){
   if(!raw||raw.format!=='pelagic-rider'||raw.version!==1||!shortName(raw.name))throw Error('Not a rider')
   // Accept 15-, 17- and 18-field cards by filling only the later additions.
   // Explicit invalid values must still fail like every other field.
-  const who={...neutralForm,jewel:defaults.jewel,visor:defaults.visor,helmetHair:defaults.helmetHair,...raw.fit}
+  const who={...neutralForm,snowWear:defaults.snowWear,pavement:defaults.pavement,mtb:defaults.mtb,jewel:defaults.jewel,visor:defaults.visor,helmetHair:defaults.helmetHair,...raw.fit}
   for(const key of formKeys)if(!Number.isInteger(who[key])||Math.abs(who[key])>100)throw Error('Invalid shape')
   if(!Number.isInteger(who?.height)||who.height<minHeight||who.height>maxHeight)throw Error('Invalid height')
   for(const [k,values] of Object.entries(choices))if(!values.includes(who[k]))throw Error('Unknown option')
   const expected=take(raw.pose)
+  if(Object.hasOwn(raw.pose??{},'expression')&&raw.pose.expression!==(expected.expression??'rest'))throw Error('Invalid expression')
   if(Object.hasOwn(raw.pose??{},'rig')&&!lightRigs.includes(raw.pose.rig))throw Error('Invalid light')
   if(Object.hasOwn(raw.pose??{},'azimuth')&&raw.pose.azimuth!==(expected.azimuth??0))throw Error('Invalid light angle')
   for(const key of ['spin','cadence'])if(Object.hasOwn(raw.pose??{},key)&&!Object.hasOwn(expected,key))
@@ -112,15 +116,27 @@ export const featured=[
   ['Nora','노라',{model:'female',height:175,skin:'cocoa',face:'three',hair:'braid',fringe:'swept',tint:'umber',jersey:'glacier',paint:'reef',outfit:'duo',shorts:'pine',bike:'gravel'}],
   ['Yuna','유나',{model:'female',height:168,
     shoulders:22,arms:21,waist:-16,hips:22,thighs:32,calves:31,cheeks:18,nose:12,jaw:12,smile:41,iris:'coffee',
-    skin:'lily',build:'sculpt',...styling('female','contour'),paint:'titanium',footwear:'lace'}]
+    skin:'lily',build:'sculpt',...styling('female','contour'),paint:'titanium',footwear:'lace'}],
+  ['San Kim','김산',{model:'male',height:183,build:'sprint',face:'six',hair:'swell',fringe:'part',tint:'ink',skin:'sand',iris:'coffee',
+    shoulders:42,arms:29,waist:-35,hips:-9,thighs:24,calves:17,cheeks:7,jaw:14,smile:21,
+    jersey:'eclipse',outfit:'raceKit',visor:'clearView',bike:'aero',paint:'pearl',footwear:'dial'}]
 ]
 const starters=[
   {scene:'stand',angle:2.76,time:.56},
   {scene:'warm',angle:2.26,time:1.125,daylight:true},
   {scene:'road',angle:1.29,time:.18,pitch:.132,watts:335},
   {scene:'portrait',angle:2.58,time:.29,daylight:true},
-  {scene:'portrait',angle:3.45,pitch:.117,time:.28,daylight:true}
+  {scene:'portrait',angle:3.45,pitch:.117,time:.28,daylight:true},
+  {scene:'portrait',angle:2.83,pitch:.05,time:.47,daylight:true}
 ]
+// Keep preview links independent of UI language and card ordering.
+export function starterByName(raw){
+  const key=raw?.trim().toLowerCase()
+  if(!key)return
+  const index=featured.findIndex(([name,local])=>
+    name.toLowerCase()===key||local===key||name.split(' ')[0].toLowerCase()===key)
+  if(index>=0)return catalog(false)[index]
+}
 export function catalog(korean){
   return featured.map(([name,local,data],i)=>({
     ...recipe(korean?local:name,data,starters[i]),sample:true,

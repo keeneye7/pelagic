@@ -3,9 +3,25 @@ import {places,atlasNames} from './atlas/route.js'
 import {films,filmStart} from './atlas/films.js'
 import {locationTitle} from './atlas/titles.js'
 import './style.css'
-import {catalog} from './wardrobe.js'
-import {cameraCount,frontView,followView} from './riderCamera.js'
-import {readRider,styling,choices} from './fit.js'
+import './group.css'
+import {RoomClient} from './roomClient.js'
+import {parseInvite,pilots,nativeOrigin} from './roomWire.js'
+import {RoomRide} from './roomRide.js'
+import {prepareField} from './nearbyRiders.js'
+import {onlineSheet} from './roomMenu.js'
+import {blocks} from './lesson.js'
+import {refreshBoard,classHUD} from './lessonMenu.js'
+import './lesson.css'
+import {colours,palettes,palette,applyTheme} from './themes.js'
+import {pairStart} from './atlas/sumidaRide.js'
+import {TokyoPlayer} from './tokyoPlayer.js'
+import {nextPlace,metres} from './guide.js'
+import './instrument.css'
+import {plan,readPlan,savePlan,partners,equipment,replaceMember,Formation,teamKits} from './formation.js'
+import {teamSheet,togetherButton,hudTeam,teamReadings,groupSummary,riderName} from './groupMenu.js'
+import {catalog,starterByName} from './wardrobe.js'
+import {cameraCount,frontView,followView,driveView} from './riderCamera.js'
+import {readRider,storedRider,styling,choices} from './fit.js'
 import {openStudio} from './studio.js'
 import {DefaultLoadingManager as loading} from 'three'
 import {asset} from './assets.js'
@@ -23,6 +39,7 @@ import {Trainer} from './trainer.js'
 import {RideSound} from './audio.js'
 import {ko,en,btn,modal,menuHTML,hudHTML,icon,routeGallery} from './ui.js'
 
+import {nativeRoomSocket} from '../apple/Web/roomSocket.js'
 import {createUpscaler} from '../apple/Web/upscale.js'
 const pad=import.meta.env.MODE==='ipad'&&globalThis.pelagicSurface?createUpscaler(globalThis.pelagicSurface):null
 
@@ -30,7 +47,7 @@ const byId=id=>document.getElementById(id)
 const canvas=byId('ride'),ui=byId('ui')
 const style=document.createElement('div')
 ui.after(style)
-const opts={language:'en',quality:4,relight:true,pov:0,alpinePov:1,sound:true,
+const opts={language:'en',theme:'lagoon',guidance:true,tokyoRT:true,quality:4,relight:true,pov:0,alpinePov:1,sound:true,
   reference:165,assist:true,companion:true,collect:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}
 try{
   const v=JSON.parse(localStorage.getItem('pelagic.settings.v1')||'{}')
@@ -41,6 +58,16 @@ opts.quality=clamp(Math.round(opts.quality),0,4)
 opts.alpinePov=clamp(Math.round(opts.alpinePov),0,cameraCount-1)
 opts.pov=clamp(Math.round(opts.pov),0,cameraCount-1)
 const query=new URLSearchParams(location.search)
+if(query.get('renderer')==='webgl')opts.tokyoRT=false
+if(query.get('renderer')==='threert')opts.tokyoRT=true
+opts.theme=applyTheme(query.has('theme')?palette(query.get('theme')):opts.theme)
+// The optional offline character edition offers a draft until the first
+// save. Later launches honor the saved rider and explicit preview links.
+if(typeof __PELAGIC_RIDER__!=='undefined'&&__PELAGIC_RIDER__&&
+    !query.has('demo')&&!query.has('studio')&&!storedRider()){
+  query.set('rider',__PELAGIC_RIDER__)
+  query.set('studio','portrait')
+}
 if(['ko','en'].includes(query.get('lang')))opts.language=query.get('lang')
 let t=opts.language==='ko'?ko:en
 const studioURL=()=>'https://keeneye7.github.io/'+(t===ko?'?lang=ko':'')
@@ -64,8 +91,340 @@ localizePage()
 const preview=[146,406,765,17340,24638,518,518,81,476,7214,17340,...atlasNames.map(id=>places[id].entry)]
 let mode=Math.max(0,modes.indexOf(query.get('route')||'tour'))
 const g=new Engine(),aud=new RideSound()
+if(!pad&&!(typeof __PELAGIC_PACKED__!=='undefined'&&__PELAGIC_PACKED__))g.tokyo=new TokyoPlayer(canvas)
 let ride,hardware=false,stats,screen='loading',panel='',panelFrom='',uiTime=0,lastUi=-.2
 let studio=null
+let team,teamDraft,personal=null,mate=null
+const nativeRooms=!!(pad&&globalThis.webkit?.messageHandlers?.rooms)
+const offlineFile=typeof __PELAGIC_PACKED__!=='undefined'&&__PELAGIC_PACKED__
+const client=new RoomClient(offlineFile?'':location.href,roomChanged,nativeRooms?nativeRoomSocket:undefined)
+let live=null,leadId='',roomBusy=false,roomRequest=0
+const lobby={teach:false,programme:'spin',native:nativeRooms,host:'',together:true,rider:'san',kit:'tide',code:'',loading:false,notice:''}
+const inviteCode=parseInvite(location.href,client.origin)
+if(location.hash.startsWith('#room=')){
+  try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}
+}
+// Pasting another invite for the same route can change only the fragment
+// in an already open tab. Do not interrupt a ride or join on navigation.
+window.addEventListener('hashchange',()=>{
+  const code=parseInvite(location.href,client.origin)
+  if(!code||!ready||!isStart()||studio||client.socket||client.data||panel&&panel!=='team')return
+  try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}
+  lobby.code=code
+  openTeam(true)
+})
+function showLesson(now=performance.now()){
+  if(panel==='team'&&teamDraft.kind==='online')refreshBoard(style.querySelector('[data-lesson]'),client,t===ko,now)
+  if(live)refreshBoard(byId('hud')?.querySelector('[data-lesson]'),client,t===ko,now)
+}
+function roomChanged(event){
+  if(event==='lesson'){showLesson();return}
+  if(event==='error')showLesson()
+  if(event==='room'){
+    lobby.rider=client.data.rider
+    lobby.kit=client.data.kit
+    lobby.code=client.data.code
+    lobby.notice=''
+    if(live){
+      g.hero.configure(equipment(live.fit(lobby.rider),personal))
+      live.clear()
+      leadId=''
+    }
+  }
+  if(event==='error'&&live){live.clear();ride.liveDraft=false;ride.paceGroup=null}
+  if(panel==='team'&&teamDraft?.kind==='online'){
+    const focus=style.contains(document.activeElement)?document.activeElement.dataset.action:null
+    show('team')
+    if(focus)style.querySelector('[data-action="'+focus+'"]')?.focus({preventScroll:true})
+  }
+  if(event==='error'&&screen==='ride')hint(t===ko?'방 연결 끊김 · 일시정지 후 다시 연결':'Room offline · Pause to reconnect',7)
+}
+function leaveRoom(){
+  roomRequest++
+  client.end()
+  live=null;leadId='';roomBusy=false
+  Object.assign(lobby,{loading:false,code:'',notice:''})
+}
+function openTeam(online=false){
+  teamDraft={...team}
+  if(ride?.alone)teamDraft.kind='solo'
+  if(!live){
+    lobby.rider=team.who==='yuna'||team.who==='self'&&g.hero.profile.model==='female'?'yuna':'san'
+    lobby.kit=team.kit
+    lobby.notice=''
+  }
+  if(live||online)teamDraft.kind='online'
+  show('team')
+}
+function roomNotice(key){
+  lobby.notice=key
+  show('team')
+}
+function roomView(){
+  if(!isStart()&&!live)return ''
+  if(teamDraft.kind!=='online')return 'available'
+  return onlineSheet(client,lobby,t===ko,t.modes,modes[mode],screen==='paused',trainer.connected)
+}
+function roomReadings(){
+  const koUI=t===ko
+  const current=live.primary
+  const label=(en,kr)=>koUI?kr:en
+  let message=''
+  if(!client.connected)message=label('Offline','연결 끊김')
+  else if(live.stalled)message=label('Syncing…','동기화 중…')
+  else if(live.distant)message=label('Other leg','다른 구간')
+  else if(!current&&client.peers.some(([id,s])=>id!==client.data.rider&&s==='paused'))
+    message=label('Paused','일시정지 중')
+  else if(!current&&client.peers.length>1)message=label('In lobby','대기실')
+  else if(live.pace&&Math.abs(ride.paceForce)>.48)message=label('Group pace','페이스 맞춤')
+  teamReadings(ride,koUI,current&&{...current,displayName:riderName(current.rider,koUI)},
+    live.others,{message,count:client.connected?client.peers.length:null})
+}
+function onlinePose(pose,dt,publish=true){
+  const now=performance.now()
+  if(publish)client.publish(ride,now)
+  const shown=live.project(pose,now)
+  ride.liveDraft=live.draft
+  ride.paceGroup=live.pace
+  if(ride.paceForce&&live.pace)ride.teamStats.paced+=dt
+  if(live.companion&&leadId!==live.companion){
+    leadId=live.companion
+    g.partner(live.fit(leadId))
+  }
+  if(ride.speed>.55&&live.primary&&!live.stalled&&Math.abs(live.primary.s-ride.s)<12){
+    ride.teamStats.together+=dt
+    if(ride.draft)ride.teamStats.drafting+=dt
+  }
+  return shown
+}
+function startRoomRide(session){
+  personal=g.hero.profile
+  live=session
+  leadId=live.initialPartner
+  g.partner(live.fit(leadId))
+  // Frame choices are local appearance. Never add a private profile
+  // field to an invite or a network sample.
+  g.hero.configure(equipment(live.fit(client.data.rider),personal))
+  ride.networkRide=true
+  ride.teamStats={together:0,drafting:0,paced:0,social:client.data.together}
+  ride.startView=client.peers.length>2?followView:frontView
+  live.meet(ride)
+}
+function trainerReady(){
+  return !['connecting','scanning'].includes(trainer.state)&&(!trainer.connected||trainer.read().valid)
+}
+async function roomStart(){
+  if(!client.connected||roomBusy||!isStart())return
+  if(!trainerReady()){roomNotice('trainer');return}
+  const next=modes.indexOf(client.data.course)
+  if(next<0)return
+  const request=++roomRequest
+  roomBusy=lobby.loading=true
+  show('team')
+  try{
+    if(next!==mode)await prepareMode(next)
+    if(request!==roomRequest||!isStart()||panel!=='team'||!client.connected)return
+    const session=new RoomRide(client)
+    const other=client.peers.map(([id])=>id).filter(id=>id!==client.data.rider)
+    const mate=client.data.rider==='san'?'yuna':'san'
+    session.initialPartner=other.includes(mate)?mate:other[0]??mate
+    const field=other.filter(id=>id!==session.initialPartner).map(rider=>({rider,fit:session.fit(rider)}))
+    const valid=()=>request===roomRequest&&isStart()&&panel==='team'&&client.connected
+    await prepareField(g,field,valid)
+    if(!valid())return
+    if(!trainerReady()){lobby.notice='trainer';return}
+    mode=next;place=null
+    begin(false,session)
+  }catch(error){
+    if(isStart())lobby.notice='course'
+    else failure(error)
+  }finally{
+    if(request===roomRequest){
+      roomBusy=lobby.loading=false
+      if(panel==='team')show('team')
+    }
+  }
+}
+async function liveAction(id){
+  if(panel!=='team'||teamDraft.kind!=='online')return
+  const [,key,value]=id.split('-')
+  lobby.notice=''
+  if(key==='leave'){
+    leaveRoom()
+    if(screen==='paused'){
+      ride.alone=true
+      delete ride.networkRide;delete ride.liveDraft;delete ride.paceGroup;delete ride.startView
+      ride.draft=false;ride.resetGuide()
+      releasePair();options();controls()
+      g.render(ride,0,false);show('pause')
+    }else openTeam(true)
+    return
+  }
+  if(key==='copy'&&client.connected){
+    const url=client.link
+    try{
+      await navigator.clipboard.writeText(url)
+      if(panel==='team'&&client.link===url)roomNotice('copied')
+    }catch{
+      if(panel!=='team'||client.link!==url)return
+      roomNotice('select')
+      byId('room-share')?.select()
+    }
+    return
+  }
+  if(roomBusy||client.state==='connecting')return
+  if(key==='retry'&&client.data&&!client.connected){
+    client.reconnect()
+    return
+  }
+  if(key==='meet'&&live&&client.connected&&screen==='paused'){
+    if(!live.meet(ride)){roomNotice('position');return}
+    ride.draft=false;ride.liveDraft=false;ride.paceGroup=null
+    options();controls()
+    g.render(onlinePose(ride,0,false),0,false)
+    show('pause')
+    return
+  }
+  if(key==='device'&&isStart()&&client.connected){show('device');return}
+  if(key==='start'){await roomStart();return}
+  if(client.data||!isStart())return
+  if(lobby.native&&(key==='create'||key==='join')){
+    const invitation=key==='join'?byId('room-code')?.value?.trim():''
+    const address=invitation?.includes('://')?invitation:byId('room-host')?.value
+    const destination=nativeOrigin(address,globalThis.pelagicSurface?.qa===true)
+    if(!destination){roomNotice('host');return}
+    client.origin=lobby.host=destination
+  }
+  if(key==='rider'&&pilots.includes(value))lobby.rider=value
+  else if(key==='pace')lobby.together=value==='social'
+  else if(key==='format')lobby.teach=value==='guide'
+  else if(key==='plan'&&blocks.includes(value))lobby.programme=value
+  else if(key==='kit'&&teamKits.includes(value))lobby.kit=value
+  else if(key==='create'){
+    const request={op:'create',course:modes[mode],rider:lobby.rider,kit:lobby.kit,together:lobby.together}
+    if(lobby.teach){
+      const field=byId('class-access')
+      const access=(field?.value??'').trim()
+      if(field)field.value=''
+      Object.assign(request,{op:'teach',programme:lobby.programme,access})
+    }
+    client.connect(request)
+    return
+  }else if(key==='join'){
+    const raw=byId('room-code')?.value
+    const code=parseInvite(raw,client.origin)
+    if(!code){roomNotice('invalid');return}
+    client.connect({op:'join',code,rider:lobby.rider})
+    return
+  }else return
+  client.error=''
+  show('team')
+  style.querySelector('[data-action="'+id+'"]')?.focus({preventScroll:true})
+}
+style.addEventListener('input',e=>{
+  if(e.target.id==='room-host')lobby.host=e.target.value.slice(0,320)
+  if(e.target.id==='room-code'){
+    lobby.code=e.target.value.slice(0,512)
+    if(lobby.native&&lobby.code.includes('://')){
+      const host=nativeOrigin(lobby.code,globalThis.pelagicSurface?.qa===true)
+      if(host)byId('room-host').value=lobby.host=host
+    }
+  }
+})
+window.addEventListener('pagehide',()=>{
+  if(client.socket)client.end('offline')
+})
+const paired=()=>team?.kind==='pair'||team?.kind==='group'
+function releasePair(){
+  if(personal){
+    g.hero.configure(personal)
+    personal=null;mate=null
+    g.partner(null)
+  }
+}
+function connectPair(view=false){
+  delete ride.alone
+  if(!opts.companion||!paired()){
+    if(ride.formation){
+      ride.teamStats=ride.formation
+      delete ride.formation;ride.resetGuide();ride.draft=false
+      if(view&&!place)delete ride.startView
+    }
+    releasePair()
+    return
+  }
+  personal??=g.hero.profile
+  const {other,hero,partner}=partners(team,personal)
+  mate=other
+  g.hero.configure(hero)
+  g.partner(partner)
+  const previousTeam=ride.formation??ride.teamStats
+  const f=ride.formation=new Formation(team)
+  f.reset(ride)
+  if(previousTeam){f.together=previousTeam.together;f.drafting=previousTeam.drafting}
+  if(view&&!place)ride.startView=team.kind==='pair'?0:followView
+}
+function teamAction(id){
+  if(id==='team-swap'){
+    if(screen!=='ride'||panel||!ride.formation?.swap(ride))return
+    team.order=ride.formation.config.order
+    savePlan(team)
+    const first=team.order==='lead'
+    readings()
+    hint(first?(t===ko?'내가 선두':'You lead'):(t===ko?'파트너가 선두':'Partner leads'),1.8)
+    return
+  }
+  if(id==='team-view'){
+    if(screen==='ride'){
+      ride.startView=g.pov===frontView?(ride.formation?.config.kind==='pair'?0:followView):frontView
+      g.pov=ride.startView
+    }
+    return
+  }
+  if(id==='team'){
+    if(!isStart()&&panel!=='pause')return
+    openTeam()
+    return
+  }
+  if(panel!=='team'||client.data||client.state==='connecting')return
+  const [,key,value]=id.split('-')
+  if(teamDraft.kind==='online'&&key!=='kind')return
+  if(key==='kind'&&value!=='online')client.end()
+  if(key==='start'||key==='apply'){
+    team=plan(teamDraft)
+    opts.companion=team.kind!=='solo'
+    savePlan(team);settings()
+    if(screen==='paused'){
+      connectPair(true);options();controls()
+      g.render(ride,0,false)
+      show('pause')
+    }else{
+      closePanel();options()
+      if(key==='start')begin()
+    }
+    return
+  }
+  const slot=teamDraft.editSlot
+  delete teamDraft.editSlot
+  if(key==='shuffle'){
+    teamDraft.seed=(teamDraft.seed+1)%100000
+    teamDraft.picks=[]
+  }else if(key==='slot'&&teamDraft.kind==='group')teamDraft.editSlot=Number(value)
+  else if(key==='pick'||key==='cancel'){
+    if(key==='pick')teamDraft=replaceMember(teamDraft,slot,Number(value))
+    id='team-slot-'+slot
+  }else if(['who','kind','size','kit','pace','order'].includes(key)){
+    teamDraft[key]=key==='size'?Number(value):value
+    if(key==='size'&&teamDraft.size===2)teamDraft.kind='pair'
+    if(key==='kind'&&value==='group'&&teamDraft.size===2)teamDraft.size=6
+  }else return
+  show('team')
+  const target=key==='slot'?style.querySelector('.club-roster [aria-pressed="true"]'):
+    style.querySelector('[data-action="'+id+'"]')
+  if(key==='slot')style.querySelector('.panel').scrollTop=0
+  target?.focus({preventScroll:true})
+  if(key==='cancel'||key==='pick')target?.scrollIntoView({block:'nearest'})
+}
 let longestTick=0
 let lastPedal=156,demo=156,previous=0,msgUntil=0,infoUntil=0,hidden=false,sourceError='',ready=false,poster=true
 const budget=new FrameBudget()
@@ -96,17 +455,18 @@ function trainerChanged(x){
       if(x.control.reason==='release'){pause('unconfirmed');return}
     }
   }
-  if(panel==='device'||panel==='pause'||panel==='summary')show(panel)
+  if(panel==='device'||panel==='pause'||panel==='summary'||panel==='team')show(panel)
   else if(isStart()&&!panel)homeControls()
 }
 function settings(){
   try{localStorage.setItem('pelagic.settings.v1',JSON.stringify(opts))}catch{}
 }
 function options(){
+  g.tokyo?.sync(opts.tokyoRT,personal??g.hero.profile)
   g.optics.relight=opts.relight
-  g.reduced=opts.reduced;g.companion=opts.companion;g.effects.collect=opts.collect
+  g.reduced=opts.reduced;g.companion=!!ride.networkRide||!ride.alone&&opts.companion;g.effects.collect=opts.collect
   g.pov=ride.startView??(ride.alpine||ride.powder?opts.alpinePov:opts.pov);ride.assist=opts.assist;ride.reference=opts.reference
-  ride.collect=opts.collect;ride.companion=opts.companion
+  ride.collect=opts.collect;ride.companion=!ride.networkRide&&g.companion
   aud.active=opts.sound&&!silentTrial
   if(!aud.active)aud.stop()
   const next=opts.quality===4?budget.level:opts.quality
@@ -147,10 +507,16 @@ function pointName(p){
 }
 function homeControls(){
   ui.innerHTML=menuHTML(t,mode,trainer.connected,soundBtn()+btn('fullscreen',t.full,'full')+btn('options',t.settings,'tuning'),
-    place?pointName(place):'')+releaseWarning()
+    place?pointName(place):'',togetherButton(team,t===ko))+releaseWarning()
+  if(modes[mode]==='tokyo'&&g.tokyo?.available){
+    const label=opts.tokyoRT?'ThreeRT':'WebGL'
+    const chip=btn('tokyo',t===ko?'도쿄 렌더러 선택':'Choose Tokyo renderer','','renderer-tag',label)
+    ui.querySelector('.lead-links').insertAdjacentHTML('beforeend',chip)
+  }
 }
 function home(staged=false){
   silentTrial=false
+  releasePair()
   if(place&&place.mode!==modes[mode])place=null
   pad?.home()
   screen='home';hardware=false;hidePanel();aud.stop();hidden=false;poster=true
@@ -160,7 +526,7 @@ function home(staged=false){
 function controls(){
   ui.innerHTML=hudHTML(t,hardware,
     btn('camera',t.view+' (C)','view')+(ride.mountain&&!ride.route.atlas?btn('season',(ride.powder?t.skyChange:t.weather)+' (V)',(ride.powder?ride.route.storm:ride.route.snow)?'sun':'snow'):btn('season',t.lightMode+' (V)',ride.skyMode===1?'sky':'sun'))+
-    (mode===0||ride.tour||ride.mountain?btn('skip',t.next+' (N)','nextLeg'):'')+
+    (!ride.networkRide&&(mode===0||ride.tour||ride.mountain)?btn('skip',t.next+' (N)','nextLeg'):'')+
     btn('sound',aud.active?t.soundOff:t.soundOn,aud.active?'sound':'mute')+btn('pause',t.pause+' (Esc)','pause'),ride.mountain,ride.route.atlas?ride.route.mode:null)
   if(ride.mountain){
     let line=''
@@ -181,23 +547,27 @@ function controls(){
     }
     byId('profile').innerHTML='<svg viewBox="-2 -2 160 41" width="151" height="36"><polygon fill="#ffffff26" points="0,37 '+line+'156,37"/><polyline fill="none" stroke="#d9f3ff" stroke-width="1.6" points="'+line+'"/><circle id="station" cx="1" cy="2" r="3.2" fill="#fd7943" stroke="white" stroke-width="1.5"/></svg>'
   }
+  byId('hud').querySelector('.gauges').insertAdjacentHTML('beforeend',hudTeam(ride,t===ko))
+  if(ride.route.atlas&&opts.guidance)byId('hud').querySelector('.stage').insertAdjacentHTML('beforeend','<div id="ahead-place"></div>')
   byId('hud').classList.toggle('hidden',hidden)
   byId('hud').classList.toggle('minimal',!opts.collect||ride.mountain)
   byId('hints').style.opacity=0
+  if(live)byId('hud').insertAdjacentHTML('beforeend',classHUD())
   readings()
 }
 function resetInput(){
   pressed.clear();pointers.clear()
   clearInterval(timeout);timeout=0
 }
-function newRide(){
+function newRide(localPair=false){
   budget.reset();pad?.restart()
   const config={reference:opts.reference,assist:opts.assist}
   if(mode===10)return atMarker(new GrandTour({pass:g.alps.route,powder:g.powder.route},config),place)
-  return atMarker(new Ride({...config,mode:modes[mode],start:mode===9?(query.get('start')==='summit'?0:7174):
-    mode>=5?0:preview[mode],route:routeForMode()}),place)
+  const name=modes[mode],start=mode===9?(query.get('start')==='summit'?0:7174):mode>=5?0:preview[mode]
+  return atMarker(new Ride({...config,mode:name,
+    start:pairStart(name,start,localPair&&!place,query.get('start')==='origin'),route:routeForMode()}),place)
 }
-function begin(trial=false){
+function begin(trial=false,online=false){
   if(trial&&(trainer.connected||trainer.device))return
   hardware=trainer.connected
   if(hardware&&!trainer.read().valid){show('device');return}
@@ -205,24 +575,36 @@ function begin(trial=false){
   resetInput()
   hidePanel();screen='ride';poster=false;hidden=false;uiTime=0;demo=156;sourceError=''
   lastPedal=demo
-  ride=newRide()
+  ride=newRide(!online&&(!trial||query.has('team'))&&opts.companion&&team.kind==='pair')
   if(place)g.clock=place.clock
   ride.crank=1.21
   silentTrial=trial
-  if(trial)ride.startView=query.get('view')==='follow'?followView:frontView
+  if(online)startRoomRide(online)
+  else if(!trial||query.has('team'))connectPair(true)
+  if(!place&&query.get('view')==='drive')ride.startView=driveView
+  else if(!place&&query.get('view')==='chase')ride.startView=0
+  else if(trial)ride.startView=query.get('view')==='follow'?followView:frontView
   options()
   if(!trial)aud.unlock()
   // Commit the departure scene before the hardware clock and controller
   // start. Building the first coast tiles must never become riding time.
-  if(trial||pad){
+  if(trial||pad||online||ride.formation){
     pad?.mark('depart')
-    g.render(ride,0,false)
+    g.render(online?onlinePose(ride,0,false):ride,0,false)
     pad?.mark('departed')
   }
   controls()
-  pad?.riding(true,true)
+  pad?.riding(true,true,!hardware&&!online)
   if(hardware)trainer.control?.start()
-  hint(hardware&&!ride.launched&&!trainer.read().watts?t.zero:ride.tour?t.tourHelp:ride.powder?t.snowHelp:ride.route.atlas?t.atlasKeys:ride.mountain?t.advice:hardware?t.tips:t.reminder+'  ·  C '+t.hint+'  ·  Esc '+t.pause,7)
+  const pair=ride.formation?.config.kind==='pair'&&!ride.networkRide
+  const touch=!!pad||matchMedia('(pointer: coarse)').matches
+  const tips=ride.networkRide?t.roomKeys:
+    touch?(pair?(t===ko?'이름을 눌러 시점 전환 · 화살표로 선두 교대':'Tap the name for views · Arrows swap the lead'):t.sceneTap):
+    pair?(t===ko?'Q 선두 교대  ·  C 시점 전환  ·  Esc 일시정지':'Q  Swap lead   ·   C  Camera   ·   Esc  Pause'):
+    ride.tour?t.tourHelp:ride.powder?t.snowHelp:ride.route.atlas?t.atlasKeys:ride.mountain?t.advice:
+    hardware?t.tips:t.reminder+'  ·  C '+t.hint+'  ·  Esc '+t.pause
+  const waiting=hardware&&!ride.launched&&!trainer.read().watts
+  hint(waiting?t.zero:tips,waiting||!touch?7:4)
   previous=performance.now()
 }
 function hint(text,sec=3.8){
@@ -244,6 +626,9 @@ function pause(reason=''){
     if(!trainer.read().valid)trainer.control?.disable()
     else trainer.control?.stop()
   }
+  if(ride.networkRide){
+    client.pause();ride.liveDraft=false;ride.paceGroup=null
+  }
   show('pause')
 }
 function resume(){
@@ -262,6 +647,7 @@ function save(){
 function finish(){
   pad?.riding(false)
   trainer.control?.disable()
+  if(ride.networkRide)leaveRoom()
   stats=ride.stats;screen='summary';ui.replaceChildren()
   aud.stop();show('summary')
 }
@@ -273,6 +659,8 @@ function chapterTitle(index){
   return ride.mountain?(ride.extreme?t.xtLegs:t.legs)[index]:biome
 }
 function readings(){
+  if(ride.formation)teamReadings(ride,t===ko,mate)
+  else if(ride.networkRide&&live){roomReadings();if(client.lesson)showLesson()}
   const data=hardware?trainer.read():null
   const w=hardware?data.watts:demo
   byId('watts').textContent=hardware&&!data.valid?'—':Math.round(w)
@@ -281,6 +669,11 @@ function readings(){
   byId('km').textContent=short(ride.distance/1000)
   byId('watch').textContent=clock(ride.time)
   byId('leg').textContent=chapterTitle(ride.r.ch)
+  const ahead=byId('ahead-place')
+  if(ahead){
+    const next=nextPlace(ride,t===ko)
+    ahead.textContent=next?metres(next.distance)+'　→　'+next.name:''
+  }
   if(ride.mountain){
     const r=ride.r
     byId('grade').textContent=(r.grade>0?'+':'')+r.grade.toFixed(1)+'%'
@@ -292,6 +685,8 @@ function readings(){
   byId('effort').style.transform=`scaleX(${clamp(w/(opts.reference*1.6))})`
   byId('effort').style.background=w<opts.reference?'var(--mint)':w>1.34*opts.reference?'#fd6633':'#ffdd87'
   byId('source').textContent=hardware?data.valid?(trainer.device?.name||'BLE')+' · '+data.source:t.lost:t.demo+' · '+t.ql[g.level]
+  const renderer=g.tokyo?.label(t===ko)
+  if(renderer)byId('source').textContent+=' · '+renderer
   byId('source').parentNode.classList.toggle('fault',hardware&&!data.valid)
   const relay=hardware?trainer.control:null,off=byId('release')
   off.hidden=!relay||relay.state==='off'
@@ -308,6 +703,13 @@ function readings(){
   if(uiTime>infoUntil)byId('hints').style.opacity='0'
   byId('moment').style.opacity=uiTime<msgUntil?'1':'0'
   byId('charge').style.transform=`scaleX(${ride.boost?ride.boost/3.25:ride.energy})`
+}
+function themePicker(){
+  return '<fieldset class="theme-picker"><legend>'+(t===ko?'색상 테마':'Colour theme')+'</legend>'+
+    palettes.map(key=>{
+      const item=colours[key]
+      return `<button type="button" style="--swatch:${item.primary}" aria-pressed="${opts.theme===key}" data-action="theme-${key}"><i>${key===opts.theme?'✓':''}</i>${item.label[+(t===ko)]}</button>`
+    }).join('')+'</fieldset>'
 }
 function topRow(label,desc,inner){
   return `<label class="row"><span>${label}${desc?'<small>'+desc+'</small>':''}</span>${inner}</label>`
@@ -353,18 +755,26 @@ function editRider(preview=null){
   if(studio||!(isStart()||panel==='pause'))return
   pad?.reset()
   pad?.editor(g,true)
+  if(personal)g.hero.configure(personal)
+  const before=JSON.stringify(g.hero.profile)
   panel='rider';ui.inert=true
   studio=openStudio(style,g,t===ko,opts.reduced,()=>{
     // A studio link proposes a draft once. Reloading after Save or
     // Cancel should reopen the course with the user's own choices.
     if(query.has('studio')){
       const url=new URL(location.href)
-      for(const key of ['studio','model','outfit','hair','helmet']){
+      for(const key of ['studio','model','outfit','hair','helmet','rider','bike','mtb','pavement','paint','visor','snowWear','travel','expression']){
         url.searchParams.delete(key);query.delete(key)
       }
       try{history.replaceState(history.state,'',url)}catch{}
     }
     hidePanel()
+    if(before!==JSON.stringify(g.hero.profile)){
+      team.who='self'
+      savePlan(team)
+      if(personal)personal=g.hero.profile
+    }
+    if(personal)connectPair()
     options()
     g.render(ride,0,isStart())
     if(isStart())homeControls()
@@ -378,10 +788,13 @@ function hidePanel(){
   style.replaceChildren();panel='';panelFrom='';ui.inert=false
 }
 function closePanel(){
+  if(panel==='team'&&teamDraft.editSlot!==undefined){teamAction('team-cancel');return}
+  if(panel==='team'&&isStart())leaveRoom()
   if(studio){studio.cancel();return}
   if(panel==='summary'){home();return}
   if(panel==='pause'){if(!hardware||trainer.read().valid)resume();else show('device');return}
   if(screen==='paused'){show('pause');return}
+  if(panelFrom==='team'&&panel==='device'){show('team');return}
   if(panelFrom==='options'&&panel==='help'){show('options');return}
   hidePanel()
   if(isStart())homeControls()
@@ -391,14 +804,24 @@ function show(next){
   if(!same)panelFrom=panel
   panel=next;ui.inert=true
   let heading,html=''
-  if(panel==='options'){
+  if(panel==='team'){
+    heading=t===ko?'함께 달리기':'Ride together'
+    html=teamSheet(teamDraft,personal??g.hero.profile,t===ko,{
+      course:t.modes[mode],paired:trainer.connected,paused:screen==='paused',online:roomView(),
+      locked:!!client.data||client.state==='connecting'})
+  }else if(panel==='options'){
     heading=t.settings
-    html=select(t.quality,'quality',t.ql)+
+    html=themePicker()+
+      (g.tokyo?.available&&modes[mode]==='tokyo'?topRow('ThreeRT  ·  WebGPU',
+        t===ko?'스미다강 커플 주행에서 사용합니다.':'Available on the Sumida pair ride.',
+        '<input type="checkbox" data-option="tokyoRT" '+(opts.tokyoRT?'checked':'')+'>'):'')+
+      select(t.quality,'quality',t.ql)+
       (pad?.supported&&opts.quality===3?select('MetalFX','metal',pad.choices(t===ko),pad.mode,pad.mode>=3?pad.hint(t===ko):''):'')+
       (g.optics?.indirect?.capable?toggle('relight',t.relight):'')+
       select(t.camera,ride.alpine||ride.powder?'alpinePov':'pov',t.views,g.pov)+
       topRow(t.ref+' (W)',t.refHint,`<input type="number" min="30" max="550" step="5" value="${opts.reference}" data-option="reference">`)+
-      toggle('assist',t.assist)+toggle('companion',t.friend)+(ride.mountain?'':toggle('collect',t.rings))+
+      toggle('assist',t.assist)+(ride.networkRide?'':toggle('companion',t.friend))+(ride.mountain?'':toggle('collect',t.rings))+
+      (ride.route.atlas?toggle('guidance',t===ko?'다음 지점 안내':'Next landmark'):'')+
       toggle('reduced',t.screen)+toggle('sound',t.sound)+
       topRow(t.lang,'',`<select data-option="language"><option value="en" ${t===en?'selected':''}>English</option><option value="ko" ${t===ko?'selected':''}>한국어</option></select>`)+
       large('close',t.back,'right','primary')+large('help',t.help,'help','back')
@@ -410,38 +833,43 @@ function show(next){
     html+=routeGallery(t,mode)
   }else if(panel==='help'){
     heading=t.help
-    html='<p>'+(mode===10?t.tourHelp:ride.route?.atlas?t.atlasHelp:ride.mountain?t.descent:t.tips)+'</p><p>'+(ride.powder?t.snowHelp:ride.route.atlas?t.atlasRide:ride.mountain?t.descendHelp:t.auto)+'</p>'+
+    html='<p>'+(ride.networkRide?t.roomHelp:mode===10?t.tourHelp:ride.route?.atlas?t.atlasHelp:ride.mountain?t.descent:t.tips)+'</p><p>'+(ride.networkRide?(ride.route.atlas?t.atlasHelp:ride.mountain?t.descendHelp:t.tips):ride.powder?t.snowHelp:ride.route.atlas?t.atlasRide:ride.mountain?t.descendHelp:t.auto)+'</p>'+
       '<p>'+t.sceneTap+(!hardware?' '+t.powerTap:'')+'</p>'+
+      (team?.kind==='pair'&&!ride.networkRide?topRow(t===ko?'선두 교대':'Swap lead',
+        t===ko?'파트너 이름 옆 화살표로 순서를 바꿔요.':'Tap the arrows beside your partner’s name.','<kbd>Q</kbd>'):'')+
       topRow(ride.powder?t.skyChange:ride.route.atlas?t.lightMode:ride.mountain?t.weather:t.lightMode,'','<kbd>V</kbd>')+
-      t.keys.map((v,i)=>(i===0&&hardware)||(i===4&&mode!==0&&mode!==10&&!ride.mountain)?'':topRow(i===2&&ride.mountain?t.brake:v,'',`<kbd>${['↑ / ↓','← / →','Space','C','N','H','Esc'][i]}</kbd>`)).join('')+(!hardware?topRow(t.coastKey,'','<kbd>0</kbd>'):'')+large('close',t.back,'right','primary')+`<div class="info-links"><a href="${asset('credits.html')}${t===ko?'#ko':''}" target="_blank" rel="noopener">${t.credits} ↗</a><a href="${studioURL()}" rel="noopener noreferrer" target="_blank">${t.notes} ↗</a><a href="https://github.com/keeneye7/pelagic" rel="noopener noreferrer" target="_blank">${t.readCode} ↗</a></div>`
+      t.keys.map((v,i)=>(i===0&&hardware)||(i===4&&(ride.networkRide||mode!==0&&mode!==10&&!ride.mountain))?'':topRow(i===2&&ride.mountain?t.brake:v,'',`<kbd>${['↑ / ↓','← / →','Space','C','N','H','Esc'][i]}</kbd>`)).join('')+(!hardware?topRow(t.coastKey,'','<kbd>0</kbd>'):'')+large('close',t.back,'right','primary')+`<div class="info-links"><a href="${asset('credits.html')}${t===ko?'#ko':''}" target="_blank" rel="noopener">${t.credits} ↗</a><a href="${studioURL()}" rel="noopener noreferrer" target="_blank">${t.notes} ↗</a><a href="https://github.com/keeneye7/pelagic" rel="noopener noreferrer" target="_blank">${t.readCode} ↗</a></div>`
   }else if(panel==='device'){
     heading=t.pair
+    const inLobby=panelFrom==='team'&&isStart()&&!!client.data
+    const backToLobby=()=>large('close',t===ko?'대기실로 돌아가기':'Return to lobby','right','primary')
     const busy=trainer.state==='scanning'||trainer.state==='connecting'
     html=(trainer.releaseIssue?releaseWarning():'')+`<div class="note" id="tracker">${tracker()}</div>`+
       (trainer.bt&&!trainer.connected?'<p>'+t.pairing+'</p>':'')+controlCard()
     if(busy)html+=`<small>${t[trainer.state]}</small>`
     else if(trainer.bt){
-      if(trainer.connected)html+=large(isStart()?'go':'resume',isStart()?t.go:t.play,'play','primary')
+      if(trainer.connected)html+=inLobby?backToLobby():large(isStart()?'go':'resume',isStart()?t.go:t.play,'play','primary')
       if(trainer.device)html+=large('reconnect',t.again,'connect',trainer.connected?'secondary':'primary')
       html+=large('pair',trainer.device?t.scan:t.connect,'connect',trainer.device?'secondary':'primary')
       if(trainer.device)html+=large('disconnect',t.unpair,'','back')
     }else html+='<p>'+t.unsupported+'</p>'
-    if(!trainer.connected&&!busy&&isStart())html+=large('demo',t.test,'play','secondary')
+    if(!trainer.connected&&!busy&&isStart())html+=inLobby?backToLobby():large('demo',t.test,'play','secondary')
   }else if(panel==='pause'){
     heading=t.paused
     const blocked=hardware&&!trainer.read().valid
     if(hardware)html+=releaseWarning()
-    if(pad?.critical)html+='<p class="attention" role="alert">'+(t===ko?'기기가 식을 때까지 잠시 쉬어 주세요. 기록은 지금 저장할 수 있습니다.':'Ride paused while iPad cools. You can finish and save your ride now.')+'</p>'
+    if(pad?.critical)html+='<p class="attention" role="alert">'+(t===ko?'기기가 식을 때까지 잠시 쉬어 주세요. 기록은 지금 저장할 수 있습니다.':'Ride paused while your device cools. You can finish and save your ride now.')+'</p>'+large('finish',t.end,'','secondary')
     if(blocked)html+=`<p class="note">${t[sourceError]||t.stale}</p>`
     html+=`<div class="record"><div><small>${t.distance}</small><b>${short(ride.distance/1000)}</b>km</div><div><small>${t.elapsed}</small><b>${clock(ride.time)}</b></div></div>`
     if(pad)html+=pad.report(t===ko)
     html+=blocked?large('device',t.again,'connect','primary'):large('resume',t.play,'play','primary')
     html+=`<div class="pausebar">${large('options',t.settings,'tuning')+large('help',t.help,'help')}</div>`+
       (hardware&&!blocked?large('device',t.source,'connect'):'')+
-      large('rider',t.rider,'jersey')+large('routes',t.changeCourse,'journey')+
+      large('team',t===ko?'함께 달리기':'Ride together','journey')+
+      (ride.networkRide?'':large('rider',t.rider,'jersey')+large('routes',t.changeCourse,'journey'))+
       '<div class="pausebar">'+large('setPoint',readPlace()?t.replace:t.pin,'pin')+large('fullscreen',t.full,'full')+'</div>'+
       '<small class="store-hint" role="status">'+(storageNote==='failed'?t.noStorage:storageNote==='saved'?t.stored:t.pinInfo)+'</small>'+
-      large('finish',t.end,'','back')
+      (pad?.critical?'':large('finish',t.end,'','back'))
   }else if(panel==='summary'){
     heading=t.stats
     const values=[[t.distance,short(stats.distance/1000),'km'],[t.elapsed,clock(stats.time),''],[t.avg,stats.avgPower,'W'],[t.peak,stats.maxPower,'W'],
@@ -449,9 +877,12 @@ function show(next){
         [[t.count,stats.gates,''],[t.best,stats.best,''],[t.boosts,stats.bursts,'']]),[t.effort,stats.kj.toFixed(1),'kJ']]
     html=releaseWarning()+`<p>${ride.mixed?t.mixed:t.modes[mode]} · ${hardware?'BLE':t.simulation} · ${ride.route?.atlas?places[ride.route.mode].credit:ride.mountain||ride.tour?'© swisstopo':stats.points.toLocaleString()+' PTS'}</p>
       <div class="record">${values.map(([label,n,u])=>`<div><small>${label}</small><b>${n}</b>${u}</div>`).join('')}</div>`+
-      (pad?pad.report(t===ko):'')+large('save',t.save,'download')+large('home',t.home,'right','primary')
+      groupSummary(ride,t===ko)+(pad?pad.report(t===ko):'')+large('save',t.save,'download')+large('home',t.home,'right','primary')
   }
+  const keepFields=same&&panel==='team'&&!client.data&&client.state!=='connecting'
+  const retained=keepFields?['room-code','class-access'].map(id=>byId(id)).filter(Boolean):[]
   const oldScroll=style.querySelector('.panel')?.scrollTop||0
+  const focused=document.activeElement
   style.innerHTML=modal(heading,t,html)
   const body=style.querySelector('.panel')
   if(pad?.critical&&panel==='pause'){
@@ -459,8 +890,23 @@ function show(next){
     if(resume)resume.disabled=true
   }
   if(panel==='routes')body.classList.add('atlas')
+  if(panel==='team'){
+    body.classList.add('team-sheet')
+    if(same)body.style.animation='none'
+  }
+  if(panel==='team'&&client.lesson)showLesson()
   body.scrollTop=same&&panel!=='routes'?oldScroll:0
-  body.querySelector('button')?.focus({preventScroll:true})
+  let focus
+  for(const prior of retained){
+    const next=byId(prior.id)
+    if(!next||next.disabled)continue
+    next.value=prior.value
+    if(prior===focused){
+      focus=next
+      if(prior.selectionStart!=null)next.setSelectionRange(prior.selectionStart,prior.selectionEnd)
+    }
+  }
+  ;(focus??body.querySelector('button'))?.focus({preventScroll:true})
 }
 
 async function prepareMode(which=mode){
@@ -500,6 +946,7 @@ async function startPreview(){
 async function setMode(i,startPoint=null){
   const continuing=screen==='paused'&&panel==='routes'
   if(screen!=='home'&&!continuing)return
+  if(continuing&&ride.networkRide)return
   if(continuing&&i===mode){show('pause');return}
   place=startPoint
   storageNote=''
@@ -511,7 +958,11 @@ async function setMode(i,startPoint=null){
     screen='home'
   }
   if(continuing){
-    ride=newRide().continueFrom(ride)
+    const prior=ride
+    ride=newRide().continueFrom(prior)
+    ride.alone=prior.alone
+    ride.teamStats=prior.formation??prior.teamStats
+    if(prior.formation)connectPair(true)
     screen='paused'
     options();controls()
     g.render(ride,0,false)
@@ -531,7 +982,7 @@ function season(){
     controls();notify(ride.route.storm?t.blizzard:t.bluebird)
     return
   }
-  if(ride.tour)ride.route.snow=!ride.route.snow
+  if(ride.tour||ride.networkRide)ride.route.snow=!ride.route.snow
   else{mode=mode%2?mode+1:mode-1;ride.route.snow=mode%2===0}
   controls();notify(t.modes[(ride.extreme?7:5)+Number(ride.route.snow)])
 }
@@ -542,6 +993,7 @@ function changeView(){
   opts[key]=(g.pov+1)%cameraCount;g.pov=opts[key];settings();hint(t.views[g.pov],1.2)
 }
 function skip(){
+  if(ride.networkRide)return
   if(mode===0||ride.tour||ride.mountain)ride.skip()
 }
 function fullscreen(){
@@ -564,6 +1016,16 @@ function action(id){
     switchLanguage(t===ko?'en':'ko');settings();homeControls()
     ui.querySelector('[data-action="language"]')?.focus({preventScroll:true});return
   }
+  if(id==='tokyo'&&isStart()){show('options');return}
+  if(id.startsWith('theme-')&&panel==='options'){
+    opts.theme=applyTheme(id.slice(6));settings()
+    show('options')
+    style.querySelector('[data-action="theme-'+opts.theme+'"]')?.focus({preventScroll:true})
+    return
+  }
+  if(id.startsWith('lesson-')){client.command(id.slice(7));return}
+  if(id.startsWith('live-')){liveAction(id);return}
+  if(id==='team'||id.startsWith('team-')){teamAction(id);return}
   if(id==='preview'){startPreview();return}
   if(id==='clearStart'){place=null;home();return}
   if(id==='setPoint'&&panel==='pause'){
@@ -644,6 +1106,11 @@ style.addEventListener('change',e=>{
   }else if(key==='reference'){
     opts[key]=clamp(Math.round(el.valueAsNumber||165),30,550);el.value=opts[key]
   }else opts[key]=el.type==='checkbox'?el.checked:Number(el.value)
+  if(key==='companion'){
+    team.kind=opts.companion?'pair':'solo'
+    savePlan(team)
+    if(screen==='paused')connectPair(false)
+  }
   if(key==='quality')budget.reset()
   if(key==='pov'||key==='alpinePov'){
     delete ride.startView
@@ -685,9 +1152,15 @@ addEventListener('keydown',e=>{
     return
   }
   if(studio&&style.querySelector('dialog[open]'))return
-  if(code==='KeyR'&&hardware&&!e.repeat&&e.target?.type!=='text'){releaseControl();return}
+  if(code==='KeyR'&&hardware&&!e.repeat&&!e.target?.matches?.('input,textarea,select')){releaseControl();return}
   if(code==='Escape'&&!e.repeat){e.preventDefault();if(panel)closePanel();else pause();return}
   if(panel){
+    if((code==='Enter'||code==='NumpadEnter')&&e.target.id==='room-host'){
+      e.preventDefault();e.target.blur();return
+    }
+    if((code==='Enter'||code==='NumpadEnter')&&e.target.id==='room-code'){
+      e.preventDefault();liveAction('live-join');return
+    }
     if(code==='Tab'){
       const items=[...style.querySelectorAll('button:not([disabled]),input,select,a[href]')].filter(el=>el.getClientRects().length)
       const a=items[0],b=items[items.length-1]
@@ -716,6 +1189,7 @@ addEventListener('keydown',e=>{
   if(code==='KeyN')skip()
   if(code==='KeyM')action('sound')
   if(code==='KeyP')pause()
+  if(code==='KeyQ')teamAction('team-swap')
   if(code==='KeyH')toggleHUD()
 })
 addEventListener('keyup',e=>{
@@ -742,7 +1216,8 @@ function playing(dt){
   if(hardware&&!input.valid){pause('stale');return}
   if(hardware)trainer.control?.update(ride)
   uiTime+=dt
-  const pose=stepForDisplay(ride,dt,{...input,brake:pressed.has('brake'),steer:Number(pressed.has('right'))-Number(pressed.has('left'))})
+  let pose=stepForDisplay(ride,dt,{...input,brake:pressed.has('brake'),steer:Number(pressed.has('right'))-Number(pressed.has('left'))})
+  if(ride.networkRide)pose=onlinePose(pose,dt)
   for(const [event,n] of ride.events){
     if(event==='world'){budget.reset();options();controls();notify(chapterTitle(ride.r.ch),2.5)}
     if(event==='chapter')notify(chapterTitle(n),2.1)
@@ -797,12 +1272,14 @@ function draw(now){
   const dt=Math.max(0,(now-previous)*.001)
   previous=now
   if(!document.hidden&&!(import.meta.env.DEV&&window.lab?.fixed)){
+    if(panel==='team'&&client.lesson&&now-timeUnder>220){showLesson(now);timeUnder=now}
     if(panel==='rider'){if(!studio.room.suspended)studio.room.frame(dt)}
     else if(screen==='preview')previewSession.tick(dt)
     else if(screen==='ride'){
       if(pad?.diagnose&&dt>longestTick)longestTick=dt
-      if(dt>1)pause('stale')
-      else playing(dt)
+      const step=pad?pad.rideDelta(dt,ride.time):dt
+      if(step>1)pause('stale')
+      else playing(step)
     }
     else if(isStart()&&!panel&&!opts.reduced&&now-lastMenu>(pad?.menuInterval(now)??47)){
       g.render(ride,Math.min(pad?.menuDelta??.1,(now-lastMenu)*.001),true);lastMenu=now
@@ -863,6 +1340,7 @@ async function start(){
   }
   pad?.mark('imported')
   await g.load(canvas,pad?.createContext(canvas))
+  g.compactRiders=!!pad||matchMedia('(pointer: coarse)').matches
   if(pad){
     pad.mark('base')
     pad.bind(()=>{
@@ -881,6 +1359,11 @@ async function start(){
     g.optics.present=pad.present
   }
   g.hero.configure(readRider(pad?catalog().find(c=>c.name==='Yuna').fit:undefined))
+  team=readPlan(storedRider()??(pad?g.hero.profile:null),opts.companion)
+  if(['solo','pair','group','pacer'].includes(query.get('team'))){
+    team=plan({kind:query.get('team'),who:query.get('as'),kit:query.get('kit'),size:Number(query.get('size')),pace:query.get('pace'),order:query.get('order')})
+    opts.companion=team.kind!=='solo'
+  }
   let shaderError=''
   g.ren.debug.onShaderError=(gl,program,v,f)=>{
     shaderError=gl.getShaderInfoLog(f)||gl.getShaderInfoLog(v)||gl.getProgramInfoLog(program)
@@ -901,37 +1384,59 @@ async function start(){
   }
   loading.onProgress=undefined
   pad?.mark('loaded')
-  ready=true;home(staged)
+  let prepared=staged
+  if(pad?.native&&!query.has('studio')){
+    // Keep the progress screen up while Metal prepares its first scene.
+    // The editor has a separate context and does not depend on this draw.
+    if(!prepared)menuRide()
+    await pad.firstScene()
+    prepared=pad.native
+  }
+  ready=true;home(prepared)
   pad?.mark('home')
   if(shaderError)throw Error(shaderError)
   if(import.meta.env.DEV){
-    window.lab={g,RideSound,setupTake,get room(){return studio?.room},fixed:false,get ride(){return previewSession?.ride??ride},get preview(){return previewSession},trainer,get screen(){return screen},get shaderError(){return shaderError},
+    window.lab={g,RideSound,setupTake,get live(){return live},get client(){return client},get team(){return team},get panel(){return panel},get room(){return studio?.room},fixed:false,get ride(){return previewSession?.ride??ride},get preview(){return previewSession},trainer,get screen(){return screen},get shaderError(){return shaderError},
       view:(s)=>{ride.seek(s);g.render(ride,0,!!window.menu);return g.ren.info.render}}
   }
+  if(inviteCode||query.get('team')==='online'){
+    lobby.code=inviteCode
+    openTeam(true)
+    requestAnimationFrame(frame)
+    return
+  }
   if(query.get('studio')==='1')editRider()
-  const hairOptions={},pose=query.get('studio')
+  const hairOptions={},bikeOptions={},pose=query.get('studio')
+  // Share the same allowlist between showroom links and silent test
+  // rides. These previews do not overwrite the player's saved garage.
+  for(const key of ['bike','mtb','pavement','paint','visor','snowWear']){
+    if(choices[key].includes(query.get(key)))bikeOptions[key]=query.get(key)
+  }
   if(choices.hair.includes(query.get('hair')))hairOptions.hair=query.get('hair')
   if(choices.helmetHair.includes(query.get('helmet')))hairOptions.helmetHair=query.get('helmet')
-  if(['portrait','kit','fit','shape','motion','library','ride'].includes(pose)){
+  if(['portrait','kit','fit','shape','motion','library','ride','bike'].includes(pose)){
     const model=query.get('model')
     const outfit=query.get('outfit'),urban=['noir','hardtop','contour'].includes(outfit)
     const preset=pose==='shape'?(model==='male'?'Jin':'Yuna'):
       model==='female'&&['hardtop','contour'].includes(outfit)?'Yuna':null
-    const look=preset?{...catalog().find(entry=>entry.name===preset).fit}:
+    const starter=starterByName(query.get('rider'))
+    const look=starter?{...starter.fit}:preset?{...catalog().find(entry=>entry.name===preset).fit}:
       ['female','male'].includes(model)?{model,face:'one',hair:'signature',fringe:'part'}:{}
     if(['duo','tank','raceKit','noir','hardtop','contour'].includes(outfit)){
-      if(look.model)Object.assign(look,styling(look.model,outfit),{height:look.model==='female'?168:181,
+      if(starter)look.outfit=outfit
+      else if(look.model)Object.assign(look,styling(look.model,outfit),{height:look.model==='female'?168:181,
         skin:urban?'lily':outfit==='tank'?'rose':'sand',build:urban?'sculpt':'race',
         ...urban?{paint:'titanium',bike:'aero',footwear:'lace',visor:'autoLens'}:{}})
       else look.outfit=outfit
     }
-    editRider({pose,...look,...hairOptions,focusHelmet:!!hairOptions.helmetHair})
+    editRider({pose,...look,...bikeOptions,...hairOptions,expression:query.get('expression'),travelTest:query.get('travel')==='test',mountainView:choices.mtb.includes(query.get('mtb')),focusHelmet:!!hairOptions.helmetHair})
   }else if(!pose&&query.has('demo')&&!trainer.connected&&!trainer.device){
     // Try a built-in rider locally. Neither the rider profile nor a
     // device setting is written on entry. Never start a hardware run.
-    const chosen=catalog().find(c=>c.name.toLowerCase()===query.get('demo'))
+    const chosen=starterByName(query.get('demo'))
     if(chosen){
-      g.hero.configure({...chosen.fit,...hairOptions})
+      if(query.has('team')&&!query.has('as'))team.who='self'
+      g.hero.configure({...chosen.fit,...bikeOptions,...hairOptions})
       begin(true)
     }
   }

@@ -37,7 +37,7 @@ async function visit(lab,step,key,appKey){
   if(step==='store'){
     check(localStorage.getItem(key)===null&&localStorage.getItem(appKey)===null,'use a fresh test port')
     await Promise.all(Array.from(document.querySelectorAll('.rider-cards img'),img=>img.decode()))
-    check(document.querySelectorAll('.rider-cards img').length===5,'starter count')
+    check(document.querySelectorAll('.rider-cards img').length===6,'starter count')
     tick()
     const identity=g.hero.profile
     click('card','sample-1')
@@ -95,10 +95,10 @@ async function visit(lab,step,key,appKey){
     for(let i=0;i<3;i++){
       lib('sheet')
       check($('dialog').open&&room.suspended,'modal')
-      for(const [panel,w,h] of [['studio',2304,1536],['lineup',3072,1728],['view',1440,1200],['pieces',768,1024]]){
+      for(const [panel,w,h] of [['studio',2304,1536],['lineup',3072,1728],['view',1440,1200],['pieces',768,1024],['bikes',1280,800]]){
         click('sheet',panel)
         const canvases=document.querySelectorAll('.proof-stage canvas')
-        check(canvases.length===(panel==='pieces'?4:1),'panel count')
+        check(canvases.length===(panel==='bikes'?2:panel==='pieces'?4:1),'panel count')
         for(const canvas of canvases){
           check(canvas.width===w&&canvas.height===h,'size '+panel)
           const pixels=canvas.getContext('2d').getImageData(0,0,w,h).data
@@ -108,7 +108,8 @@ async function visit(lab,step,key,appKey){
         }
         check(take===snapshot(),'view changed pose or ride')
         if(!i){
-          if(panel==='pieces')click('piece','shoe')
+          if(panel==='bikes'){click('piece','road');click('piece','mtb')}
+          else if(panel==='pieces')click('piece','shoe')
           else lib('png')
         }
       }
@@ -125,7 +126,7 @@ async function visit(lab,step,key,appKey){
     check(samples[2].every((v,k)=>v<=samples[1][k]),'WebGL resource growth '+json(samples))
     const archive=await pending.get('Pelagic-character-lab.zip')
     check(archive.size>100000&&archive.type==='application/zip','archive')
-    for(const filename of ['Pelagic-studio.png','Pelagic-lineup.png','Pelagic-view.png','Pelagic-shoe.png']){
+    for(const filename of ['Pelagic-studio.png','Pelagic-lineup.png','Pelagic-view.png','Pelagic-shoe.png','Pelagic-road.png','Pelagic-mtb.png']){
       const blob=await pending.get(filename)
       check(blob.size>5000&&blob.type==='image/png',filename)
     }
@@ -163,7 +164,7 @@ try{
   const initial=sample(visit,'store',shelfKey,riderKey)
   open('tokyo&lang=en')
   const done=sample(visit,'restore',shelfKey,riderKey)
-  assert.equal(done.downloadCount,6)
+  assert.equal(done.downloadCount,8)
   assert.deepEqual(done.pose,[initial.pose.scene,initial.pose.time])
   assert.deepEqual(done.stats,[0,0])
   console.log(JSON.stringify({height:initial.height,...done},null,2))

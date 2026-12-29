@@ -152,6 +152,7 @@
   .studio-brand span{display:none}
 }
 @media(max-width:790px) and (orientation:portrait), (max-width:650px) and (min-height:450px){
+  .showroom{--camera-inset:env(safe-area-inset-top,0px)}
   .studio{grid-template-columns:100%;grid-template-rows:minmax(0,43%) minmax(0,57%);--pad:17px}
   .studio-brand,.studio-views{top:calc(10px + env(safe-area-inset-top));gap:9px;height:32px}
   .studio-brand b{font-size:24px}
@@ -260,8 +261,9 @@
 
 .studio .identity .segments button{padding-inline:2px}
 .studio .identity .face-picker button{font-variant-numeric:tabular-nums;font-size:clamp(10px,3.3cqw,13px)}
-.studio .identity{grid-template-columns:1.06fr 1fr}
+.studio .identity{grid-template-columns:.94fr 1.06fr}
 .studio .hair-picker{grid-template-columns:repeat(6,minmax(0,1fr))}
+.studio .hair-picker button:first-child{grid-column:1/-1}
 .studio .hair-picker button{font-size:clamp(9px,2.87cqw,12px);padding-inline:1px}
 .studio .skin-picker{justify-content:space-between;gap:6px}
 .studio .skin-picker button{flex-shrink:1;min-width:0}
@@ -317,13 +319,13 @@
 #studio-library .shelf-pager{display:flex;gap:4px;align-items:center}
 .shelf-pager small{margin-right:6px;font-variant-numeric:tabular-nums}
 .shelf-pager button{width:31px;height:29px;background:#ffffff12;border-radius:9px}
-.rider-cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,2.2cqw,12px)}
+.rider-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(3px,1.25cqw,8px)}
 .rider-cards button{flex-direction:column;min-width:0;padding:3px 3px 7px;background:#081b26;border:2px solid transparent;border-radius:14px}
 .rider-cards button img,.rider-cards button>svg{display:block;width:100%;aspect-ratio:20/23;object-fit:cover;border-radius:9px}
 .rider-cards button>svg{height:auto!important;width:100%!important;padding:16%;background:#21414d}
 .rider-cards button[aria-pressed=true]{border-color:var(--mint);background:#1e4148;color:var(--mint)}
 .rider-cards button:hover{background:#355360}
-.rider-cards span{max-width:100%;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+.rider-cards span{max-width:100%;font-size:clamp(10px,2.56cqw,12px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .shelf-source,.shelf-name,.shelf-files,.shelf-parts{display:flex;align-items:center;gap:7px}
 .shelf-source{margin-top:10px;min-height:36px}
 .shelf-source>span{margin-right:auto;min-width:0;display:grid;gap:2px}
@@ -415,4 +417,66 @@
   .studio-console{padding-right:env(safe-area-inset-right)}
   .studio-brand span{display:none}
   .studio-camera{left:calc(50% + env(safe-area-inset-left)/2)}
+}
+
+/* The two saved frames stay visible even on a narrow phone console. */
+.studio #studio-bike{gap:13px}
+#studio-bike .families button{height:44px;flex-direction:column;gap:2px;font-weight:700;line-height:1.12}
+#studio-bike .frame-views button{min-height:34px}
+#studio-bike .families button small{font-size:11px;line-height:1.16}
+.families small{font-weight:500;font-size:11px;opacity:.84}
+.frame-views button{font-weight:600;white-space:nowrap}
+#studio-bike .rigs{gap:7px}
+#studio-bike .rigs button{min-height:62px;padding:7px 10px 7px 7px;gap:12px}
+.frame-card{display:block;width:clamp(82px,29cqw,125px);height:auto;aspect-ratio:288/174;
+  border-radius:9px;background:#737f90;flex-shrink:0}
+#studio-bike .studio-field:has(.rigs)>div:first-child{display:none}
+#studio-bike .rigs span{min-width:0}
+#studio-bike .rigs small{font-size:11px;line-height:1.32;margin-top:3px}
+#studio-bike .rigs button>svg:last-child{flex-shrink:0}
+@container (max-width:359px){
+  .frame-views button{font-size:12px;padding:0 2px}
+  #studio-bike .rigs button{gap:8px}
+}
+@media(max-height:520px){
+  #studio-bike .families button{height:38px;gap:1px}
+  #studio-bike .frame-views button{min-height:31px}
+  #studio-bike .rigs button{min-height:49px;padding:4px}
+  .frame-card{width:72px}
+}
+
+.proof-stage.pieces.bikes{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(0,1fr);height:min(66dvh,33vw,410px)}
+@media(max-width:715px) and (orientation:portrait){
+  .proof-stage.pieces.bikes{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr));height:54dvh}
+  .proof .proof-nav .segments button{font-size:clamp(10px,3vw,12px)!important;white-space:nowrap;padding-inline:2px}
+}
+@media(orientation:landscape) and (max-height:790px){
+  .studio #studio-bike{gap:9px}
+  #studio-bike .rigs{gap:5px}
+  #studio-bike .rigs button{padding-block:4px}
+}
+@media(max-height:495px){
+  .proof-stage.pieces.bikes{height:100%}
+  .proof .proof-nav .segments button{min-width:0;padding:0 4px}
+}
+
+.travel-test{border:1px solid #81f7df44;background:#0b242c8a;border-radius:11px}
+.travel-test [data-ctrl=travel]{display:flex;gap:9px;width:100%;padding:5px 11px;
+  font-size:13px;min-height:41px;border-radius:11px;color:var(--mint)}
+.travel-test svg{width:16px;height:16px}
+.travel-test [aria-expanded=true] svg:last-child{transform:rotate(90deg)}
+.travel-test small{font-size:12px;line-height:1;margin-left:auto;color:var(--cool);font-variant-numeric:tabular-nums}
+#travel-controls{padding:0 12px 10px}
+#travel-controls label{display:grid;grid-template-columns:42px minmax(0,1fr) 60px;
+  gap:7px;align-items:center;font-size:13px}
+#travel-controls input{width:100%;height:36px;margin:0;accent-color:var(--mint);touch-action:none;cursor:pointer}
+#travel-controls input:disabled{cursor:default;opacity:.28}
+#travel-controls output{font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+#travel-controls div{display:flex;gap:8px;margin-top:3px}
+#travel-controls button{flex:1;font-size:12px;font-weight:650;min-height:34px;border-radius:8px;background:#afdcd81b}
+#travel-controls button:hover{background:#afdcd833}
+@container(max-width:354px){
+  .travel-test [data-ctrl=travel]{gap:6px;padding:5px 8px;font-size:12px}
+  .travel-test [data-ctrl=travel] svg:first-child{display:none}
+  #travel-controls label{grid-template-columns:31px minmax(0,1fr) 57px}
 }

@@ -4,23 +4,15 @@ import * as T from 'three'
 import {lensSky} from './instrument.js'
 import {rng,TAU,sin,cos,clamp} from './route.js'
 
-export const LABEL=9,GRIP=10
+export const GRIP=9
 let weave
 function fibres(){
   const n=512,rnd=rng(841),data=new Uint8Array(4*n*n)
-  const canvas=document.createElement('canvas')
-  canvas.width=n;canvas.height=144
-  const ctx=canvas.getContext('2d')
-  ctx.fillStyle='#fff'
-  ctx.font='italic 900 112px Arial'
-  ctx.textAlign='center'
-  ctx.fillText('PELAGIC',n/2,105,451)
-  const mask=ctx.getImageData(0,0,n,canvas.height).data
   for(let j=0;j<n;j++)for(let i=0;i<n;i++){
     const k=4*(i+j*n),x=i*TAU/n,y=j*TAU/n
     const yarn=sin(33*x+41*y+1.1*sin(9*x+4*y))*.084+cos(117*x-196*y)*.078
     data[k]=255*clamp(.5+yarn+(rnd()-.5)*.674)
-    data[k+3]=mask[4*(i+Math.floor(j*canvas.height/n)*n)+3]
+    data[k+3]=255
   }
   // Periodic packed height fields. Hydrophobic beads and the irregular
   // grains in a patch of adhering snow have different footprints.
@@ -54,7 +46,6 @@ function fibres(){
 const surface=`
   vec2 q=fibre.xy;
   float kind=fibre.z;
-  bool label=kind>8.5&&kind<9.5;
   vec2 screen=vec2(length(dFdx(q)),length(dFdy(q)));
   float span=max(screen.x,screen.y);
   float fine=1.-smoothstep(.48,1.47,span),medium=1.-smoothstep(1.36,4.7,span);
@@ -99,17 +90,12 @@ const surface=`
     rough=.72;rim=.147;
   }else if(kind<8.5){
     rough=.429;metal=.134;rim=.187;
-  }else if(label){
-    vec2 labelUV=vec2(.5+(q.x-.5)*fibre.w,1.-q.y);
-    float ink=texture2D(kitMap,labelUV).a;
-    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.44,.515,.538),ink);
-    relief=.18*ink;rough=.64;
   }else{
     vec2 tread=smoothstep(.23,.46,abs(fract(vec2(q.x+.71*q.y,q.x-.71*q.y)/3.3)-.5));
     relief=(.37-.414*max(tread.x,tread.y))*medium+.25*dye;
     rough=.772;rim=.104;
   }
-  float exposed=label?0.:smoothstep(-.09,.76,panelShade.x);
+  float exposed=smoothstep(-.09,.76,panelShade.x);
   float cling=(kind>3.5&&kind<4.5)||(kind>5.5&&kind<6.5)?.323:1.;
   float field=sin(.141*st.y+.414*st.x)+sin(.39*st.y-.11*st.x+cos(.132*st.x));
   float clump=smoothstep(.04,1.49,field+.51*coarse);

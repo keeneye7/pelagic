@@ -178,13 +178,13 @@ export class Kit {
     if(p&&Math.hypot(a[0]-p[0],a[1]-p[1],a[2]-p[2])<.05)last.push(b)
     else this.walks.push([a,b])
   }
-  mover(build,animate){
+  mover(build,animate,period){
     const group=new T.Group()
     const localKit=new Kit(group,this.data,this.route,this.U,this.material)
     localKit.animated=true
     build(localKit);localKit.flush()
     this.root.add(group)
-    this.actors.push({group,animate})
+    this.actors.push({group,animate,period})
   }
   step(time){
     for(const {group,animate} of this.actors){

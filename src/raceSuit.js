@@ -3,6 +3,8 @@ import {paint} from './models.js'
 import {kits,tones,shortDyes,hem} from './fit.js'
 import {contourPattern,contourDye,contourMotion} from './contour.js'
 import {hardPattern,hardDye} from './hardtop.js'
+import {limbSurface} from './limbLight.js'
+import {portraitKey} from './portraitKey.js'
 import {skinTile,dermis} from './dermis.js'
 import {Support,pedalTone} from './exertion.js'
 import {surfaces} from './riderData.js'
@@ -10,7 +12,7 @@ import {smooth,TAU,sin} from './route.js'
 
 let type
 const clips=new Map()
-function label(){
+export function label(){
   if(type)return type
   const c=document.createElement('canvas')
   c.width=512;c.height=128
@@ -44,6 +46,7 @@ function displacement(profile){
 const bind=`varying vec3 patternPoint;
 varying vec4 cover;
 varying vec2 drapeData;
+uniform float outerLayer;
 uniform float shortKit;
 uniform float tankKit;
 uniform float cityKit;
@@ -99,6 +102,22 @@ const shrink=`
     float flap=smoothstep(-.012,.013,d)*(1.-smoothstep(.0,.1,position.y));
     transformed+=normal*flap*(.0025+.007*exp(-abs(d)*15.));
   }
+  if(outerLayer>.5){
+    // The 3–9 mm lining stops before the collar, fingers and shoes.
+    // Bias relief towards the windward side of the elbow and knee.
+    float armBias=smoothstep(.05,.7,zones.x);
+    float limb=mix(-cutPoint.y,fabric.x,armBias);
+    float sealed=mix(smoothstep(-.893,-.768,cutPoint.y)*(1.-smoothstep(.505,.555,cutPoint.y)),
+                     1.-smoothstep(.47,.544,fabric.x),armBias);
+    float guard=smoothstep(.055,.23,limb)*(1.-smoothstep(.39,.46,limb));
+    float crease=sin(109.*limb+cutPoint.z*43.+2.*sin(22.*cutPoint.x-19.*limb));
+    float insulation=(.0014+.0024*outerLayer)+.0016*guard;
+    transformed+=normal*sealed*(insulation+.00086*crease*(.27+guard));
+  }
+  float highNeck=1.-shortKit-tankKit;
+  float seamLine=.532+.012*smoothstep(.003,.058,abs(cutPoint.x))+.007*smoothstep(-.011,.048,cutPoint.z)+.044*smoothstep(.054,.081,abs(cutPoint.x));
+  float welt=highNeck*smoothstep(.489,.523,cutPoint.y)*(1.-smoothstep(-.006,.003,cutPoint.y-seamLine));
+  transformed+=normal*welt*(.00184+outerLayer*.00043);
   float ribcage=(1.-smoothstep(.05,.68,zones.x))*smoothstep(.219,.363,y)*(1.-smoothstep(.382,.489,y));
   float forward=smoothstep(.011,.09,-position.z);
   float tether=ribcage*forward;
@@ -122,6 +141,7 @@ uniform vec3 inkMain;
 uniform vec3 inkDark;
 uniform vec3 inkFlash;
 uniform vec3 inkPrint;
+uniform float kitMark;
 uniform vec3 shortDye;
 uniform float legEdge;
 uniform float matchTop;
@@ -170,7 +190,9 @@ const dye=`
   float baseSeam=.071-.009*backPanel+.012*smoothstep(.018,.175,ax);
   float racer=min(binding,y-mix(bandHeight,baseSeam,tankKit));
   float sleeveEdge=.186-sleeve;
-  float neck=.533+.065*smoothstep(.017,.078,ax)+.013*backPanel;
+  // Both ends of the folded collar stay below the 552–558 mm neck
+  // ring. A raised side used to hit the edge of the body cut outright.
+  float neck=.532+.012*smoothstep(.003,.058,ax)+.007*backPanel+.044*smoothstep(.054,.081,ax);
   float zipFit=min(y-.069,min(neck-y,mix(.21,sleeveEdge,smoothstep(.03,.49,cover.x))));
   float topEdge=mix(zipFit,racer,shortKit+tankKit);
   if(cityKit>.5){
@@ -183,14 +205,21 @@ const dye=`
   }
   ${hardPattern}
   ${contourPattern}
+  if(outerLayer>.5){
+    // From the clavicle to the wrist. Follow the sleeve (not bind Y)
+    // so that the underarm never cuts a hole in the jacket.
+    float jacket=min(y-.046,neck-y);
+    topEdge=mix(jacket,.538-sleeve,arm);
+  }
   float topMask=edgeAA(topEdge);
   float waist=mix(.104,.081,shortKit)+.022*backPanel+.026*smoothstep(.018,.165,ax);
   if(hardKit>.5)waist=.125+.017*backPanel+.012*smoothstep(.021,.14,ax);
-  float hem=legEdge+.014*smoothstep(.082,.181,ax);
+  float hem=outerLayer>.5?-.831:legEdge+.014*smoothstep(.082,.181,ax);
   float bottomEdge=min(y-hem,waist-y);
   float lowMask=edgeAA(bottomEdge)*(1.-smoothstep(.19,.74,cover.x));
   if(proofMode>1.5&&max(topMask,lowMask)<.5)discard;
   float sockEdge=mix(-.69,-.808,cityKit+.55*hardKit)-y;
+  if(outerLayer>.5)sockEdge=-.804-y;
   float shins=edgeAA(sockEdge);
   float cuffs=(1.-tankKit-hardKit)*edgeAA(sleeve-.461)*smoothstep(.6,.91,cover.x)*(1.-smoothstep(.49,.94,cover.w));
   float rain=1.-shortKit-tankKit;
@@ -223,6 +252,26 @@ const dye=`
   cloth=mix(cloth,inkDark,rain*arm*edgeAA(.041-sleeveEdge));
   cloth=mix(cloth,inkFlash,rain*arm*piping(sleeveEdge-.031,.004));
   cloth=mix(cloth,navy,piping(x,.0031)*(1.-backPanel)*rain);
+  // A pair of offset ice-blue lines follows the shoulder yoke, then
+  // rises over the side panels. Leave the rear print and pocket clear.
+  if(kitMark>1.5&&rain>.5){
+    // Two rising bands share the same line across both jersey cuts.
+    float ribbon=y+.35*x-.245+.019*sin(17.*x-1.05);
+    float inset=edgeAA(.029-abs(ribbon));
+    cloth=mix(cloth,inkDark,.87*edgeAA(-ribbon-.048));
+    cloth=mix(cloth,inkFlash,inset);
+    cloth=mix(cloth,inkPrint,piping(ribbon-.049,.006));
+    cloth=mix(cloth,inkPrint,piping(ribbon+.042,.002));
+    cloth=mix(cloth,inkPrint,arm*edgeAA(.048-sleeveEdge));
+    cloth=mix(cloth,inkDark,arm*piping(sleeveEdge-.023,.004));
+  }else if(kitMark>.5&&rain>.5){
+    float arc=y-.292-.52*ax-.044*smoothstep(.085,.21,ax);
+    float cut=1.-smoothstep(.183,.251,ax);
+    float razor=piping(arc,.0023)+piping(arc+.015,.0011);
+    cloth=mix(cloth,inkDark,.64*edgeAA(-arc)*cut);
+    cloth=mix(cloth,inkFlash,clamp(razor*cut,0.,1.));
+    cloth=mix(cloth,inkPrint,.85*piping(arc-.007,.00091)*cut);
+  }
   float word=printName(vec2(.5+x/mix(.211,.091,shortKit),.5+(y-mix(.385,.334,shortKit))/mix(.051,.023,shortKit)));
   float badge=printName(vec2(.5-(x+.064)/.068,.5+(y-.383)/.016));
   if(proofMode<.5)cloth=mix(cloth,inkPrint,mix(badge,word,backPanel));
@@ -231,6 +280,36 @@ const dye=`
   // Marled knit. The base dye, cross yarn, flatlock stitches and
   // compression folds are attached to the rest pose, never screen space.
   float foldHeight=0.;
+  if(outerLayer>.5){
+    // Wind panels, articulated knee insert, bonded cuff and a thin
+    // reflective seam. All distances are metres in the relaxed pose.
+    float elbow=sleeve-.278-.21*z;
+    float knee=y+.423+.024*cos(27.*(ax-.116))+.23*z;
+    float guard=edgeAA(.097-abs(knee))*(1.-backPanel);
+    float seam=piping(abs(knee)-.096,.003)*guard;
+    float cuff=edgeAA(sleeve-.44)*arm;
+    float insert=edgeAA(elbow)*arm;
+    float edge=piping(elbow-.066,.0036)*arm;
+    float slash=piping(elbow+.092,.0017)*arm;
+    float gathers=sin(228.*sleeve+42.*z+1.4*sin(39.*x-57.*z));
+    float gatherMask=arm*exp(-abs(elbow)*18.);
+    float pleats=sin(196.*knee+23.*ax+1.52*sin(57.*z-32.*y))*
+                 exp(-abs(knee)*17.)*smoothstep(-.082,.052,z);
+    float shadowBand=piping(sleeve-.419,.021)*arm;
+    vec3 facingWool=mix(inkDark,inkMain,.175);
+    cloth=mix(cloth,inkMain,arm*edgeAA(sleeve-.11));
+    cloth=mix(cloth,facingWool,.69*insert);
+    cloth=mix(cloth,inkDark,max(cuff,shadowBand));
+    cloth=mix(cloth,inkFlash,max(edge,slash));
+    cloth=mix(cloth,inkPrint,.82*arm*piping(elbow-.073,.0011));
+    shorts=mix(shorts,mix(navy,inkDark,.283),guard);
+    shorts*=1.-.37*seam;
+    shorts=mix(shorts,inkFlash,piping(knee+.122,.003)*edgeAA(ax-.115)*.69);
+    float wrinkle=(gathers*gatherMask*topMask+pleats*lowMask);
+    foldHeight+=.00084*wrinkle+.00053*(edge+seam)+.00087*cuff;
+    cloth*=1.+.081*wrinkle;
+    shorts*=1.+.067*wrinkle;
+  }
   if(tankKit>.5){
     float horizontal=x+.58*z;
     float vertical=y+.013*sin(12.*x+9.*y)+.063*z;
@@ -297,7 +376,8 @@ const dye=`
   float hemShadow=(1.-smoothstep(.0,.009,abs(topEdge)))*.21+(1.-smoothstep(.0,.009,abs(bottomEdge)))*.18;
   vec3 sock=mix(vec3(.89,.915,.875),inkDark,piping(sockEdge-.026,.005));
   vec4 grainSkin=textureAtRest(patternPoint);
-  vec3 complexion=tissue(skinDye,grainSkin,.43)*(1.-hemShadow);
+  vec2 anatomy=neckDetail(patternPoint);
+  vec3 complexion=tissue(skinDye,grainSkin,.43)*(1.-hemShadow-anatomy.y);
   float knee=exp(-pow(abs((y+.45)/.057),2.))*cover.z;
   float elbow=exp(-pow(abs((sleeve-.259)/.048),2.))*arm;
   float wrist=exp(-pow(abs((sleeve-.51)/.038),2.))*arm;
@@ -335,6 +415,13 @@ const dye=`
   float definition=.073*flank*(1.-backPanel)+.102*lumbar*hollow;
   complexion*=1.-.47*navel;
   complexion*=1.+skinArea*(vec3(-.112,-.137,-.161)+blood+undertone-flecks-definition);
+  vec3 muscle=vec3(0.);
+  float limbLOD=1.-smoothstep(.0007,.0028,max(fwidth(x),fwidth(y)));
+  if(max(topMask,lowMask)<.999&&shins<.999){
+    muscle=limbDetails(patternPoint,sleeve,arm,cover.z,pump,pulse);
+    muscle.z*=limbLOD;
+    complexion*=1.-muscle.y-muscle.z*vec3(.087,.024,.009);
+  }
   float sheen=skinArea*(.028+.036*highlight+.017*pulse+.019*pump);
   float skinRough=.549+.122*(grainSkin.b-.5)-sheen;
   if(pendant>.5&&proofMode<1.5){
@@ -352,6 +439,22 @@ const dye=`
     complexion=mix(complexion,metal*link,chain);
     complexion=mix(complexion,metal*(.85+glint)*facets,stone);
   }
+  float weltArea=rain*smoothstep(.491,.506,y);
+  float welt=weltArea*piping(topEdge-.0076,.0076);
+  float hemLine=weltArea*piping(topEdge-.0148,.00071);
+  float zipTooth=rain*(1.-backPanel)*piping(x,.00175)*topMask;
+  float rack=.5+.5*sin(y*3179.+3.*step(0.,x));
+  float stop=rain*(1.-backPanel)*piping(x,.00342)*piping(topEdge-.0104,.0067);
+  float pull=x-.16*(topEdge-.012);
+  float tab=rain*(1.-backPanel)*edgeAA(.0025-length(vec2(pull,(topEdge-.019)*.273)));
+  float slot=piping(pull,.00087)*piping(topEdge-.021,.0028);
+  tab*=1.-slot;
+  cloth=mix(cloth,mix(inkMain,inkDark,.56),.38*welt);
+  cloth=mix(cloth,vec3(.18,.211,.237),zipTooth*(.28+.33*rack));
+  cloth*=1.-.27*hemLine;
+  cloth=mix(cloth,vec3(.091,.106,.122),stop);
+  cloth=mix(cloth,inkPrint*(.51+92.*pull),tab);
+  complexion*=1.-weltArea*(1.-smoothstep(0.,.0075,-topEdge))*.312;
   vec3 dyeColor=mix(complexion,shorts,lowMask);
   dyeColor=mix(dyeColor,cloth,topMask);
   dyeColor=mix(dyeColor,sock,shins);
@@ -376,6 +479,7 @@ const dye=`
   dyeColor*=1.+.054*ridge-.041*taut;
   foldHeight=foldHeight*(1.-.41*taut)+.00068*ridge;
   float lip=stretch-.00054*crease+.00087*edgeH+.00039*(pipingH+cuffH)*(1.-tankKit-hardKit)+.000082*weave*lod*woven+foldHeight*woven;
+  lip+=.00046*welt-.00027*hemLine+.00021*zipTooth*lod*rack+.00081*stop+.00072*tab;
   float channel=max(0.,min(.294-y,y-bandHeight));
   float lines=sin((x+.26*z)*2011.)*band*lod*edgeAA(channel);
   float ribbed=1.+.098*lines;
@@ -386,31 +490,36 @@ const dye=`
   vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
   // Real-world microrelief in metres, filtered by the existing mip chain.
   float pores=.000077*(grainSkin.r-.5)+.000121*(grainSkin.b-.5);
-  lip+=(1.-woven)*skinArea*pores;
+  lip+=(1.-woven)*(skinArea*pores+anatomy.x+muscle.x);
   vec2 heightSlope=vec2(dFdx(lip),dFdy(lip));
   float closeUp=1.-smoothstep(.0028,.0063,max(length(sx),length(sy)));
 `
 
-export function raceMaterial(profile){
+export function raceMaterial(profile,outerLayer=0){
   const [main,dark,flash,print]=kits[profile.jersey].map(c=>paint(c))
   const clock=new T.Vector4(0,0,0,.25),loadPose=new T.Vector4(0,0,0,0)
   const negative=new T.Vector4(),positive=new T.Vector4()
   const contour=profile.outfit==='contour',sport=contour||profile.outfit==='hardtop'
   const physiology=new T.Vector2(),support=new T.Vector3(),inertia=new Support(sport?.59:profile.outfit==='raceKit'?.66:profile.outfit==='tank'?.87:.76)
+  const joint=surfaces[profile.model+'.bind']
+  const jointOrigin=new T.Vector4(joint[3],joint[4],joint[12],joint[13])
   const mat=new T.MeshStandardMaterial({roughness:.59})
   const proofMode={value:0},divided={value:0}
-  mat.customProgramCacheKey=()=> 'pelagic-fit-v1'
+  mat.customProgramCacheKey=()=> 'pelagic-fit-v3'
+  mat.userData.stage={value:0}
   mat.onBeforeCompile=s=>{
-    const bindings={poreTile:skinTile(),physiology,negative,positive,support,inkMain:main,inkDark:dark,inkFlash:flash,inkPrint:print,
+    const bindings={outerLayer,neckBuild:profile.model==='female'?.12:1,jointOrigin,poreTile:skinTile(),physiology,negative,positive,support,inkMain:main,inkDark:dark,inkFlash:flash,inkPrint:print,kitMark:['tide','coral'].includes(profile.jersey)?2:+(profile.jersey==='eclipse'),
       shortDye:paint(shortDyes[profile.shorts]),matchTop:+(profile.shorts==='matching'),legEdge:hem(profile),
       skinDye:paint(tones[profile.skin]),shortKit:+['duo','hardtop','contour'].includes(profile.outfit),hardKit:+sport,contourKit:+contour,typeMark:label(),
       tankKit:+['tank','noir'].includes(profile.outfit),cityKit:+(profile.outfit==='noir'),
       pendant:['plain','drop','golden'].indexOf(profile.jewel),loadPose,ripple:displacement(profile),clockFold:clock}
     for(const [key,value] of Object.entries(bindings))s.uniforms[key]={value}
     s.uniforms.proofMode=proofMode
+    s.uniforms.skinStage=mat.userData.stage
     s.uniforms.divided=divided
     s.vertexShader=bind+transfer+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+shrink)
-    s.fragmentShader=bind+dermis+panels+s.fragmentShader
+    s.fragmentShader='uniform float skinStage; '+bind+dermis+limbSurface+panels+s.fragmentShader
+      .replace('#include <shadowmap_pars_fragment>',portraitKey)
       .replace('#include <color_fragment>',dye)
       .replace('#include <normal_fragment_maps>',`
         #include <normal_fragment_maps>

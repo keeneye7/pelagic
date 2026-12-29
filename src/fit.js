@@ -12,10 +12,10 @@ export const neutralForm=Object.freeze({iris:'nativeIris',...Object.fromEntries(
 export const defaults=Object.freeze({
   ...neutralForm,
   model:'male',height:178,face:'one',build:'race',skin:'honey',hair:'signature',fringe:'part',tint:'umber',helmetHair:'sameHair',
-  jewel:'plain',visor:'autoLens',outfit:'raceKit',jersey:'lagoon',shorts:'matching',inseam:'autoLength',footwear:'dial',bike:'aero',paint:'flare'
+  jewel:'plain',visor:'autoLens',outfit:'raceKit',snowWear:'warmShell',jersey:'lagoon',shorts:'matching',inseam:'autoLength',footwear:'dial',bike:'aero',mtb:'linkage',pavement:'roadPaved',paint:'flare'
 })
 export const tones={lily:0xf1d1cb,porcelain:0xffd6b8,rose:0xe9c4b1,sand:0xebb08c,honey:0xcf8d66,umber:0xaa6846,cocoa:0x80482e,ebony:0x532f23}
-export const tints={espresso:0x3f3335,ink:0x24202a,umber:0x563328,copper:0xb85a30,gold:0xe5b874,silver:0xcec5b7}
+export const tints={espresso:0x3f3335,ink:0x24202a,umber:0x563328,copper:0xb85a30,gold:0xe8bf8d,silver:0xe2dfdc}
 // Jersey, side panel, signal and lettering. The same accents continue
 // onto the helmet, sleeve cuffs, leg grippers and weatherproof shells.
 export const kits={
@@ -27,7 +27,10 @@ export const kits={
   azalea:[0xc83465,0x782446,0xffb996,0xfff2e7],
   iris:[0x7769d9,0x382b77,0x9bffef,0xf8f4ff],
   solar:[0xf9be2b,0xd9791c,0x362e35,0x282133],
-  midnight:[0x26394c,0x141f2d,0xf96534,0xfff7e8]
+  midnight:[0x26394c,0x141f2d,0xf96534,0xfff7e8],
+  eclipse:[0x243454,0x111726,0x7ee8ff,0xf1f5ff],
+  tide:[0x087c86,0x10263b,0x84f8de,0xfcfbef],
+  coral:[0xed5941,0x621d38,0xffba70,0xfff9e6]
 }
 // The default follows the selected top. Independent dyes remain available
 // when the cut or jersey changes.
@@ -35,7 +38,7 @@ export const shortDyes={matching:0x243544,graphite:0x252630,merlot:0x6e2342,mari
   pine:0x175449,violet:0x503876,stone:0x766c64}
 export const hemlines={shortCut:-.193,midCut:-.249,bibCut:-.338}
 export const hem=p=>hemlines[p.inseam]??(p.outfit==='contour'?-.217:p.outfit==='hardtop'?-.197:p.outfit==='duo'?-.221:p.outfit==='tank'?-.195:p.outfit==='noir'?-.17:-.338)
-// Frame base, highlight, lettering.
+// Frame base, highlight, secondary finish.
 export const paints={
   flare:[0xfc4c26,0xffab43,0x391e20],reef:[0x00b7ac,0x91ffe5,0x143537],
   pearl:[0xe2e9ed,0xffffff,0x22313e],titanium:[0xb19676,0xffe6b1,0x28232d],
@@ -44,11 +47,20 @@ export const paints={
 }
 export const choices={
   iris:Object.keys(irises),
-  model:['male','female'],face:['one','two','three','four','five'],build:['climb','race','sprint','sculpt'],hair:['signature','crop','tail','braid','knot','bob','long','half','twins','sideTail','wave','cascade'],
+  model:['male','female'],face:['one','two','three','four','five','six'],build:['climb','race','sprint','sculpt'],hair:['signature','crop','tail','braid','knot','bob','long','half','twins','sideTail','wave','cascade','swell'],
   helmetHair:['sameHair','tie','plait','bun'],fringe:['part','swept','slick'],skin:Object.keys(tones),tint:Object.keys(tints),jersey:Object.keys(kits),
   jewel:['plain','drop','golden'],visor:['autoLens','clearView','shade'],
-  outfit:['raceKit','duo','tank','contour','hardtop','noir'],shorts:Object.keys(shortDyes),inseam:['autoLength',...Object.keys(hemlines)],
-  footwear:['dial','lace','strap'],bike:['aero','summit','gravel'],paint:Object.keys(paints)
+  snowWear:['warmShell','sameKit'],outfit:['raceKit','duo','tank','contour','hardtop','noir'],shorts:Object.keys(shortDyes),inseam:['autoLength',...Object.keys(hemlines)],
+  footwear:['dial','lace','strap'],bike:['aero','summit','gravel','arch'],mtb:['hardtail','linkage','coil'],pavement:['roadPaved','mtbPaved'],paint:Object.keys(paints)
+}
+// Resolve a cold-weather layer without changing the rider card. The
+// original cut and jewellery return on the first warm segment.
+export function layersFor(p,terrain){
+  if(terrain==='powder'||terrain==='thermal'||terrain==='snowTrail'){
+    if(p.snowWear==='sameKit')return {layer:0,fit:p}
+    return {layer:2,fit:{...p,outfit:'raceKit',jewel:'plain'}}
+  }
+  return {layer:terrain==='trail'&&p.outfit==='raceKit'?1:0,fit:p}
 }
 // These are suggestions. A look never changes stature, physique, model,
 // skin tone or the bike when tried from inside the studio.
@@ -68,9 +80,18 @@ export function profile(raw){
   if(Number.isFinite(raw?.height))p.height=Math.min(maxHeight,Math.max(minHeight,Math.round(raw.height)))
   return p
 }
+// Studio, snow and transforming routes explicitly select their chassis.
+// A paved road can use either family, independent of its world axes.
+export const usesRoadBike=(sample,p)=>sample.paved?p?.pavement!=='mtbPaved':!!sample.alpine
+export function storedRider(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(riderKey))
+    if(raw&&typeof raw==='object'&&!Array.isArray(raw))return profile(raw)
+  }catch{}
+  return null
+}
 export function readRider(initial){
-  try{return profile(JSON.parse(localStorage.getItem(riderKey))??initial)}
-  catch{return profile(initial)}
+  return storedRider()??profile(initial)
 }
 export function saveRider(p){
   try{localStorage.setItem(riderKey,JSON.stringify(profile(p)));return true}
@@ -79,7 +100,7 @@ export function saveRider(p){
 export const haircut=p=>p.hair==='signature'?(p.model==='female'?'tail':'crop'):p.hair
 // Keep the off-bike cut as the source. Short cuts ignore the stored tie
 // until the rider chooses long hair again.
-export const canTie=p=>!['crop','bob'].includes(haircut(p))
+export const canTie=p=>!['crop','bob','swell'].includes(haircut(p))
 export function helmetStyle(p){
   const style=haircut(p)
   if(!canTie(p))return style
@@ -113,7 +134,7 @@ export function dimensions(p){
 }
 
 // Place the cleat exactly at the pedal spindle even when the ankle rolls.
-export function pedal(crank,side,shoe,rise=0){
+export function pedal(crank,side,shoe,rise=0,arm=.17){
   const phase=crank+(side>0?Math.PI:0)
   // Raise the heel during the loaded part of a standing stroke.
   // Recompute the complete ankle offset about the locked cleat.
@@ -121,8 +142,8 @@ export function pedal(crank,side,shoe,rise=0){
   const s=Math.sin(pitch),c=Math.cos(pitch)
   return {
     phase,pitch,x:side*.116,
-    y:.321+.17*Math.sin(phase)+shoe*(.075*c-.069*s),
-    z:.094+.17*Math.cos(phase)+shoe*(.075*s+.069*c)
+    y:.321+arm*Math.sin(phase)+shoe*(.075*c-.069*s),
+    z:.094+arm*Math.cos(phase)+shoe*(.075*s+.069*c)
   }
 }
 // Constrain the hip to the intersection of two leg-reach spheres. Soften

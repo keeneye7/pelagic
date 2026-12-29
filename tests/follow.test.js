@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Group,PerspectiveCamera,Vector3} from 'three'
-import {cameraCount,frontView,followView,followCamera} from '../src/riderCamera.js'
+import {cameraCount,frontView,followView,followCamera,driveCamera,driveView,rideNear} from '../src/riderCamera.js'
 import {profile,dimensions} from '../src/fit.js'
 import {en,ko} from '../src/ui.js'
 import {marker,readPlace} from '../src/places.js'
@@ -9,6 +9,7 @@ import {marker,readPlace} from '../src/places.js'
 test('each camera retains its index and an explicit close-follow bookmark can be restored',()=>{
   assert.equal(frontView,3)
   assert.equal(followView,4)
+  assert.equal(driveView,5)
   for(const t of [ko,en]){
     assert.equal(t.views.length,cameraCount)
     assert.equal(new Set(t.views).size,cameraCount)
@@ -80,4 +81,56 @@ test('the mini and phone frame both wheels while looking into a switchback',()=>
     followCamera(camera,{root,fit},view,true)
     assert.ok(still.equals(camera.position))
   }
+})
+
+test('drive-side framing keeps tires, helmet, hands, ski, board and wing tips inside the frustum',()=>{
+  const root=new Group(),camera=new PerspectiveCamera(45,1,rideNear,16500)
+  const p=new Vector3()
+  function visible(x,y,z){
+    p.set(x,y,z).applyQuaternion(root.quaternion).add(root.position).project(camera)
+    assert.ok(Math.abs(p.x)<.94&&Math.abs(p.y)<.94&&Math.abs(p.z)<1,'clipped '+p.toArray())
+  }
+  for(const route of [{width:1.3},{width:4.1},{width:5,powder:true},{surf:1},{air:1}]){
+    for(const aspect of [21/9,16/9,1,.625,9/19.5])for(const height of [150,168,205]){
+      const fit=dimensions(profile({model:'female',height,build:'sculpt'}))
+      camera.aspect=aspect
+      for(const lean of [-.68,-.27,0,.27,.68])for(const pitch of [-.677,-.47,0,.13,.445])for(const time of [0,10,23,27.63]){
+        const bank=route.air?lean*.52:lean
+        root.rotation.set(pitch,.39,bank,'YXZ')
+        root.position.set(580,2.11,-24)
+        const r={pitch,yaw:.39,bank:.2*bank,curvature:-.13*bank,...route}
+        driveCamera(camera,{root,fit},{r,lane:.647},time,false)
+        assert.ok(camera.fov>19&&camera.fov<81)
+        camera.updateProjectionMatrix()
+        camera.updateMatrixWorld(true)
+        for(const s of [-1,1]){
+          visible(s*.099,1.646+1.36*fit.lift,-.373)
+          visible(s*.105,1.574+1.36*fit.lift,-.494)
+          visible(s*.431,.973,-.634)
+          for(let i=0;i<24;i++){
+            const a=i*Math.PI/12
+            visible(s*.04,.355-.362*Math.cos(a),(s<0?.538:-.58)+.36*Math.sin(a))
+          }
+          if(r.powder)visible(s*.092,.249,-1.442)
+          if(r.surf){visible(.04,.347,-1.45);visible(s*.14,.18,1.219)}
+          if(r.air)visible(s*2.951,1.31,1.25)
+        }
+      }
+    }
+  }
+})
+test('the drive-side lens ignores pedalling sway, obeys reduced motion and follows rebasing',()=>{
+  const root=new Group(),cam=new PerspectiveCamera(45,1.55,rideNear,16500)
+  const fit=dimensions(profile({model:'male',height:180}))
+  const r={pitch:-.12,yaw:1.66,bank:.2,width:1.72},ride={r,lane:.73}
+  function shot(rock,shift,time=0,reduced=false){
+    root.rotation.set(r.pitch,r.yaw,.32+rock,'YXZ')
+    root.position.set(2,4,shift)
+    driveCamera(cam,{root,fit,effort:{rock}},ride,time,reduced)
+    return [cam.fov,cam.near,...cam.position.clone().sub(root.position).toArray(),...cam.quaternion.toArray()]
+  }
+  const ref=shot(0,-20)
+  const next=shot(.049,52)
+  assert.ok(ref.every((n,i)=>Math.abs(n-next[i])<1e-10))
+  assert.deepEqual(shot(0,4,0,true),shot(0,4,193,true))
 })

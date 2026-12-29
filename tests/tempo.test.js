@@ -27,16 +27,16 @@ test('the Contour card survives a hair change and a v1 migration only fills omit
   assert.equal(current.fit.jewel,'plain')
   assert.equal(current.fit.hair,'wave')
   assert.equal(current.fit.build,'sculpt')
-  const original=Object.fromEntries(Object.entries(current.fit).filter(([k])=>!Object.hasOwn(neutralForm,k)))
+  const original=Object.fromEntries(Object.entries(current.fit).filter(([k])=>k!=='snowWear'&&k!=='pavement'&&k!=='mtb'&&!Object.hasOwn(neutralForm,k)))
   assert.equal(Object.keys(original).length,18)
-  assert.deepEqual(openRecipe({...current,fit:original}).fit,{...original,...neutralForm})
+  assert.deepEqual(openRecipe({...current,fit:original}).fit,{...original,...neutralForm,snowWear:defaults.snowWear,pavement:defaults.pavement,mtb:defaults.mtb})
   const {helmetHair,...prior}=original
   assert.equal(Object.keys(prior).length,17)
-  assert.deepEqual(openRecipe({...current,fit:prior}).fit,{...prior,...neutralForm,helmetHair:defaults.helmetHair})
+  assert.deepEqual(openRecipe({...current,fit:prior}).fit,{...prior,...neutralForm,snowWear:defaults.snowWear,pavement:defaults.pavement,mtb:defaults.mtb,helmetHair:defaults.helmetHair})
   const {jewel,visor,...old}=prior
   assert.equal(Object.keys(old).length,15)
-  assert.deepEqual(openRecipe({...current,fit:old}).fit,{...old,...neutralForm,jewel:defaults.jewel,visor:defaults.visor,helmetHair:defaults.helmetHair})
-  for(const patch of [{helmetHair:'go'},{helmetHair:null},{jewel:'glass'},{visor:null},{jewel:''},{fringe:undefined},{outfit:'bad'}])
+  assert.deepEqual(openRecipe({...current,fit:old}).fit,{...old,...neutralForm,snowWear:defaults.snowWear,pavement:defaults.pavement,mtb:defaults.mtb,jewel:defaults.jewel,visor:defaults.visor,helmetHair:defaults.helmetHair})
+  for(const patch of [{snowWear:'fake'},{snowWear:null},{pavement:'tarmac'},{mtb:'no-such-bike'},{mtb:null},{helmetHair:'go'},{helmetHair:null},{jewel:'glass'},{visor:null},{jewel:''},{fringe:undefined},{outfit:'bad'}])
     assert.throws(()=>openRecipe({...current,fit:{...old,...patch}}))
   const model={...current.fit,jewel:'drop',visor:'clearView',hair:'cascade'}
   const hair=mergeLook(current.fit,model,'hair')
@@ -115,24 +115,47 @@ test('the sport silhouette keeps neck, wrists and ankle attachments fixed',()=>{
 test('the loose front lock tracks the shoulder and returns exactly after a squat',()=>{
   const head=new Group(),torso=new Group()
   const move=groom(head,yuna.fit)
-  const mesh=head.children.find(c=>c.morphTargetInfluences?.length===5)
-  const pos=mesh.geometry.attributes.position
+  const mesh=head.getObjectByName('Shoulder waves')
+  const {position:pos,tangentHair}=mesh.geometry.attributes
+  const rest=samples(pos)
+  assert.deepEqual(mesh.geometry.morphAttributes,{})
+  assert.ok(mesh.customDepthMaterial?.isMeshDepthMaterial)
+  const point=new Vector3()
   head.scale.setScalar(fit.head)
   function pose(t,bend){
     torso.rotation.x=-.45*bend
     head.position.set(0,.713*fit.chest,0).applyQuaternion(torso.quaternion)
     head.rotation.x=-.164*bend
     move(t,bend,head,torso,fit)
-    finite(mesh.morphTargetInfluences)
-    finite(pos.array)
-    assert.equal(pos.updateRanges.length,1)
-    assert.ok(pos.updateRanges[0].count<pos.array.length*.4)
-    return samples(pos)
+    for(const field of [pos,tangentHair]){
+      assert.equal(field.version,0)
+      assert.equal(field.updateRanges.length,0)
+    }
+    const posed=new Float32Array(pos.array.length)
+    for(let i=0;i<pos.count;i++)mesh.getVertexPosition(i,point).toArray(posed,3*i)
+    finite(posed)
+    assert.deepEqual(pos.array,rest)
+    return posed
   }
   const first=pose(.32,0)
   const squat=pose(2.125,1)
   assert.ok(changed(first,squat))
   assert.deepEqual(first,pose(.32,0))
+  const passes=[mesh.material,mesh.customDepthMaterial]
+  const shaders=passes.map(m=>{
+    const s={uniforms:{},vertexShader:'#include <begin_vertex>\n#include <morphtarget_vertex>',fragmentShader:''}
+    m.onBeforeCompile(s)
+    assert.match(s.vertexShader,/collarLock\(position\)/)
+    assert.match(s.vertexShader,/breeze\(position\)/)
+    return s
+  })
+  for(const key of ['swing','proportions','fromChest','frontStart']){
+    assert.equal(shaders[0].uniforms[key],shaders[1].uniforms[key])
+  }
+  let disposed=0
+  for(const m of passes)m.addEventListener('dispose',()=>disposed++)
+  mesh.geometry.dispose()
+  assert.equal(disposed,2)
 })
 
 test('a gust moves waves, sport ties, braids and ponytails with a fixed nape and a stable tie',()=>{

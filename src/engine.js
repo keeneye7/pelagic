@@ -1,9 +1,10 @@
 import {installCells} from './sceneCells.js'
 import * as T from 'three'
-import {frontView,followView,riderCamera,followCamera} from './riderCamera.js'
+import {frontView,followView,driveView,rideNear,riderCamera,followCamera,pairCamera,driveCamera} from './riderCamera.js'
 import {ChestCamera} from './roadPose.js'
 import {Staging} from './staging.js'
 import {prepareOcean} from './ocean.js'
+import {exchange,response} from './riderGaze.js'
 import {surfCamera} from './surfCamera.js'
 import {updateWeather} from './weather.js'
 import {onWater} from './breaker.js'
@@ -18,6 +19,8 @@ import {sin,cos,min,max,clamp,mix,smooth,floor,damp,TAU} from './route.js'
 
 const V=(...args)=>new T.Vector3(...args)
 import {Cyclist} from './rider.js'
+import {updateField} from './nearbyRiders.js'
+import {sameCourse} from './formation.js'
 import {loadRiders} from './riderData.js'
 export class Engine{
   makeRenderer(canvas,context=null){
@@ -52,7 +55,7 @@ export class Engine{
     this.canvas=canvas
     this.scene=new T.Scene()
     this.scene.fog=new T.FogExp2(0x9bc6ed,.0023)
-    this.cam=new T.PerspectiveCamera(66,1,.085,16500)
+    this.cam=new T.PerspectiveCamera(66,1,rideNear,16500)
     this.sun=new T.DirectionalLight(0xfff5d5,3.1)
     this.sky=new T.HemisphereLight(0xe1f4ff,0xffdfbc,1.7)
     this.light=lighting()
@@ -75,8 +78,9 @@ export class Engine{
     this.scene.add(this.fantasy,this.peak,this.ridge,this.powderGroup)
     this.world=new World(this.fantasy,this.light,art)
     this.staging=this.world.queue=new Staging()
-    this.hero=new Cyclist(this.scene,false,this.light);this.friend=new Cyclist(this.scene,true,this.light)
+    this.hero=new Cyclist(this.scene,false,this.light);this.friend=this.guideBike=new Cyclist(this.scene,true,this.light)
     this.optics.hero=this.hero;this.optics.friend=this.friend
+    this.leadCue=response();this.mateCue=response()
     this.effects=new Effects(this.fantasy)
     this.level=2;this.pov=0;this.reduced=false
     this.resize();this.clock=0
@@ -131,10 +135,47 @@ export class Engine{
     }
     this.optics.resize(w*scale,h*scale,this.level,this.profile)
   }
+  // The large avatar is retained across course changes. Never reconstruct
+  // it from a network message or let remote input select arbitrary assets.
+  partner(fit){
+    this.friend.root.visible=false
+    if(fit){
+      if(!this.mateBike)this.mateBike=new Cyclist(this.scene,false,this.light,fit)
+      else this.mateBike.configure(fit)
+    }
+    this.friend=fit?this.mateBike:this.guideBike
+    this.optics.friend=this.friend
+    if(this.pack)this.pack.root.visible=false
+    for(const slot of this.nearby??[])slot.bike.root.visible=false
+  }
+  showMate(ride){
+    if(!this.companion||ride.companion===false)return false
+    const delta=ride.guide.s-ride.s
+    if(Math.abs(delta)>89)return false
+    return sameCourse(ride,ride.route.sample(ride.guide.s),delta)
+  }
   compose(menu,ride){
     const {cam}=this
-    if(!menu&&this.pov===frontView)riderCamera(cam,this.hero,this.clock,this.reduced)
-    if(!menu&&this.pov===followView)followCamera(cam,this.hero,ride,this.reduced)
+    cam.near=rideNear
+    const pair=!!(ride.formation||ride.networkRide)&&this.friend.root.visible
+    if(!menu&&this.pov===frontView){
+      if(pair&&this.hero.root.position.distanceTo(this.friend.root.position)<11)
+        pairCamera(cam,this.hero,this.friend,this.clock,this.reduced,ride)
+      else riderCamera(cam,this.hero,this.clock,this.reduced)
+    }
+    if(!menu&&this.pov===0&&pair&&ride.formation?.line)
+      pairCamera(cam,this.hero,this.friend,this.clock,this.reduced,ride,true)
+    if(!menu&&this.pov===followView){
+      if(pair&&ride.formation?.line&&ride.guide.s<ride.s)
+        pairCamera(cam,this.hero,this.friend,this.clock,this.reduced,ride,true)
+      else followCamera(cam,this.hero,ride,this.reduced)
+    }
+    if(!menu&&this.pov===driveView){
+      // The dolly runs alongside the local rider. Leave the lane it
+      // occupies free of other cyclists just for this exposure.
+      this.friend.root.visible=false
+      driveCamera(cam,this.hero,ride,this.clock,this.reduced)
+    }
     if(menu&&cam.aspect<.98){
       const p=this.hero.root.position
       // Keep the subject clear of the primary actions in portrait layouts.
@@ -148,6 +189,7 @@ export class Engine{
     this.ren.info.reset()
     this.cam.userData.pixels=this.canvas.height
     this.clock+=dt
+    if(this.tokyo?.present(ride,dt,this,menu))return
     this.hero.reduced=this.friend.reduced=this.reduced
     const {cam,world}=this,{s,route,lane,r}=ride,base=floor(s/72)*72
     updateWeather(this.light,ride.skyMode,r,dt)
@@ -156,12 +198,15 @@ export class Engine{
     this.lastRoute=route
     this.optics.transition=menu?0:ride.fade||0
     this.optics.view=menu?-1:this.pov
-    this.optics.motion=menu?1:this.pov===frontView?.23:this.pov===followView?.62:this.pov===2?.51:1
-    this.hero.close=!menu&&(this.pov===frontView||this.pov===followView)
+    this.optics.motion=menu?1:this.pov===frontView?.23:this.pov===driveView?.39:this.pov===followView?.62:this.pov===2?.51:1
+    this.hero.close=!menu&&(this.pov===frontView||this.pov===followView||this.pov===driveView)
     this.fantasy.visible=!ride.mountain;this.peak.visible=ride.alpine&&!route.atlas;this.ridge.visible=ride.extreme&&!ride.powder
     this.powderGroup.visible=ride.powder
     if(this.atlas)this.atlas.root.visible=this.atlas.route===route
     this.optics.mirror=route.atlas?this.atlas.river:null
+    exchange(this.leadCue,this.mateCue,ride,!menu&&!this.reduced&&this.pov!==driveView&&
+      this.companion!==false&&ride.companion!==false)
+    updateField(this,ride,ride.guests??ride.formation?.members,menu)
     if(ride.powder){this.powder.render(this,ride,dt,menu);return}
     if(ride.extreme){
       this.parkWorld(route).render(this,ride,dt,menu)
@@ -170,9 +215,9 @@ export class Engine{
     if(ride.alpine){this.downhill(ride,dt,menu);return}
     const boost=smooth(0,1,ride.boost)
     const first=this.pov===1&&!menu,orbit=menu||this.pov===2
-    const hero=this.hero.pose(r,ride,this.clock,base,first)
-    this.friend.root.visible=this.companion!==false&&Math.abs(ride.guide.s-s)<90
-    this.friend.pose(route.sample(ride.guide.s),ride.guide,this.clock,base)
+    const hero=this.hero.pose(r,ride,this.clock,base,first,false,this.leadCue)
+    this.friend.root.visible=ride.formation?.line||ride.networkRide?this.showMate(ride):this.companion!==false&&Math.abs(ride.guide.s-s)<90
+    this.friend.pose(route.sample(ride.guide.s),ride.guide,this.clock,base,false,false,this.mateCue)
     const w=onWater(r,this.clock,lane,ride)
     const speed=smooth(1,22,ride.speed)
     const dynamic=this.reduced?.15:1
@@ -256,9 +301,10 @@ export class Engine{
   downhill(ride,dt,menu){
     const {r,lane,route,s,guide,speed}=ride,{cam}=this
     const first=this.pov===1&&!menu,drone=this.pov===2||menu
-    const hero=this.hero.pose(r,ride,this.clock,0,first)
-    this.friend.root.visible=this.companion!==false&&Math.abs(guide.s-s)<95&&guide.s-s>1.65&&(route.loop||r.p+guide.s-s<route.length)
-    this.friend.pose(route.sample(guide.s),guide,this.clock,0)
+    const hero=this.hero.pose(r,ride,this.clock,0,first,false,this.leadCue)
+    this.friend.root.visible=ride.formation||ride.networkRide?this.showMate(ride):
+      this.companion!==false&&Math.abs(guide.s-s)<95&&guide.s-s>1.65&&(route.loop||r.p+guide.s-s<route.length)
+    this.friend.pose(route.sample(guide.s),guide,this.clock,0,false,false,this.mateCue)
     if(first){
       this.chest.position(cam,hero,ride,this.clock,this.reduced)
     }else{
@@ -282,7 +328,7 @@ export class Engine{
       return
     }
     this.alps.update(ride,cam,this.clock,dt,menu)
-    const offset=!menu&&this.pov===frontView?-1.94:!menu&&this.pov===followView?2.5:drone?3.44:4.2
+    const offset=!menu&&this.pov===frontView?-1.94:!menu&&this.pov===driveView?-1.49:!menu&&this.pov===followView?2.5:drone?3.44:4.2
     const eyeSample=first?r:route.sample(r.p-offset,true,true)
     environment(this.light,this.sun,this.sky,this.scene,cam,{...r,cover:eyeSample.cover,bore:eyeSample.bore,opening:eyeSample.opening,liftFade:menu?0:ride.lift},this.clock,0,this.alps.season.value)
     this.optics.render(speed,0,!this.reduced)

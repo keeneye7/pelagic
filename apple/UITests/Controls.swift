@@ -82,7 +82,7 @@ final class Controls: XCTestCase {
         app.launch()
         let web = app.webViews.firstMatch
         let buttons = web.buttons
-        let trial = buttons["Try without a trainer"].firstMatch
+        let trial = buttons["Demo ride"].firstMatch
         XCTAssertTrue(trial.waitForExistence(timeout:45))
         trial.tap()
         let resume = buttons["Resume"].firstMatch
@@ -110,7 +110,7 @@ final class Controls: XCTestCase {
         XCTAssertTrue(rear.waitForExistence(timeout:18))
         rear.tap()
         press("Save")
-        press("Try without a trainer")
+        press("Demo ride")
         press("Pause (Esc)")
         press("Rider & bike")
         press("Cancel")
@@ -149,9 +149,11 @@ final class Controls: XCTestCase {
         let rider = button("Rider & bike")
         let preview = button("2 min preview")
         XCTAssertLessThanOrEqual(language.frame.maxX,rider.frame.minX)
-        XCTAssertLessThanOrEqual(rider.frame.maxX,preview.frame.minX)
+        // The preview is part of the route caption below the toolbar.
+        XCTAssertLessThanOrEqual(max(rider.frame.maxY,language.frame.maxY),preview.frame.minY)
+        snapshot("Portrait menu")
         device.orientation = .landscapeLeft
-        let go = button("Try without a trainer")
+        let go = button("Demo ride")
         XCTAssertGreaterThan(app.frame.width,app.frame.height)
         snapshot("Landscape menu")
         go.tap()
@@ -175,7 +177,7 @@ final class Controls: XCTestCase {
         app.launchArguments = ["--inspect","--lang","en","--course","tour","--fx","0"]
         app.launch()
         let buttons = app.webViews.buttons
-        let go = buttons["Try without a trainer"].firstMatch
+        let go = buttons["Demo ride"].firstMatch
         XCTAssertTrue(go.waitForExistence(timeout:75))
         go.tap()
         let pause = buttons["Pause (Esc)"].firstMatch

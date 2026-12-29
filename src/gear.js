@@ -250,8 +250,7 @@ function deckSkin(guide){
     }
     c.restore()
   }
-  c.translate(w*.5,0);c.fillStyle='#b5c6c1';c.textAlign='center'
-  c.font='italic 900 41px Arial';c.fillText('PELAGIC',0,349,197)
+  c.translate(w*.5,0)
   for(let i=-w;i<2*h;i+=8){
     c.lineWidth=2;c.strokeStyle='#10263338'
     c.beginPath();c.moveTo(-w*.5,i);c.lineTo(w*.5,i-w);c.stroke()

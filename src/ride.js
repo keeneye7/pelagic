@@ -52,6 +52,7 @@ export class Ride {
     return this
   }
   seek(s){
+    if(this.networkRide){this.draft=false;this.liveDraft=false;this.paceGroup=null;this.paceForce=0}
     this.s=s;this.r=this.route.sample(s)
     this.pace.breakSequence()
     this.lift=0;this.lifting=false;this.fromHere=0
@@ -60,6 +61,11 @@ export class Ride {
     this.lane=this.route.atlas&&!this.route.park?.647:this.alpine?.85:this.extreme?0:coastLine(this.r)*(1-this.r.water)*(1-this.r.trail);this.lean=0;this.steer=0;this.flying=0;this.flyV=0
     this.splash=null
     this.landing=0;this.airTime=0;this.jumpTimer=0;this.manual=0;this.boost=0;this.pulse=0
+    this.resetGuide()
+    this.formation?.reset(this)
+  }
+  resetGuide(){
+    const s=this.s
     this.guide={s:s+(this.powder?7.8:this.alpine?Math.max(this.r.spacing,4.69):10),lane:this.route.atlas&&!this.route.park?.763:.85,speed:this.speed,crank:0,wheel:0,power:0,lean:0}
     if(!this.mountain&&this.r.water<.001&&this.r.trail<.001)this.guide.lane=coastLine(this.route.sample(this.guide.s),true)
   }
@@ -113,7 +119,8 @@ export class Ride {
       }
     }
     const g=this.guide, gap=g.s-s
-    this.draft=this.companion!==false&&gap>0&&gap<9&&Math.abs(g.lane-this.lane)<1.1
+    this.draft=this.networkRide?this.liveDraft===true:this.companion!==false&&
+      (!this.formation?.line||this.formation.line.visible!==false)&&gap>(this.formation?1.8:0)&&gap<9&&Math.abs(g.lane-this.lane)<1.1
     if(w>0)this.launched=true
     const slope=sin(r.pitch)
     const water=r.surf,sky=r.air,ground=1-r.water
@@ -129,7 +136,22 @@ export class Ride {
     const goal=hold*Math.min(rim,limit+4*r.water)
     const change=clamp((goal-this.speed)*(w?.61:.237),-5.45,4.89+gradeDrive*4.6)
     const accel=this.powder?glide(this,w,input):this.extreme?freerideAcceleration(this,w,input):this.alpine?realAcceleration(this,w,input):input.brake?-6.2:change
-    this.speed=max(0,this.speed+accel*dt)
+    // Optional online pace assistance. This is a bounded virtual force,
+    // applied after the ordinary terrain model and before distance advances.
+    // The trainer bridge and power integrator never receive this value.
+    let group=0
+    if(this.networkRide&&this.paceGroup&&w>0&&!input.brake&&!this.braking&&!this.flying){
+      const {offset,speed}=this.paceGroup
+      const urge=.49*clamp(offset,-12,12)+.73*clamp(speed-this.speed,-5,5)
+      const top=this.mountain?r.limit*(this.route.snow?.90:.96):Math.min(31,limit+4*r.water)
+      const effort=smooth(0,35,w)*smooth(.05,1.8,this.speed)
+      if(Number.isFinite(urge)&&Number.isFinite(top)){
+        const room=urge>0?smooth(0,1.85,top-this.speed):smooth(1,4,this.speed)
+        group=clamp(urge,-2.4,2.4)*effort*room
+      }
+    }
+    this.paceForce=group
+    this.speed=max(0,this.speed+(accel+group)*dt)
     if(this.speed<.06&&!w)this.speed=0
     const step=dt*this.speed
     this.s+=step/r.metric;this.distance+=step;this.fromHere+=step
@@ -201,10 +223,14 @@ export class Ride {
       this.gate=this.route.gate(++this.nextGate)
     }
     // The pacer decides whether to pull, attack a rise, or wait for the rider.
-    if(this.alpine)descendTogether(this,g,dt,!this.route.loop&&this.r.p<r.p?6.25:gap)
-    else this.paceTogether(g,r,gap,dt)
-    if(this.powder)carve(this,dt)
-    else if(this.extreme)advanceFreeride(this,r,dt)
+    if(!this.formation||this.extreme&&!this.formation.line){
+      if(this.alpine)descendTogether(this,g,dt,!this.route.loop&&this.r.p<r.p?6.25:gap)
+      else this.paceTogether(g,r,gap,dt)
+    }
+    if(this.powder){
+      if(!this.formation?.line)carve(this,dt)
+    }else if(this.extreme)advanceFreeride(this,r,dt)
+    this.formation?.step(this,dt)
     // Stop time here. A pause, jump or course switch can change the
     // speed cap, road and season without adding another sensor interval.
     this.sampledSpeed=this.speed

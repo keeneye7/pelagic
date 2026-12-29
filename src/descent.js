@@ -84,7 +84,7 @@ export class Descent {
     const grade=clamp(100*dy/Math.sqrt(max(.4,1-dy*dy)),-14,6)
     const gallery=this.roadside[i],limit=this.snow?this.winterLimits:this.limits
     const width=3.15+1.05*smooth(6200,6598,u)-.58*smooth(11650,11890,u)
-    return {alpine:true,snow:+this.snow,s,p:u,x:this.axis(u,0),z:-this.axis(u,1),y:this.axis(u,2)-2000,
+    return {alpine:true,paved:!this.snow,snow:+this.snow,s,p:u,x:this.axis(u,0),z:-this.axis(u,1),y:this.axis(u,2)-2000,
       dx,dy,dn,yaw:-bearing,pitch:Math.asin(clamp(dy,-.3,.3)),curvature,
       bank:clamp(-curvature*1.1,-.046,.046),metric:1,grade,width,
       cover:mix(this.cover[i],this.cover[i+1],t),bore:mix(this.bore[i],this.bore[i+1],t),

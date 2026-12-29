@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0a171e">
+  <title>Pelagic · Light & water</title>
+  <link rel="stylesheet" href="light.css">
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="signature"><svg viewBox="0 0 32 24" width="35" height="26" aria-hidden="true"><path d="m1 19 12-14h5L6 19zm8 0 7-8h5l-7 8zm8 0 12-14h-5L12 19z"/></svg>PELAGIC</div>
+      <span class="kicker" data-i="note"></span>
+      <button id="locale"></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="opening">
+      <div><h1 data-i="title"></h1><p data-i="subtitle"></p></div>
+      <div id="scenes" class="group" role="group"></div>
+    </section>
+    <section class="desk">
+      <div class="studio">
+        <div id="compare" style="--cut:63%">
+          <img id="original" alt="" draggable="false">
+          <img id="candidate" alt="" draggable="false">
+          <div class="badge left" data-i="proposed"></div>
+          <div class="badge right" data-i="current"></div>
+          <div class="line"><span>‹ &nbsp;›</span></div>
+          <input id="slider" type="range" min="0" max="100" value="63">
+          <span id="phase" class="badge"></span>
+        </div>
+        <div class="actions">
+          <div id="shot"></div>
+          <div id="split" class="group compact">
+            <button data-pos="0" data-i="current"></button>
+            <button data-pos="50" data-i="split"></button>
+            <button data-pos="100" data-i="proposed"></button>
+          </div>
+          <button id="expand"></button>
+        </div>
+      </div>
+      <div class="inspector" aria-live="polite">
+        <span id="number" class="kicker"></span>
+        <h2 id="sceneName"></h2>
+        <div id="angles" class="group compact" role="group"></div>
+        <p id="description"></p>
+        <div id="variants" class="group compact" role="group"></div>
+        <p class="finding" id="finding"></p>
+        <span class="caption" id="hint"></span>
+      </div>
+    </section>
+    <section class="answers">
+      <div><h2 data-i="priority"></h2><p data-i="decision"></p></div>
+      <div><h2 data-i="ravine"></h2><p data-i="transfer"></p></div>
+    </section>
+    <section class="metrics">
+      <h2 data-i="cost"></h2>
+      <p data-i="method"></p>
+      <div class="scroll"><table><thead id="gpuHead"></thead><tbody id="gpu"></tbody></table></div>
+      <p data-i="repeat"></p>
+      <p class="caption" data-i="limits"></p>
+    </section>
+    <section id="terms">
+      <h2 data-i="terms"></h2>
+      <p data-i="caveat"></p>
+      <ol id="techniques"></ol>
+    </section>
+    <footer>
+      <span data-i="sources"></span>
+      <a href="https://x.com/JulienBrevalun/status/2137212620511817939">@JulienBrevalun ↗</a>
+      <a href="https://x.com/konstipaulus/status/2137244696971760101">@konstipaulus ↗</a>
+      <a href="https://github.com/diffusionstudio/procedural-webgpu-vegitation/tree/0aa45e9ddb3008472da2518be7f75d680aa9022c">Ravine · MIT ↗</a>
+      <small data-i="credits"></small>
+    </footer>
+  </main>
+  <script src="light.js"></script>
+</body>
+</html>

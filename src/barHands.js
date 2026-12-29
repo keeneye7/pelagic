@@ -2,7 +2,7 @@ import * as T from 'three'
 import {dropWrist,hoodWrist} from './roadPose.js'
 import {V} from './models.js'
 import {sin,cos,TAU,PI,min,smooth,mix,abs} from './route.js'
-import {Kit,install,SOFT,MESH,HIDE,HOOD,CARBON,WRAP,METAL,SEAM,PRINT} from './barKit.js'
+import {Kit,fingerFinish,glovePanels,install,SOFT,MESH,HIDE,HOOD,CARBON,WRAP,METAL,SEAM,PRINT} from './barKit.js'
 
 const black=0x11161a,graphite=0x242b31,leather=0x1d2227,satin=0x30383f
 const web=0x31373d,hem=0x11171a,thread=0x6e7779,silver=0x9ca7af,white=0xe5edeb,signal=0xff5022
@@ -39,7 +39,7 @@ function palm(kit){
     [-611,229,1016,24,11,-.624,11],[-615,229,1016,12,7,-.67,5],
     [-617,229,1015,.23,.21,-.7]
   ],leather,HIDE,36,{tone:(i,v)=>.6+.42*smooth(.158,.459,.5-abs(v-.5))})
-  if(kit.low)return
+  if(kit.low)return glovePanels(kit,surface)
   // Overlapping textile and leather panels follow the dorsal surface.
   const back=kit.panel(surface,6.42,14.47,t=>.354-.049*sin(t*PI),t=>.677+.029*sin(t*PI),.624,web,MESH,17,20)
   for(const side of [0,1]){
@@ -102,7 +102,7 @@ function digits(pressure,low,drop){
       const bump=.074*cos(5.98*PI*t+.96)-.036*cos(11.5*PI*t)
       return r*(1.+bump+.176*(1.-smooth(.08,.543,t))-.116*t)*Math.sqrt(1.-smooth(.897,1.001,t)**2)
     }
-    const at=kit.tube(pts,diameter,i===0?graphite:leather,HIDE,28,14,i===0?.955:.94)
+    const at=kit.tube(pts,diameter,i===0?graphite:leather,HIDE,28,14,i===0?.955:.94,fingerFinish)
     if(low)continue
     const seam=i===0?V(-.8,.77,.09):V(.68,.9,-.06)
     const edge=Array.from({length:16},(_,j)=>at(j+3,seam))

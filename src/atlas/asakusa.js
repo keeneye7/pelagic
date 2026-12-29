@@ -302,7 +302,7 @@ function shops(k, {ground, clear}, mark) {
 // Sections omitted at the tracks, abutments, village fronts and groves.
 // A broad flight breaks the view of each floodwall. Seat steps have a
 // shallower profile and no separate upper railing.
-const terraces = [
+export const terraces = [
   [292,329], [392,434,1], [584,653], [681,714,1], [812,887], [901,935,1],
   [1119,1163], [1237,1262], [1399,1457,1], [1707,1757], [1884,1900,1],
   [1973,2029,1], [2129,2186], [2246,2273,1], [2371,2428,1],
@@ -562,6 +562,13 @@ function hull(f, trim, small) {
       box(x,r*1.063,h-.373,.227,.23,.363,0xe3dac3)
     }
   }
+}
+
+// Keep the moving vessel and the moored one at the same waterline.
+export function vessel(kit,short) {
+  const deck = frame(kit,[0,0,0],0)
+  if(short) launch(deck)
+  else houseboat(deck)
 }
 
 function houseboat(f) {

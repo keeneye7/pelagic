@@ -83,7 +83,8 @@ export function cyclingPower(packet,prev,now){
   return {watts,cadence,crank}
 }
 export class Trainer {
-  constructor(change,bt=globalThis.navigator?.bluetooth,clock=()=>performance.now()){
+  constructor(change,bt=globalThis.navigator?.bluetooth,clock=()=>performance.now(),{readOnly=false,onSample=null}={}){
+    this.readOnly=readOnly;this.onSample=onSample
     this.change=change;this.bt=bt;this.clock=clock
     this.control=null;this.releaseIssue=false;this.version=0;this.state='idle';this.device=null
     this.handlers=[];this.reset()
@@ -107,6 +108,7 @@ export class Trainer {
     this[type==='CPS'?'cps':'ftms']={at:now,value:parsed.watts,type}
     this.received++
     if(this.state==='waiting')this.set('ready')
+    if(this.state==='ready')this.onSample?.()
   }
   read(now=this.clock()){
     const source=preferred(this.cps,this.ftms,now)
@@ -196,7 +198,7 @@ export class Trainer {
         }
         if(!active())return false
         if(!this.handlers.length)throw new Error('profile')
-        if(ftmsService){
+        if(ftmsService&&!this.readOnly){
           // Optional control discovery must not take down valid telemetry.
           let probeTimer
           const discovery=probe(ftmsService,{

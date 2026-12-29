@@ -32,7 +32,10 @@ export function loadingFor(ride,strength){
   const grade=slope<0?caps.down*Math.tanh(slope/caps.down):caps.up*Math.tanh(slope/caps.up)
   const terrain=route.snow&&!r.gallery?42:32*r.trail+16*r.surf
   const crr=40+Math.round(terrain*Math.sqrt(fraction))
-  const cw=ride.draft?24:r.air>.5?28:32
+  // Only the original solo pacer has a physical wind preset. A teammate
+  // arriving, pausing or dropping off must never change a trainer command.
+  const legacyWind=ride.draft&&!ride.formation&&!ride.networkRide
+  const cw=legacyWind?24:r.air>.5?28:32
   return {grade,crr,cw}
 }
 

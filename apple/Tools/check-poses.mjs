@@ -35,10 +35,16 @@ const stream={
 }
 const packet=data=>[Buffer.from(Uint32Array.of(data.length).buffer),Buffer.from(data.buffer,data.byteOffset,data.byteLength)]
 const yuna=catalog().find(row=>row.name==='Yuna').fit
+const san=catalog().find(row=>row.name==='San Kim').fit
 const result=[]
-for(const hair of ['wave','cascade','braid','tail','twins','sideTail','long','half']){
+const cases=['wave','cascade','braid','tail','twins','sideTail','long','half'].map((hair,i)=>
+  [hair,{...yuna,outfit:i%2?'hardtop':'contour'}])
+// The harness compares a strand packet and a suit packet independently.
+// San's short style is static. Use a separate control strand for this packet.
+cases.push(['tail',san])
+for(const [hair,fit] of cases){
   const strands=rideHair(new Group(),new Group(),hair,0x332222,0xffffff,false,false).strands
-  const body=athlete(new Group(),{...yuna,outfit:(result.length/18)%2?'hardtop':'contour'})
+  const body=athlete(new Group(),fit)
   const kit=body.mesh.geometry.attributes.position.array.pelagicPose
   let id=1
   for(const target of [strands.surface,kit]){

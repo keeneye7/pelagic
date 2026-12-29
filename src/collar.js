@@ -80,6 +80,8 @@ function bind(model,key,geo){
 
 export function fitCollar(geo,model,key,refresh=()=>geo.computeVertexNormals()){
   const {lookup,strip,spans}=bind(model,key,geo)
+  const live=geo.userData.liveVertices
+  if(live)for(let k=0;k<strip.length;k+=9)live[strip[k]/3]=1
   const pos=geo.attributes.position,p=pos.array
   const local=new T.Matrix4(),world=new T.Matrix4(),q=new T.Quaternion()
   const radial=V(),v=V()

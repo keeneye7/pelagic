@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {repairs,roadUnits} from '../passV1Paving.js'
-import {rng,clamp} from '../route.js'
+import {rng,clamp,smooth} from '../route.js'
 
 // Paint an original two-way bicycle stencil once; resolve it with the
 // same anisotropy and wear mask as the road, never a floating decal.
@@ -147,18 +147,27 @@ function asphalt(kit,art,own){
   }
   return mat
 }
+// A front-facing pair camera looks past the beginning of an open route.
+// Let the decorative asphalt crest and descend out of sight behind it.
+// Only vertices outside the rideable data move. No change to the route,
+// grade scale, lap length, rider station or trainer.
+export function leadInHeight(distance,tokyo=false){
+  const crest=tokyo?1.74*smooth(0,34,distance):1.42*smooth(0,39,distance)
+  return crest-.0024*Math.max(0,distance-49)**2
+}
 export function roadway(kit,art,own){
   const {data:d,route:r,root}=kit
   const mat=asphalt(kit,art,own)
   const ny=d.id==='nyc',jp=d.id==='tokyo',kr=d.id==='seoul'
   const slab=s=>r.park?d.bridges.some(([a,b])=>s>a&&s<b):
-    ny?s>3788:kr?(s>767&&s<1754)||(s>7186&&s<7452):false
+    jp?s<0&&s>=-75:ny?s>3788:kr?(s>767&&s<1754)||(s>7186&&s<7452):false
   const step=r.park?2:1,length=r.length
   function position(s,l,y){
     const p=r.sample(s,true,true),delta=r.loop?0:s-clamp(s,0,length)
-    return [p.x+p.dn*l+p.dx*delta,-p.z-p.dx*l+p.dn*delta,p.y+p.bank*l+y]
+    const rise=delta<0?leadInHeight(-delta,jp):0
+    return [p.x+p.dn*l+p.dx*delta,-p.z-p.dx*l+p.dn*delta,p.y+p.bank*l+y+rise]
   }
-  for(let a=r.loop?0:-28;a<length+(r.loop?0:39);a+=320){
+  for(let a=r.loop?0:-108;a<length+(r.loop?0:39);a+=320){
     const b=Math.min(a+320,length+(r.loop?0:39))
     const p=[],uv=[],axis=[],tri=[]
     const count=Math.ceil((b-a)/step)
@@ -166,8 +175,9 @@ export function roadway(kit,art,own){
       const s=a+(b-a)*j/count
       const w=r.widthAt(s),arm=slab(s)?.282:r.park?.439:jp?.433:.198
       const index=p.length/3
-      const strip=[[-w-arm,-(slab(s)?.482:.428)],[-w-arm,-.047],[-w,-.012],[0,0],
-        [w,-.012],[w+arm,-.047],[w+arm,-(slab(s)?.482:.428)]]
+      const skirt=(slab(s)?.482:.428)+(s<0&&!slab(s)?Math.max(0,leadInHeight(-s,jp)):0)
+      const strip=[[-w-arm,-skirt],[-w-arm,-.047],[-w,-.012],[0,0],
+        [w,-.012],[w+arm,-.047],[w+arm,-skirt]]
       for(let i=0;i<strip.length;i++){
         const [l,h]=strip[i]
         const [x,y,z]=position(s,l,h)
@@ -191,7 +201,9 @@ export function roadway(kit,art,own){
   }
 
   const random=rng(12985)
-  for(let s=0;s<length;s+=3){
+  // The Sumida start crosses a channel behind the camera. Carry the
+  // rail and deck across it to meet the far bank at the back of the shot.
+  for(let s=jp?-75:0;s<length;s+=3){
     const end=Math.min(length,s+3),w=r.widthAt(s),w2=r.widthAt(end)
     const steel=jp?0x594c45:ny?0x505d63:0x87949a
     const dim=jp?0x544938:0x494e51
@@ -205,6 +217,7 @@ export function roadway(kit,art,own){
       kit.beam(at(-.082),to(-.082),.277,.305,0x9a948a,'stone')
       const top=deck?1.298:1.063
       kit.beam(at(.058),at(top),.061,.066,dim)
+      if(jp&&end===0)kit.beam(to(.058),to(top),.061,.066,dim)
       kit.beam(at(top),to(top),.079,.072,steel)
       const fill=r.park?2:deck?4:3
       for(let j=1;j<=fill;j++){

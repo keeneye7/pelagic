@@ -1,5 +1,10 @@
 import * as T from 'three'
+import {sweepShadow} from './studioFloor.js'
+import {PortraitDown} from './vellus.js'
+import {defocus,focusEyes,meterFor,printResponse} from './portraitLens.js'
+import {skinTransfer} from './skinDiffusion.js'
 import {V} from './models.js'
+import {portraitLoads} from './portraitMotion.js'
 import {previewSpin,advanceSpin,phaseFraction,scrubSpin,setSpinRate} from './pedalMotion.js'
 import {clamp,sin,cos,PI,TAU} from './route.js'
 
@@ -27,8 +32,10 @@ function backdrop(){
       c+=vec3(.327,.331,.312)*window;
       float sweep=.064*exp(-pow(abs(st.y-.29)*5.,2.));
       c+=sweep;
-      vec3 sand=mix(vec3(.344,.321,.305),vec3(.559,.511,.47),sky);
-      sand+=.087*window+.049*exp(-pow(abs(st.y-.193)*6.,2.));
+      vec3 sand=mix(vec3(.077,.104,.129),vec3(.028,.039,.063),sky);
+      vec2 offset=(q-vec2(-.17,.016))*vec2(1.86,1.47);
+      sand+=vec3(.186,.177,.164)*exp(-dot(offset,offset)*1.41);
+      sand+=vec3(.081,.097,.133)*window+.019*exp(-pow(abs(st.y-.139)*6.,2.));
       c=mix(sand,c,daylight);
       if(rig>.5){
         float halo=exp(-dot(q*vec2(2.45,2.),q*vec2(2.45,2.)));
@@ -50,19 +57,24 @@ function backdrop(){
 function studioPrint(target,camera){
   const material=new T.MeshBasicMaterial({map:target.texture,depthTest:false,depthWrite:false})
   const spread=new T.Vector2()
-  const study={value:0}
+  const study={value:0},meter={value:0},lensFocus={value:new T.Vector4(0,0,0,0)}
   material.onBeforeCompile=s=>{
     s.uniforms.sweepDepth={value:target.depthTexture}
     s.uniforms.sweepPixel={value:spread}
     s.uniforms.study=study
+    s.uniforms.meter=meter
+    s.uniforms.lensFocus=lensFocus
     s.fragmentShader=`
     uniform sampler2D sweepDepth;
     uniform vec2 sweepPixel;
     uniform float study;
+    uniform float meter;
     float distanceToEye(vec2 uv){
       float z=texture2D(sweepDepth,uv).x;
       return .08*24./(24.-z*23.92);
     }
+    ${skinTransfer}
+    ${defocus}
     float horizonAt(float delta,float scale){
       return delta*inversesqrt(scale*scale+delta*delta);
     }
@@ -85,13 +97,18 @@ function studioPrint(target,camera){
     }
     `+s.fragmentShader.replace('#include <map_fragment>',`
       #include <map_fragment>
+      diffuseColor.rgb*=relight(map,vMapUv,diffuseColor.a);
+      diffuseColor.a=1.;
+      diffuseColor.rgb=portraitExposure(map,vMapUv,diffuseColor.rgb);
       diffuseColor.rgb*=visibilityAt(vMapUv);
       diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722))),study);
-    `)
+    `).replace('#include <tonemapping_fragment>',printResponse)
   }
   material.customProgramCacheKey=()=> 'rider-studio-shadows'
   const mesh=new T.Mesh(new T.PlaneGeometry(2,2),material)
   mesh.userData.study=study
+  mesh.userData.meter=meter
+  mesh.userData.lens=lensFocus.value
   mesh.onBeforeRender=()=>{
     const f=.5/Math.tan(camera.fov*PI/360)
     spread.set(f/camera.aspect,f)
@@ -114,12 +131,12 @@ function lights(scene){
   return [key,rim,face,scene.children.find(o=>o.isHemisphereLight)]
 }
 function floor(scene){
-  const ground=new T.Mesh(new T.PlaneGeometry(20,20),new T.ShadowMaterial({opacity:.21,color:0x193141,depthWrite:false}))
+  const ground=new T.Mesh(new T.PlaneGeometry(20,20),sweepShadow())
   ground.rotation.x=-PI/2;ground.receiveShadow=true
   scene.add(ground)
   const marks=new T.Group();scene.add(marks)
   // A contact patch under each tyre, plus broad ambient occlusion.
-  for(const [z,w,d,opacity] of [[0,.46,1.25,.13],[.538,.109,.293,.33],[-.557,.109,.293,.33]]){
+  for(const [z,w,d,opacity] of [[0,.48,1.31,.21],[.538,.123,.349,.61],[-.557,.123,.349,.61]]){
     const m=new T.Mesh(new T.PlaneGeometry(w*2,d*2),new T.ShaderMaterial({
       depthWrite:false,transparent:true,uniforms:{opacity:{value:opacity}},
       vertexShader:'varying vec2 st; void main(){st=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -144,11 +161,12 @@ export class Showroom {
     this.g=g;this.stage=stage
     this.reduced=reduced;this.moving=!reduced
     this.angle=this.goal=angles.diagonal;this.pitch=.173;this.zoom=0;this.detail=false;this.bikeOnly=false;this.portrait=false
-    this.kind='road';this.time=0;this.exercise=false;this.spin=null;this.cadence=null
+    this.kind='road';this.travel=null;this.time=0;this.exercise=false;this.spin=null;this.cadence=null
     this.state={lane:0,crank:1.21,wheel:0,speed:8,watts:149,reference:175,steer:0}
     this.scene=new T.Scene()
     this.camera=new T.PerspectiveCamera(28,1,.08,24)
     this.lights=lights(this.scene)
+    this.expression='rest'
     this.rig='soft';this.azimuth=0;this.study=false;this.sculpting=false
     this.key=this.lights[0]
     const [marks,ground]=floor(this.scene)
@@ -157,6 +175,7 @@ export class Showroom {
     const quad=new T.PlaneGeometry(2,2)
     this.bg=new T.Mesh(quad,backdrop())
     this.target.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType)
+    this.down=new PortraitDown()
     this.screen=studioPrint(this.target,this.camera)
     this.parent=g.hero.root.parent
     this.scene.add(g.hero.root)
@@ -168,15 +187,15 @@ export class Showroom {
     this.bg.material.uniforms.daylight.value=+daylight
     const edge=this.rig==='rim',side=this.rig==='side'
     this.bg.material.uniforms.rig.value=edge?2:side?1:0
-    const soft=[[0xfff5ec,2.91],[0xffebd6,3.47],[0xd5e1ff,.62],[0xfffbf7,.902]]
-    const day=[[0xfff6eb,2.91],[0xbffaff,3.52],[0xfff7ef,1.27],[0xf0f9ff,1.68]]
+    const soft=[[0xfff9f2,2.48],[0xffebde,3.81],[0xd9e6ff,.427],[0xe4eeff,1.014]]
+    const day=[[0xfff5e4,2.81],[0xbffaff,3.17],[0xfff7ef,.88],[0xf0f9ff,1.42]]
     const weights=edge?[1.74,.58,1.81,.61]:side?[1.31,.54,.579,.702]:[1,1,1,1]
     for(const [i,light] of this.lights.entries()){
       const [color,power]=(daylight?day:soft)[i]
       light.color.set(color);light.intensity=power*weights[i]
-      if(light.groundColor)light.groundColor.set(daylight?0xdcd2cd:0xefd8cb)
+      if(light.groundColor)light.groundColor.set(daylight?0xdcd2cd:0xe6d6cf)
     }
-    this.ground.material.opacity=edge?.15:daylight?.19:.093
+    this.ground.material.opacity=edge?.41:daylight?.59:.513
     this.aimLights(this.azimuth)
     this.focused=null;this.dirty=true
   }
@@ -198,9 +217,9 @@ export class Showroom {
       position(fill.position,-1.39,.91,-3)
     }else{
       if(this.daylight)position(offset,3.4,5.7,-2.13)
-      else position(offset,3.88,4.45,-3.68)
-      position(rim.position,-3,3.1,2.8)
-      position(fill.position,-1.18,.61,-3)
+      else position(offset,4.37,3.84,-4.23)
+      position(rim.position,-2.9,3.2,4.5)
+      position(fill.position,-2.58,.69,-3.51)
     }
     this.dirty=true
   }
@@ -210,6 +229,10 @@ export class Showroom {
     // Keep the entire pose between the title and the angle controls on
     // short touch screens, where both have a fixed height.
     this.clearance=clamp(h/Math.max(1,h-84),1.293,1.7)
+    // The top of a portrait phone can be occupied by the sensor housing.
+    // Reserve this once per resize. Saved cards use their own full frame.
+    const inset=parseFloat(getComputedStyle(stage).getPropertyValue('--camera-inset'))||0
+    this.inset=clamp(inset/h,0,.26)
     const scale=Math.min(Math.max(1.2,window.devicePixelRatio||1),Math.sqrt(2600000/(w*h)))
     const width=Math.round(w*scale),height=Math.round(h*scale)
     g.canvas.style.width=w+'px';g.canvas.style.height=h+'px'
@@ -258,13 +281,16 @@ export class Showroom {
     Object.assign(state,this.drive)
     const r=standing?settings.road:settings[this.kind]
     hero.reduced=this.reduced
-    hero.close=!standing&&!this.bikeOnly
+    hero.close=!standing
     hero.pose(r,state,this.time,0,false,standing)
+    // Never carry bench positions into photos, another terrain, or a ride.
+    if(this.travel&&r===settings.trail&&!shot)hero.trail.inspect(this.travel,hero.kit,state.crank)
     const hidden=[]
     if(standing){
       const fraction=this.exercise&&!this.portrait?this.fraction:0
       const progress=.5-.5*cos(TAU*fraction)
-      hero.portrait(this.time,progress*progress*(3-2*progress),this.exercise&&!this.portrait)
+      hero.portrait(this.time,progress*progress*(3-2*progress),this.exercise&&!this.portrait,
+        this.portrait?portraitLoads[this.expression]:0)
       for(const o of hero.root.children)if(o.visible&&o!==hero.kit)hidden.push(o)
       for(const l of hero.limbs)hidden.push(l.link)
       for(const o of hidden)o.visible=false
@@ -283,7 +309,10 @@ export class Showroom {
         patch.position.set(foot.position.x,.001,foot.position.z-.049)
         patch.scale.set(1,.712,1)
       }else{
-        patch.position.set(0,.001,j===1?r.alpine?.538:.557:r.alpine?-.557:-.609)
+        const p=hero.trail.pose
+        const z=r.alpine?(j===1?.538:-.557)
+          :(j===1?p.rearY:p.frontY)*sin(p.pitch)+(j===1?p.rearZ:p.frontZ)*cos(p.pitch)
+        patch.position.set(0,.001,z)
         patch.scale.set(1,1,1)
       }
     }
@@ -296,7 +325,7 @@ export class Showroom {
       Object.assign(shadow.camera,this.focused
         ?{left:-.39,right:.39,bottom:-.4,top:.38,near:5,far:9}
         :{left:-1.54,right:1.54,bottom:-1.49,top:2.01,near:1,far:11})
-      shadow.intensity=this.daylight?(this.focused?.51:.84):(this.focused?.37:.51)
+      shadow.intensity=this.daylight?(this.focused?.51:.84):(this.focused?.59:.51)
       shadow.normalBias=this.focused?.00049:.0019
       shadow.bias=this.focused?-.00009:-.00018
       shadow.camera.updateProjectionMatrix()
@@ -308,15 +337,32 @@ export class Showroom {
     const wide=Math.abs(sin(angle))
     const viewH=Math.max(full*1.34,(.83+wide*1.32)/camera.aspect)
     const aim=V(0,full*.493,-.03).lerp(V(0,subject.y-.17,subject.z*.51),zoom)
-    if(this.bikeOnly)aim.set(0,.54,r.powder?-.151:-.015)
+    if(this.bikeOnly){
+      const fork=this.frameView==='forkView'
+      aim.set(0,.54,r.powder?-.151:-.015)
+      aim.lerp(fork?V(0,.595,-.473):V(0,.401,.267),zoom)
+    }
     // A fixed framing during squats makes the actual height change visible.
     const upright=this.exercise?.08*hero.fit.shoe+(hero.fit.thigh+hero.fit.shin)*.988+.713*hero.fit.chest:subject.y
     if(this.standing)aim.set(0,upright*.529+.002+zoom*(this.exercise?.129:.316),0)
     if(this.exercise&&this.standing)aim.z=-.206*hero.fit.chest
     if(this.portrait)aim.copy(subject).add(V(0,this.sculpting?-.027:-.043,.018))
-    const faceSpan=this.sculpting?Math.max(.452,.382/camera.aspect):Math.max(.586,.512/camera.aspect)
+    const faceSpan=this.sculpting?Math.max(.391,.332/camera.aspect):Math.max(.488,.436/camera.aspect)
     let span=this.portrait?faceSpan*hero.fit.head:this.standing?Math.max((upright+.19)*T.MathUtils.lerp(this.clearance,.673,zoom),(this.exercise?.88+.85*wide:.908)/camera.aspect):T.MathUtils.lerp(viewH,Math.max(1.048,1.11/camera.aspect),zoom)
+    if(this.bikeOnly){
+      const whole=Math.max(1.284,(r.powder?2.52:r.alpine?2.12:2.24)/camera.aspect)
+      const close=this.frameView==='forkView'?Math.max(.94,.709/camera.aspect):Math.max(.681,.88/camera.aspect)
+      span=T.MathUtils.lerp(whole,close,zoom)
+    }
     if(shot)span=shot(aim,hidden)
+    else if(this.inset){
+      span/=1-this.inset
+      aim.y+=span*this.inset*.5
+    }
+    // A longer lens keeps the nose and forehead in proportion at the same
+    // framing. Return to the wider lens for the full bicycle and joint poses.
+    const fov=this.portrait?19:28
+    if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
     const distance=span*.5/Math.tan(camera.fov*PI/360)
     camera.position.set(sin(angle)*cos(pitch),sin(pitch),cos(angle)*cos(pitch))
       .multiplyScalar(distance).add(aim)
@@ -325,24 +371,39 @@ export class Showroom {
     // Material diagnostics are local to one draw. Never carry the
     // neutral skin or garment into the next scene, rider card or ride.
     const proof=hero.suit?.proofMode,old=proof?.value
-    const face=hero.facial?.study
+    const face=hero.facial?.study,skinStage=hero.facial?.stage
+    const suitStage=hero.suit?.mesh.material.userData.stage
+    if(skinStage)skinStage.value=+(this.portrait&&!this.study)
+    if(suitStage)suitStage.value=+(this.portrait&&!this.study)
     this.screen.userData.study.value=+this.study
+    this.screen.userData.meter.value=this.study||this.bikeOnly||this.sculpting?0:(meterFor[hero.profile.skin]??0)
     if(this.study&&proof)proof.value=-1
     if(face)face.value=+this.study
+    let down,rig
     try{
+      if(skinStage?.value&&!this.sculpting&&this.target.height>=684&&hero.facial.face.visible){
+        down=this.down.place(hero,this.lights,this.target.height)
+        rig=hero.facial.face.geometry
+        hero.facial.face.geometry=this.down.high.geometry
+      }
       ren.info.reset()
       ren.setRenderTarget(this.target)
       ren.render(this.bg,clear)
       ren.autoClear=false
       ren.render(scene,camera)
+      focusEyes(this.screen.userData.lens,skinStage?.value&&!this.sculpting?hero.facial:null,camera,this.target.height)
       ren.autoClear=true
       ren.toneMapping=T.NeutralToneMapping
       ren.toneMappingExposure=1.02
       ren.setRenderTarget(null)
       ren.render(this.screen,clear)
     }finally{
+      if(rig)hero.facial.face.geometry=rig
+      down?.removeFromParent()
       if(proof)proof.value=old
       if(face)face.value=0
+      if(skinStage)skinStage.value=0
+      if(suitStage)suitStage.value=0
       for(const o of hidden)o.visible=true
       if(this.bikeOnly&&r.alpine)for(const hand of hero.road.hands)hand.squeeze(0,true,true)
       ren.autoClear=clearState;ren.toneMapping=tone;ren.toneMappingExposure=exposure
@@ -360,6 +421,7 @@ export class Showroom {
     this.scene.traverse(o=>{
       if(o.isMesh){o.geometry.dispose();o.material.dispose()}
     })
+    this.down.dispose()
     this.key.shadow.dispose()
     this.target.dispose()
     this.bg.material.dispose();this.screen.material.dispose();this.bg.geometry.dispose();this.screen.geometry.dispose()

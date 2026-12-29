@@ -11,7 +11,7 @@ import {timing} from '../src/portraitMotion.js'
 import {gnmFace} from '../src/face.js'
 import {catalog,take,recipe,openRecipe,applyTake,captureTake,mergeLook} from '../src/wardrobe.js'
 
-for(const key of ['heads','surface','forms']){
+for(const key of ['heads','surface','forms','expressions']){
   const b=readFileSync(new URL('../public/rider/'+key+'.bin',import.meta.url))
   Object.assign(surfaces,unpack(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)))
 }
@@ -24,9 +24,9 @@ test('shape settings are visual only and card import rejects corrupt or non-nume
   assert.deepEqual(dimensions(p),dimensions(profile()))
   const card=recipe('Test',yuna.fit,yuna.pose)
   assert.deepEqual(openRecipe(card),card)
-  const old=Object.fromEntries(Object.entries(card.fit).filter(([k])=>!Object.hasOwn(neutralForm,k)))
+  const old=Object.fromEntries(Object.entries(card.fit).filter(([k])=>k!=='snowWear'&&k!=='pavement'&&k!=='mtb'&&!Object.hasOwn(neutralForm,k)))
   assert.equal(Object.keys(old).length,18)
-  assert.deepEqual(openRecipe({...card,fit:old}).fit,{...old,...neutralForm})
+  assert.deepEqual(openRecipe({...card,fit:old}).fit,{...old,...neutralForm,snowWear:profile().snowWear,pavement:profile().pavement,mtb:profile().mtb})
   for(const k of formKeys)for(const x of [null,undefined,false,'20',0.3,101,-110,Infinity])
     assert.throws(()=>openRecipe({...card,fit:{...card.fit,[k]:x}}))
   const target=catalog()[2].fit
@@ -129,8 +129,8 @@ test('all six body controls compose without changing collar, wrists, shoes or wi
   }
 })
 
-test('four facial controls preserve all ten fitted identities, optical centres and blink playback',()=>{
-  for(const model of ['female','male'])for(const face of ['one','two','three','four','five']){
+test('four facial controls preserve all twelve fitted identities, optical centres and blink playback',()=>{
+  for(const model of ['female','male'])for(const face of ['one','two','three','four','five','six']){
     const p=profile({model,face}),h=gnmFace(new Group(),p)
     const g=h.face.geometry,pos=g.attributes.position.array
     const base=pos.slice()

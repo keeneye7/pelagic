@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {lensSky} from './instrument.js'
 import {V} from './models.js'
-import {sin,cos,PI,TAU,abs,floor,max,min,mix,clamp} from './route.js'
+import {sin,cos,PI,TAU,abs,floor,max,min,mix,clamp,smooth} from './route.js'
 
 // Millimetre coordinates keep the hand, lever and bar dimensions together.
 // One indexed draw combines the different finishes of each rigid part.
@@ -11,6 +11,27 @@ function ink(color){
   if(!cache.has(color))cache.set(color,new T.Color(color))
   return cache.get(color)
 }
+// Distal pads and the soft hinge at each knuckle survive on the smaller
+// mesh as a change of dye. They follow the pressure and release targets.
+export function fingerFinish(u,v){
+  const first=1-smooth(.015,.095,abs(u-.314))
+  const second=1-smooth(.011,.08,abs(u-.628))
+  const flex=1-smooth(.01,.086,abs(u-.489))
+  const gusset=.51+.49*cos(TAU*v)
+  return (.887+gusset*.54)*(1.+1.73*first+.892*second-.402*flex+.142*smooth(.782,.96,u))
+}
+export function glovePanels(kit,back){
+  // Common simplified pattern used only at third-person distances.
+  kit.panel(back,7.46,14.1,.325,.69,1.36,0x3e4b57,MESH,4,10)
+  kit.panel(back,2.42,5.91,.219,.794,1.72,0x182027,SOFT,3,10)
+  kit.panel(back,5.44,5.9,.269,.764,2.36,0x899692,SEAM,1,10)
+  for(let i=0;i<4;i++){
+    const x=.343+i*.092
+    kit.panel(back,12.67+abs(i-1.5)*.45,16.47,x,x+.069,2.24,0x2a3034,HIDE,3,6)
+    kit.panel(back,13.84,14.24,x+.009,x+.058,2.93,0x697583,HIDE,1,4)
+  }
+}
+
 export class Kit {
   p=[];uv=[];rgb=[];ix=[];finish=[];seams=[]
   constructor(low=false){this.low=low}
@@ -36,7 +57,7 @@ export class Kit {
     }
   }
   // A tapered elliptical sweep follows the centre of a finger or a cable.
-  tube(points,radius,color,kind=SOFT,n=14,m=9,flat=1){
+  tube(points,radius,color,kind=SOFT,n=14,m=9,flat=1,tone=null){
     if(this.low)n=max(2,Math.ceil(n*.45))
     const path=new T.CatmullRomCurve3(points.map(q=>V(...q)))
     const {normals,binormals}=path.computeFrenetFrames(n,false)
@@ -48,7 +69,7 @@ export class Kit {
       const phi=v*TAU,r=size(u)
       const p=rows[i].clone().addScaledVector(normals[i],cos(phi)*r)
         .addScaledVector(binormals[i],sin(phi)*r*flat)
-      return [p,u*length,v*arc]
+      return [p,u*length,v*arc,tone?tone(u,v):1]
     },false,true)
     // Place finger seams directly on the elliptical fabric, following the
     // path's transported normal even as the fingertip curls around a lever.

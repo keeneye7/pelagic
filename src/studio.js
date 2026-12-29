@@ -1,6 +1,9 @@
 import './studio.css'
+import {asset} from './assets.js'
 import {profile,defaults,choices,styling,tones,tints,kits,paints,shortDyes,cssColor,haircut,canTie,minHeight,maxHeight,saveRider} from './fit.js'
 import {previewRpm,rhythmPresets} from './pedalMotion.js'
+import {expressions} from './portraitMotion.js'
+import {rigs} from './suspension.js'
 import {Showroom,angles} from './showroom.js'
 import {icon} from './ui.js'
 import {mountFormEditor} from './formEditor.js'
@@ -8,18 +11,20 @@ import {mountLibrary} from './library.js'
 
 const en={
   library:'Library',
-  rhythm:'Pedal preview',coast:'Coast',tempo:'Tempo',grind:'Big gear',sprint:'Sprint',cadence:'Cadence',autoRpm:'Auto',
+  facialEffort:'Effort preview',rest:'Rest',maxEffort:'Sprint',
+  rhythm:'Pedal preview',coast:'Coast',tempo:'Tempo',grind:'Big gear',cadence:'Cadence',autoRpm:'Auto',
   followPower:'Match cadence to preview power',
   contour:'V-Core + Contour',contourLook:'V-Core',contourNote:'V-neck support top and contoured cycling shorts',
   hardtop:'Hardtop',hardtopLook:'Tempo',hardtopNote:'Cross-back support top and high-waisted cycling shorts',
   jewel:'Jewelry',plain:'None',drop:'Silver',golden:'Gold',visor:'Cycling glasses',autoLens:'Auto',clearView:'Off',shade:'Shield',sculpt:'Sculpt',
-  five:'05',wave:'Waves',cascade:'Sport tie',espresso:'Espresso',lily:'Lily',onyx:'Onyx',onyxLook:'Onyx',noir:'City dress',noirNote:'Fine rib knit with cycling shorts underneath',
+  five:'05',six:'06',swell:'Ripple',eclipse:'Eclipse',tide:'Tide',coral:'Coral',wave:'Waves',cascade:'Sport tie',espresso:'Espresso',lily:'Lily',onyx:'Onyx',onyxLook:'Onyx',noir:'City dress',noirNote:'Fine rib knit with cycling shorts underneath',
   footwear:'Shoes',dial:'Pearl dial',lace:'Ink lace',strap:'Clay strap',warm:'Warm-up',phase:'Movement',phasePedal:'Crank angle',demoPower:'Preview power',daylight:'Daylight',softLight:'Soft light',lighting:'Light',
   four:'04',mist:'Mist',rose:'Rose',tank:'Training set',tankNote:'Fitted tank and stretch-knit shorts',
   looks:'Hair, face & kit',midnightLook:'Midnight',irisLook:'Iris',mistLook:'Mist',
   shorts:'Shorts color',matching:'Matched',graphite:'Graphite',merlot:'Wine',marine:'Marine',pine:'Pine',violet:'Violet',stone:'Stone',
   inseam:'Shorts length',autoLength:'Auto',shortCut:'Short',midCut:'Mid',bibCut:'Long',
-  weather:'On trails and snow, the race kit adds a jacket and riding pants.',
+  snowWear:'On snow',warmShell:'Thermal shell',sameKit:'Keep my kit',
+  weather:'Your race jersey adds a jacket and riding pants on trails.',
   clothes:'Kit',outfit:'Outfit',raceKit:'Race jersey',duo:'Two-piece',
   raceKitNote:'Sleeved jersey and bib shorts',duoNote:'Racerback crop top and short cycling shorts',
   stand:'Full body',ride:'On bike',look:'View',still:'Hold pose',animate:'Animate',
@@ -33,29 +38,39 @@ const en={
   porcelain:'Porcelain',sand:'Sand',honey:'Honey',cocoa:'Cocoa',ebony:'Ebony',
   lagoon:'Lagoon',ember:'Ember',glacier:'Glacier',azalea:'Azalea',iris:'Iris',solar:'Solar',midnight:'Midnight',
   flare:'Flare',reef:'Reef',pearl:'Pearl',titanium:'Titanium',cobalt:'Cobalt',orchid:'Orchid',carbon:'Carbon',
-  aero:'Aero',summit:'Summit',gravel:'Gravel',
+  aero:'Aero',summit:'Summit',gravel:'Gravel',arch:'Twin arch',
+  pavement:'Bike for paved roads',roadPaved:'Road',mtbPaved:'MTB',
+  mtb:'MTB',hardtail:'XC hardtail',linkage:'Air trail',coil:'Coil enduro',
+  archNote:'Open upper spars and five-blade wheels',
+  hardtailNote:'Rigid rear triangle, light fork and tan tires',
+  linkageNote:'Low pivot with a horizontal air shock',
+  coilNote:'Long fork, coil shock and deep tread',
+  strokeTest:'Test suspension',forkStroke:'Fork',rearStroke:'Rear',stays:'Rigid',limit:'Full',unload:'Extend',
+  frameView:'Inspect',wheelset:'Bike',withRider:'Rider',chainset:'Drive',forkView:'Fork',
   aeroNote:'Sculpted tubes and deep carbon rims',summitNote:'Slim frame and shallow climbing wheels',
   gravelNote:'Wide tires, tan sidewalls and a frame bag',bikeModel:'Bike model',
   preview:'Preview equipment',road:'Road',trail:'Trail',powder:'Snow',back:'Rear',diagonal:'¾',side:'Side',front:'Front',
   angle:'View',orbit:'Drag to rotate',detail:'Look closer',full:'Full view',play:'Pedal',pause:'Hold pose',
   reset:'Reset',cancel:'Cancel',apply:'Save',session:'Use for this session',failed:'This browser blocked local saving. You can still use this look until you reload.',
-  note:'The trail and snow bikes keep your colors and adapt the frame, fork and equipment to the terrain.',
+  note:'Save one of each in the same finish. Trails and transforming routes use the MTB. Snow passes use road bikes.',
   private:'Saved in this browser. Appearance only.'
 }
 const ko={
   library:'보관함',
-  rhythm:'페달링 미리보기',coast:'관성 주행',tempo:'템포',grind:'고기어',sprint:'스프린트',cadence:'케이던스',autoRpm:'자동',
+  facialEffort:'강도별 표정',rest:'휴식',maxEffort:'전력 질주',
+  rhythm:'페달링 미리보기',coast:'관성 주행',tempo:'템포',grind:'고기어',cadence:'케이던스',autoRpm:'자동',
   followPower:'미리보기 파워에 맞춰 케이던스 설정',
   contour:'V-Core + Contour',contourLook:'V-Core',contourNote:'브이넥 지지형 탑과 입체 절개 사이클 쇼츠',
   hardtop:'하드탑',hardtopLook:'템포',hardtopNote:'크로스백 스포츠 탑과 하이웨이스트 쇼츠',
   jewel:'주얼리',plain:'없음',drop:'실버',golden:'골드',visor:'라이딩 고글',autoLens:'자동',clearView:'벗기',shade:'착용',sculpt:'곡선형',
   footwear:'슈즈',dial:'펄 다이얼',lace:'잉크 레이스',strap:'클레이 스트랩',warm:'워밍업',phase:'동작 위치',phasePedal:'페달 각도',demoPower:'미리보기 파워',daylight:'자연광',softLight:'소프트 조명',lighting:'조명',
-  five:'05',wave:'웨이브',cascade:'웨이브 묶음',espresso:'에스프레소',lily:'릴리',onyx:'오닉스',onyxLook:'오닉스',noir:'시티 드레스',noirNote:'잔골지 니트와 이너 사이클 쇼츠',
+  five:'05',six:'06',swell:'리플',eclipse:'이클립스',tide:'타이드',coral:'코랄',wave:'웨이브',cascade:'웨이브 묶음',espresso:'에스프레소',lily:'릴리',onyx:'오닉스',onyxLook:'오닉스',noir:'시티 드레스',noirNote:'잔골지 니트와 이너 사이클 쇼츠',
   four:'04',mist:'미스트',rose:'로즈',tank:'트레이닝 세트',tankNote:'슬림핏 탱크톱과 니트 쇼츠',
   looks:'헤어 · 얼굴 · 의상 세트',midnightLook:'미드나이트',irisLook:'아이리스',mistLook:'미스트',
   shorts:'쇼츠 색상',matching:'세트',graphite:'흑연',merlot:'와인',marine:'마린',pine:'솔잎',violet:'바이올렛',stone:'스톤',
   inseam:'쇼츠 길이',autoLength:'자동',shortCut:'숏',midCut:'미드',bibCut:'롱',
-  weather:'트레일과 눈길에서는 레이스 저지 위에 재킷과 긴 바지를 입습니다.',
+  snowWear:'눈길 의상',warmShell:'방한복',sameKit:'내 의상 유지',
+  weather:'트레일에서는 레이스 저지 위에 재킷과 긴 바지를 입습니다.',
   clothes:'의상',outfit:'스타일',raceKit:'레이스 저지',duo:'투피스',
   raceKitNote:'반팔 저지와 빕 쇼츠',duoNote:'레이서백 크롭톱과 짧은 사이클 쇼츠',
   stand:'전신',ride:'라이딩',look:'보기',still:'자세 고정',animate:'움직임 켜기',
@@ -69,13 +84,21 @@ const ko={
   porcelain:'포슬린',sand:'샌드',honey:'허니',cocoa:'코코아',ebony:'에보니',
   lagoon:'라군',ember:'엠버',glacier:'빙하',azalea:'진달래',iris:'아이리스',solar:'태양',midnight:'미드나이트',
   flare:'플레어',reef:'산호초',pearl:'펄 화이트',titanium:'티타늄',cobalt:'코발트',orchid:'오키드',carbon:'카본',
-  aero:'에어로',summit:'경량 로드',gravel:'그래블',
+  aero:'에어로',summit:'경량 로드',gravel:'그래블',arch:'트윈 아치',
+  pavement:'포장도로에서 탈 자전거',roadPaved:'로드',mtbPaved:'MTB',
+  mtb:'MTB',hardtail:'XC 하드테일',linkage:'에어 트레일',coil:'코일 엔듀로',
+  archNote:'갈라진 아치형 프레임과 5스포크 휠',
+  hardtailNote:'고정식 뒷삼각과 경량 포크, 황갈색 타이어',
+  linkageNote:'낮은 피벗과 가로로 놓인 에어 쇼크',
+  coilNote:'긴 포크와 코일 쇼크, 깊은 트레드',
+  strokeTest:'서스펜션 테스트',forkStroke:'포크',rearStroke:'후륜',stays:'고정',limit:'최대 압축',unload:'펼치기',
+  frameView:'자세히 보기',wheelset:'자전거',withRider:'라이더',chainset:'구동계',forkView:'포크',
   aeroNote:'유선형 프레임과 깊은 카본 림',summitNote:'가느다란 프레임과 낮은 등판용 림',
   gravelNote:'넓은 타이어와 황갈색 옆면, 프레임 가방',bikeModel:'자전거 모델',
   preview:'장비 미리보기',road:'로드',trail:'트레일',powder:'설산',back:'후면',diagonal:'사선',side:'측면',front:'정면',
   angle:'시점',orbit:'드래그로 회전',detail:'가까이 보기',full:'전체 보기',play:'페달 돌리기',pause:'자세 고정',
   reset:'초기화',cancel:'취소',apply:'저장',session:'이번에만 적용',failed:'브라우저에서 저장을 차단했습니다. 새로고침 전까지 이 모습으로 탈 수 있습니다.',
-  note:'트레일과 설산에서는 선택한 색상을 유지하고 지형에 맞게 프레임, 포크, 장비가 바뀝니다.',
+  note:'로드와 MTB에 같은 색을 적용합니다. 트레일과 변신 코스는 MTB, 눈 덮인 고갯길은 로드로 달립니다.',
   private:'외형 설정은 이 브라우저에만 저장됩니다.'
 }
 
@@ -89,13 +112,7 @@ function swatch(key,value){
     `linear-gradient(145deg,${panel},${base} 49%,${base} 80%,${accent})`
 }
 function bikeIcon(key){
-  const deep=key==='aero',bag=key==='gravel'
-  return `<svg aria-hidden="true" width="70" height="44" viewBox="0 0 76 44" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-    <g stroke-width="${deep?4.3:bag?3:1.65}"><circle cx="15" cy="29" r="12"/><circle cx="61" cy="29" r="12"/></g>
-    <path stroke="var(--finish)" stroke-width="${deep?3.6:2.2}" d="M15 29 29 ${deep?17:12} 33 29H15M33 29 54 14 61 29M29 12l24 -2"/>
-    <path d="M29 14 26 5H22m2 0h7m23 9L51 5h9q6 3 0 6M33 29l3 5h4"/>
-    ${bag?'<path fill="currentColor" d="M34 14l15-1-8 6h-5Z"/>':''}
-  </svg>`
+  return `<img class="frame-card" src="${asset('rider/frame-'+key+'.webp')}" width="288" height="174" alt="" decoding="async">`
 }
 function outfitIcon(value){
   if(value==='contour')return `<svg aria-hidden="true" viewBox="0 0 70 66" fill="none" stroke-linejoin="round">
@@ -131,7 +148,7 @@ function option(t,key,value){
   if(colors[key]){
     label=icon('check');style=' style="--swatch:'+swatch(key,value)+'"'
     attr=` title="${t[value]}" aria-label="${t[value]}"`
-  }else if(key==='bike')label=`${bikeIcon(value)}<span>${label}<small>${t[value+'Note']}</small></span>${icon('check')}`
+  }else if(key==='bike'||key==='mtb')label=`${bikeIcon(value)}<span>${label}<small>${t[value+'Note']}</small></span>${icon('check')}`
   else if(key==='outfit')label=`${outfitIcon(value)}<span>${label}<small>${t[value+'Note']}</small></span>${icon('check')}`
   else if(key==='model')label=icon(value)+label
   return `<button type="button" data-part="${key}" data-choice="${value}"${style}${attr}>${label}</button>`
@@ -140,7 +157,7 @@ function field(t,key){
   const label=key==='bike'?t.bikeModel:t[key]
   const tag=colors[key]||key==='hair'?`<small data-color="${key}"></small>`:''
   return `<div class="studio-field" role="group" aria-label="${label}"><div>${label}${tag}</div>
-    <div class="${colors[key]?'chips':key==='bike'||key==='outfit'?'rigs':'segments'} ${key}-picker">${choices[key].map(v=>option(t,key,v)).join('')}</div>
+    <div class="${colors[key]?'chips':key==='bike'||key==='mtb'||key==='outfit'?'rigs':'segments'} ${key}-picker">${choices[key].map(v=>option(t,key,v)).join('')}</div>
   </div>`
 }
 
@@ -174,6 +191,12 @@ function template(t){
       <div class="studio-scroll">
         <div id="studio-rider">
           <div class="identity">${field(t,'model')}${field(t,'face')}</div>
+          <div class="studio-field expressions">
+            <div>${t.facialEffort}</div>
+            <div class="segments" role="group" aria-label="${t.facialEffort}">
+              ${expressions.map(key=>`<button data-expression="${key}">${t[key==='sprint'?'maxEffort':key]}</button>`).join('')}
+            </div>
+          </div>
           <div class="studio-field">
             <div><label for="studio-height">${t.height}</label><output for="studio-height"></output></div>
             <div class="height-picker"><button data-ctrl="shorter" aria-label="−1 cm">${icon('minus')}</button>
@@ -202,7 +225,7 @@ function template(t){
               <button data-ctrl="autoRpm" aria-label="${t.followPower}" title="${t.followPower}">${t.autoRpm} RPM</button>
             </div>
             <div class="segments" role="group" aria-label="${t.rhythm}">
-              ${Object.keys(rhythmPresets).map(key=>`<button data-rhythm="${key}">${t[key]}</button>`).join('')}
+              ${Object.keys(rhythmPresets).map(key=>`<button data-rhythm="${key}">${t[key==='sprint'?'maxEffort':key]}</button>`).join('')}
             </div>
             <label class="pose-slider" data-power>
               <span>${t.demoPower}</span><input type="range" min="0" max="500" step="1" value="149">
@@ -213,10 +236,28 @@ function template(t){
               <span data-num></span>
             </label>
           </div>
-          ${field(t,'outfit')}${field(t,'jersey')}${field(t,'shorts')}${field(t,'inseam')}${field(t,'footwear')}
+          ${field(t,'outfit')}${field(t,'jersey')}${field(t,'shorts')}${field(t,'inseam')}${field(t,'footwear')}${field(t,'snowWear')}
           <p class="kit-note" hidden>${t.weather}</p>
         </div>
-        <div id="studio-bike" hidden>${field(t,'bike')}${field(t,'paint')}
+        <div id="studio-bike" hidden>
+          <div class="segments families" role="group" aria-label="${t.bikeModel}">
+            ${['road','mtb'].map(k=>`<button data-family="${k}"><span>${t[k]}</span><small></small></button>`).join('')}
+          </div>
+          <div class="segments frame-views" role="group" aria-label="${t.frameView}">
+            ${['withRider','wheelset','chainset','forkView'].map(k=>`<button data-frame-view="${k}">${t[k]}</button>`).join('')}
+          </div>
+          <div class="travel-test" hidden>
+            <button type="button" data-ctrl="travel" aria-expanded="false" aria-controls="travel-controls">
+              ${icon('tuning')}${t.strokeTest}<small></small>${icon('right')}
+            </button>
+            <div id="travel-controls" hidden>
+              ${['fork','rear'].map(k=>`<label><span>${t[k+'Stroke']}</span>
+                <input aria-label="${t[k+'Stroke']}" type="range" data-travel="${k}" min="0" step="1" value="0">
+                <output></output></label>`).join('')}
+              <div><button data-ctrl="unload">${t.unload}</button><button data-ctrl="limit">${t.limit}</button></div>
+            </div>
+          </div>
+          ${field(t,'bike')}${field(t,'mtb')}${field(t,'pavement')}${field(t,'paint')}
           <p>${t.note}</p>
         </div>
         <div id="studio-library" hidden></div>
@@ -262,6 +303,29 @@ export function openStudio(parent,g,korean,reduced,finish,preview=null){
     if(b.title===label)return
     b.setAttribute('aria-label',label);b.title=label;b.innerHTML=icon(glyph)
   }
+  function showTravel(){
+    const available=pane==='bike'&&room.kind==='trail'
+    get('.travel-test').hidden=!available
+    if(!available)room.travel=null
+    const open=!!room.travel,rig=rigs[draft.mtb]
+    ctrl('travel').setAttribute('aria-expanded',String(open))
+    get('#travel-controls').hidden=!open
+    const mm=key=>Math.round(1000*rig[key])
+    ctrl('travel').querySelector('small').textContent=mm('fork')+(rig.rear?' / '+mm('rear'):'')+' mm'
+    if(!open)return
+    for(const slider of all('[data-travel]')){
+      const key=slider.dataset.travel,max=mm(key)
+      const value=room.travel[key]=Math.min(room.travel[key],max)
+      slider.disabled=!max;slider.max=max||1;slider.value=value
+      const label=max?value+' mm':t.stays
+      slider.setAttribute('aria-valuetext',label)
+      slider.nextElementSibling.textContent=label
+    }
+    room.dirty=true
+  }
+  for(const slider of all('[data-travel]'))slider.addEventListener('input',()=>{
+    if(room.travel){room.travel[slider.dataset.travel]=slider.valueAsNumber;showTravel()}
+  })
   function showDrive(){
     const watts=room.state.watts
     const cadence=Math.round(previewRpm(watts,room.cadence))
@@ -279,7 +343,7 @@ export function openStudio(parent,g,korean,reduced,finish,preview=null){
   function update(){
     room.dirty=true
     root.style.setProperty('--finish',cssColor(paints[draft.paint][0]))
-    get('.kit-note').hidden=room.portrait||room.standing||room.kind==='road'||draft.outfit!=='raceKit'
+    get('.kit-note').hidden=room.portrait||room.standing||room.kind!=='trail'||draft.outfit!=='raceKit'
     for(const [i,name] of ['--ink','--panel-ink','--edge'].entries())
       root.style.setProperty(name,cssColor(kits[draft.jersey][i]))
     for(const b of all('[data-part]'))set(b,draft[b.dataset.part]===b.dataset.choice)
@@ -288,7 +352,20 @@ export function openStudio(parent,g,korean,reduced,finish,preview=null){
     get('#studio-rider').hidden=pane!=='rider'||forms.active
     get('#studio-library').hidden=pane!=='library'
     get('#studio-bike').hidden=pane!=='bike'
+    get('.studio-brand').hidden=room.bikeOnly&&room.detail
+    showTravel()
+    const road=room.kind==='road'
+    get('.bike-picker').parentElement.hidden=!road
+    get('.mtb-picker').parentElement.hidden=road
+    for(const button of all('[data-family]')){
+      const drop=button.dataset.family==='road'
+      set(button,drop===road)
+      button.querySelector('small').textContent=t[drop?draft.bike:draft.mtb]
+    }
+    const view=!room.bikeOnly?'withRider':room.detail?room.frameView||'chainset':'wheelset'
+    for(const button of all('[data-frame-view]'))set(button,button.dataset.frameView===view)
     get('#studio-clothes').hidden=pane!=='clothes'
+    for(const b of all('[data-expression]'))set(b,room.portrait&&room.expression===b.dataset.expression)
     set(ctrl('stand'),room.standing&&!room.portrait&&!room.exercise)
     set(ctrl('warm'),room.exercise&&room.standing&&!room.portrait)
     set(ctrl('ride'),!room.standing&&!room.portrait)
@@ -322,12 +399,17 @@ export function openStudio(parent,g,korean,reduced,finish,preview=null){
       scrub.value=Math.round(room.fraction*360)
       cursor()
     }
-    stage.setAttribute('aria-label',t[draft.model]+' · '+draft.height+' cm · '+t[draft.bike]+' · '+t[room.kind])
+    stage.setAttribute('aria-label',t[draft.model]+' · '+draft.height+' cm · '+t[road?draft.bike:draft.mtb]+' · '+t[room.kind])
   }
   function change(key,value){
     draft=profile({...draft,[key]:value})
     g.hero.configure(draft)
     if(['face','fringe','jewel'].includes(key))portrait(true)
+    if(key==='pavement'){
+      room.kind=value==='mtbPaved'?'trail':'road'
+      room.pitch=.095
+    }
+    if(key==='snowWear'){pose(false);room.kind='powder';room.goal=Math.PI*.68}
     if(key==='helmetHair'){
       if(room.portrait||room.standing)pose(false)
       room.detail=true;room.goal=.56;room.pitch=.16
@@ -368,6 +450,21 @@ export function openStudio(parent,g,korean,reduced,finish,preview=null){
     if(!b)return
     const {part,choice,ctrl,angle,pane:next}=b.dataset
     if(part){change(part,choice);return}
+    if(b.dataset.expression){
+      if(!room.portrait)portrait(true)
+      room.expression=b.dataset.expression
+    }
+    if(b.dataset.family){
+      room.kind=b.dataset.family==='mtb'?'trail':'road'
+      room.pitch=.095
+    }
+    if(b.dataset.frameView){
+      const view=room.frameView=b.dataset.frameView
+      room.bikeOnly=view!=='withRider'
+      room.detail=view==='chainset'||view==='forkView'
+      room.goal=room.detail?Math.PI*(view==='forkView'?1.35:.465):angles.side
+      room.pitch=room.detail?.084:.115
+    }
     if(b.dataset.rhythm){
       const preset=rhythmPresets[b.dataset.rhythm]
       room.effort(preset.watts,preset.cadence)
@@ -382,13 +479,19 @@ export function openStudio(parent,g,korean,reduced,finish,preview=null){
       pane=next;get('.studio-scroll').scrollTop=0
       if(pane==='library')library.open()
       if(pane==='bike'){
-        pose(false);room.goal=angles.side;room.kind='road'
+        pose(false);room.goal=angles.side
       }else if(pane==='clothes'){pose(true)}else if(room.bikeOnly){pose(false)}
     }
     if(angle){
       room.goal=angles[angle];room.pitch=room.portrait?.023:room.standing?.053:.173
     }
     switch(ctrl){
+      case 'travel':room.travel=room.travel?null:{fork:0,rear:0};break
+      case 'limit':
+      case 'unload':
+        if(room.travel)for(const key of ['fork','rear'])
+          room.travel[key]=ctrl==='limit'?Math.round(rigs[draft.mtb][key]*1000):0
+        break
       case 'autoRpm':room.effort(room.state.watts,room.cadence===null?rpm.valueAsNumber:null);break
       case 'light':room.light(!room.daylight);break
       case 'stand':pose(true);break
@@ -401,10 +504,10 @@ export function openStudio(parent,g,korean,reduced,finish,preview=null){
       case 'reset':forms.leave();draft=profile(defaults);g.hero.configure(draft);break
       case 'pedal':room.moving=!room.moving;break
       case 'portrait':
-        if(pane==='bike'){room.bikeOnly=!room.bikeOnly;room.detail=false}
+        if(pane==='bike'){room.bikeOnly=!room.bikeOnly;room.detail=false;room.frameView='chainset'}
         else portrait(!room.portrait)
         break
-      case 'zoom':room.portrait=false;room.detail=!room.detail;break
+      case 'zoom':room.portrait=false;room.detail=!room.detail;if(room.bikeOnly)room.frameView='chainset';break
     }
     update()
   })
@@ -446,8 +549,15 @@ export function openStudio(parent,g,korean,reduced,finish,preview=null){
   stage.addEventListener('lostpointercapture',()=>{drag=null})
   if(preview){
     draft=profile({...original,...preview});g.hero.configure(draft)
+    if(expressions.includes(preview.expression))room.expression=preview.expression
     pose(true)
-    if(preview.pose==='shape')forms.start(true)
+    if(preview.pose==='bike'){
+      pane='bike';pose(false);room.bikeOnly=true
+      room.kind=preview.mountainView?'trail':'road'
+      if(preview.mountainView&&preview.travelTest)room.travel={fork:0,rear:0}
+      room.angle=room.goal=angles.side;room.pitch=.102
+    }
+    else if(preview.pose==='shape')forms.start(true)
     else if(preview.pose==='library'){pane='library';library.open()}
     else if(preview.pose==='ride'){
       pane='clothes';pose(false);room.goal=angles.side

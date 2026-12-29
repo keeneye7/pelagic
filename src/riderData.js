@@ -16,10 +16,15 @@ export function unpack(buffer){
 }
 export const surfaces={}
 export async function loadRiders(){
-  const pigment=new TextureLoader().loadAsync(asset('rider/camellia.jpg'))
-  const loader=new FileLoader().setResponseType('arraybuffer')
-  const assets=await Promise.all(['heads','body','cloth','surface','forms'].map(key=>loader.loadAsync(asset('rider/'+key+'.bin'))))
-  surfaces.camellia=await pigment
-  surfaces.camellia.colorSpace=SRGBColorSpace
+  const images=new TextureLoader(),loader=new FileLoader().setResponseType('arraybuffer')
+  const maps=['camellia','san']
+  const [pigment,assets]=await Promise.all([
+    Promise.all(maps.map(name=>images.loadAsync(asset('rider/'+name+'.jpg')))),
+    Promise.all(['heads','body','cloth','surface','forms','expressions'].map(key=>loader.loadAsync(asset('rider/'+key+'.bin'))))
+  ])
+  maps.forEach((name,i)=>{
+    pigment[i].colorSpace=SRGBColorSpace
+    surfaces[name]=pigment[i]
+  })
   for(const buffer of assets)Object.assign(surfaces,unpack(buffer))
 }

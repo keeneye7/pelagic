@@ -26,7 +26,7 @@ export async function readSettings(file){
 // A self-contained, one-rider export following Character Lab's documented
 // v3/v1 file layouts. Names are metadata only. Paths use fresh local IDs.
 const styles={
-  wave:['Long waves','waist length'],cascade:['Sport ponytail','long'],crop:['Textured crop','short'],tail:['High ponytail','long'],braid:['High braid','long'],
+  swell:['Layered wave','short'],wave:['Long waves','waist length'],cascade:['Sport ponytail','long'],crop:['Textured crop','short'],tail:['High ponytail','long'],braid:['High braid','long'],
   knot:['Low chignon','tied back'],bob:['Bob','chin length'],long:['Loose hair','long'],
   half:['Half ponytail','long'],twins:['Twin tails','long'],sideTail:['Side ponytail','long']
 }
@@ -75,7 +75,7 @@ export function parts(fit,take){
   const [closure,color,...details]=shoes[fit.footwear]
   const pose=gesture(take)
   return {
-    hair:describe(cut,{length,bangs,texture:['wave','cascade'].includes(style)?'loose waves':'smooth strands',color:tint,styling}),
+    hair:describe(cut,{length,bangs,texture:['wave','cascade','swell'].includes(style)?'loose waves':'smooth strands',color:tint,styling}),
     outfit:describe(set,{silhouette:'fitted athletic two-piece',pieces:[top,bottom],layers:fit.outfit==='noir'?['cycling liner','wrap skirt']:['single layer'],
       fabrics:[fabric],details:[trim,lengthNote+' hem',...fit.jewel==='plain'?[]:[fit.jewel==='drop'?'silver drop earrings':'gold drop earrings']],palette}),
     shoe:describe(closure,{style:'road cycling shoes',toe:'rounded',heel:'low',material:'smooth synthetic upper',
@@ -94,7 +94,7 @@ export function png(canvas){
   if(bytes.length>20*1024*1024||signature.some((b,i)=>b!==bytes[i]))throw Error('Invalid PNG')
   return bytes
 }
-export function collect(raw,template,card,views,assets,still){
+export function collect(raw,template,card,views,assets,still,bikes){
   const rider=openRecipe(raw),{fit,name}=rider
   if(!['studio','lineup'].includes(template))throw Error('Unknown layout')
   const now=new Date().toISOString(),when={createdAt:now,updatedAt:now}
@@ -139,11 +139,17 @@ export function collect(raw,template,card,views,assets,still){
   const render={id:recordId('render'),imageId:addImage(views.render).key,
     prompt:'Full-length three-quarter view in the Pelagic studio.',
     characterId:id,characterName:name,sourceType:'character',referenceImageId:character.card.imageId,
-    assetIds,assetLabels,notes:'The Pelagic recipe retains the live preview pose and bicycle.',
+    assetIds,assetLabels,notes:'The Pelagic recipe retains the live preview pose and both bicycle models.',
     ...dimensions(views.render),createdAt:now}
   files['library.json']=json({schemaVersion:3,characters:[character],renders:[render],updatedAt:now})
   files['library/index.json']=json({schemaVersion:1,updatedAt:now,types})
   files['pelagic-view.png']=view
+  // Keep the four indexed character assets compatible with existing
+  // readers. Standalone frame renders live alongside the recipe.
+  if(bikes){
+    files['bikes/road.png']=png(bikes.road)
+    files['bikes/mtb.png']=png(bikes.mtb)
+  }
   // PNG already has its own DEFLATE stream. Storing avoids a second
   // compression pass on the UI thread and preserves the original bytes.
   return zipSync(files,{level:0})

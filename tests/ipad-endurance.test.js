@@ -109,3 +109,54 @@ test('Only whole, registered JPEGs are transmitted as map IDs',t=>{
   upload(picture)
   assert.equal(readbacks,4)
 })
+
+test('the loading cover waits for the initial native packet once and never advances trainer control',async t=>{
+  const {events}=environment(t)
+  const surface=createUpscaler({supported:true,native:true,tweak:{}})
+  assert.equal(surface.native,false)
+  await surface.firstScene()
+  const stream=surface.createContext({})
+  assert.equal(surface.native,true)
+  let release,shown=false
+  stream.backlog=1
+  stream.chain=new Promise(resolve=>{release=resolve})
+  const start=surface.firstScene().then(()=>{shown=true})
+  await Promise.resolve()
+  assert.equal(shown,false)
+  assert.deepEqual(events,[])
+  stream.stats.accepted++
+  release()
+  await start
+  assert.equal(shown,true)
+  stream.chain=new Promise(()=>{})
+  await surface.firstScene()
+  assert.deepEqual(events,[])
+})
+
+test('a cold Metal upload is never a fake second of movement or an automatic pause on local departure',t=>{
+  const {events}=environment(t)
+  const app=createUpscaler({supported:true,native:true,qa:true,tweak:{}})
+  const stream=app.createContext({})
+  app.bind(()=>{},()=>({}),()=>{},()=>{})
+  stream.backlog=1
+  app.riding(true,true,true)
+  assert.equal(app.rideDelta(.046,0),.046)
+  assert.equal(app.rideDelta(1.037,.05),0)
+  assert.equal(globalThis.pelagicProbe().marks.coldGap,1037)
+  assert.equal(app.rideDelta(1.037,.05),1.037)
+  assert.deepEqual(events,[{op:'ride',active:true,fresh:true}])
+  for(const [fresh,local,pending,dt,at] of [
+    [true,false,1,1.037,.05], // trainer or online clock
+    [false,true,1,1.037,0],   // explicit resume
+    [true,true,0,1.2,0],      // no pending uploads
+    [true,true,1,1.2,.25],    // established ride
+    [true,true,1,4,0]         // unresponsive
+  ]){
+    stream.backlog=pending
+    app.riding(true,fresh,local)
+    assert.equal(app.rideDelta(dt,at),dt)
+  }
+  app.riding(true,true,true)
+  app.riding(false)
+  assert.equal(app.rideDelta(1.037,0),1.037)
+})

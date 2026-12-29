@@ -117,7 +117,7 @@ export function computer(parent,guide,light){
     if(last===key||!Number.isFinite(speed))return
     panel.visible=true;last=key
     ctx.fillStyle='#101c24';ctx.fillRect(0,0,256,400)
-    label('PELAGIC',76,33,27,'#d9e2e5',128)
+    label('SPEED',76,33,27,'#d9e2e5',128)
     label('KM/H',202,33,22,'#a9c4cc',74)
     ctx.fillStyle='#1e323d';ctx.fillRect(0,46,256,146)
     label(speed,128,171,145,'#e3eceb',234)

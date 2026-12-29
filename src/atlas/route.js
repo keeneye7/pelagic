@@ -119,7 +119,7 @@ export class AtlasRoute{
     const pitch=Math.atan(dy)
     let ch=0
     while(ch+1<this.starts.length&&p>=this.starts[ch+1])ch++
-    return {atlas:true,alpine:true,snow:0,s,p,x:this.x(p),z:-this.axis(p,1),y:altitude,altitude,
+    return {atlas:true,alpine:true,paved:true,snow:0,s,p,x:this.x(p),z:-this.axis(p,1),y:altitude,altitude,
       dx,dn,dy,yaw:-bearing,pitch,curvature,bank,metric:rate*Math.hypot(1,dy),
       grade:clamp(100*dy,-13,13),width,cover:0,bore:0,opening:0,gallery:0,
       spacing:clamp(3.+Math.abs(curvature)*15,3.,5.81),

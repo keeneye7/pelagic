@@ -26,7 +26,7 @@ export function createUpscaler(config){
   let active=false,gl,w=0,h=0,slots=[],bytes,inflight=0,timer=0,generation=0,drops=0
   let onError=()=>{},onRecovery=()=>{},probe
   const motion=new FrameMotion()
-  let inRide=false
+  let inRide=false,localLaunch=false
   const flowing=()=>!!(mode===4&&active&&stream&&inRide&&heat<2)
   let tick=0,work=0,report=null
   const visibility=visible=>document.body.classList.toggle('pelagic-fx',visible)
@@ -159,11 +159,25 @@ export function createUpscaler(config){
   }
   return {
     trainer:qa&&!config.simulated?()=>null:padTrainer,
-    riding(active,fresh=false){
+    riding(active,fresh=false,local=false){
       inRide=active
+      localLaunch=!!(active&&fresh&&local&&stream?.backlog)
       motion.reset()
       if(fresh)report=null
       webkit.messageHandlers.power.postMessage({op:'ride',active,fresh})
+    },
+    rideDelta(dt,elapsed){
+      // WebKit may block while the first moving Metal scene uploads,
+      // even after the menu drawable is ready. Discard at most one cold
+      // gap during the first 250 ms of an offline, trainer-free start.
+      // A pause, resume or a longer stall keeps the normal stale guard.
+      if(!localLaunch)return dt
+      if(elapsed>=.25||!stream)localLaunch=false
+      if(!localLaunch||dt<=.25)return dt
+      localLaunch=false
+      if(dt>3.5)return dt
+      if(qa)stats.marks.coldGap=Math.round(dt*1000)
+      return 0
     },
     report(ko){return '<small class="ride-display" id="ride-display">'+displayLine(report,ko)+'</small>'},
     createContext(canvas){
@@ -192,6 +206,18 @@ export function createUpscaler(config){
         if(qa)webkit.messageHandlers.probe.postMessage({nativeError:String(e)})
         return null
       }
+    },
+    get native(){return !!stream},
+    async firstScene(){
+      // The initial native packet resolves on command completion. This
+      // runs before polling input or starting a ride. Avoid wedging the
+      // UI if a backgrounded WebView cannot obtain its first drawable.
+      if(!stream||stats.accepted||!stream.backlog)return
+      let timer
+      try{
+        await Promise.race([stream.chain,new Promise(end=>{timer=setTimeout(end,3500)})])
+        if(qa)stats.marks.firstScene=Math.round(performance.now())
+      }finally{clearTimeout(timer)}
     },
     home(){menuStart=performance.now()},
     menuInterval(now){

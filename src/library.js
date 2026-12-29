@@ -2,7 +2,7 @@ import {download} from './download.js'
 import {asset} from './assets.js'
 import {icon} from './ui.js'
 import {applyTake,captureTake,catalog,forgetCard,mergeLook,readShelf,recipe,shortName,storeCard} from './wardrobe.js'
-import {actionView,assetViews,makeSheet,makeThumb,partStrip,riderViews} from './characterCard.js'
+import {actionView,assetViews,frameViews,makeSheet,makeThumb,partStrip,riderViews} from './characterCard.js'
 import {collect,png,readSettings} from './collection.js'
 
 const en={
@@ -13,8 +13,8 @@ const en={
   hint:'Borrow one set of adjustments and keep the rest of your rider.',input:'Rider name',enter:'Choose a name for this rider.',
   transfer:'Applied',sheet:'Character sheet',desc:'Compare angles and export individual items',
   json:'Save settings',load:'Open settings',error:'Choose a Pelagic rider JSON or ZIP file.',bad:'Could not render this view. Try opening it again.',
-  close:'Close',studio:'Studio',lineup:'Lineup',pieces:'Items',view:'Scene',png:'Save PNG',zip:'Export ZIP',
-  contents:'ZIP includes the sheet, three reference views, four items, a scene and the rider settings.',
+  close:'Close',studio:'Studio',lineup:'Lineup',pieces:'Items',bikes:'Bikes',view:'Scene',png:'Save PNG',zip:'Export ZIP',
+  contents:'ZIP includes the sheet, three reference views, four items, both bikes, a scene and the rider settings.',
   defaultName:'Rider',device:'Only in this browser',mine:'Saved',preset:'Starter',ready:'Preparing the file…'
 }
 const ko={
@@ -25,8 +25,8 @@ const ko={
   hint:'선택한 항목만 가져오고 다른 설정은 유지합니다.',input:'라이더 이름',enter:'라이더 이름을 입력해 주세요.',
   transfer:'적용 완료',sheet:'캐릭터 시트',desc:'여러 각도로 보고 아이템별 이미지 저장',
   json:'설정 저장',load:'설정 열기',error:'Pelagic 라이더 JSON 또는 ZIP 파일을 선택해 주세요.',bad:'이미지를 만들지 못했어요. 다시 열어 주세요.',
-  close:'닫기',studio:'스튜디오',lineup:'라인업',pieces:'아이템',view:'장면',png:'PNG 저장',zip:'ZIP 내보내기',
-  contents:'ZIP에 시트, 기준 사진 3장, 아이템 4종, 현재 장면과 라이더 설정이 들어갑니다.',
+  close:'닫기',studio:'스튜디오',lineup:'라인업',pieces:'아이템',bikes:'자전거',view:'장면',png:'PNG 저장',zip:'ZIP 내보내기',
+  contents:'ZIP에 시트, 기준 사진 3장, 아이템 4종, 로드와 MTB, 현재 장면과 라이더 설정이 들어갑니다.',
   defaultName:'라이더',device:'이 브라우저에만 보관',mine:'보관함',preset:'기본',ready:'파일 만드는 중…'
 }
 function markup(t){
@@ -63,7 +63,7 @@ function markup(t){
     <dialog class="proof" aria-labelledby="proof-title">
       <div class="proof-nav">
         <b id="proof-title" dir="auto"></b>
-        <div class="segments">${['studio','lineup','pieces','view'].map(v=>`<button data-sheet="${v}">${t[v]}</button>`).join('')}</div>
+        <div class="segments">${['studio','lineup','pieces','bikes','view'].map(v=>`<button data-sheet="${v}">${t[v]}</button>`).join('')}</div>
         <button data-lib="close" aria-label="${t.close}" autofocus>${icon('close')}</button>
       </div>
       <div class="proof-stage"></div>
@@ -180,6 +180,7 @@ export function mountLibrary(root,room,korean,labels,getDraft,apply){
   function sheet(key){
     if(!cache[key]){
       if(key==='view')cache.view=actionView(room,current.pose)
+      else if(key==='bikes')cache.bikes=frameViews(room)
       else if(key==='pieces')cache.pieces=assetViews(room,current.pose)
       else cache[key]=makeSheet(room,key)
     }
@@ -190,22 +191,25 @@ export function mountLibrary(root,room,korean,labels,getDraft,apply){
     if(key==='studio'||key==='lineup')layout=key
     tab=key
     for(const b of dialog.querySelectorAll('[data-sheet]'))b.setAttribute('aria-pressed',String(b.dataset.sheet===key))
-    stage.classList.toggle('pieces',key==='pieces')
+    const items=key==='pieces'||key==='bikes'
+    stage.classList.toggle('pieces',items)
+    stage.classList.toggle('bikes',key==='bikes')
     stage.replaceChildren()
-    if(key==='pieces'){
+    if(items){
       for(const [k,image] of Object.entries(images)){
         const b=document.createElement('button'),label=document.createElement('span')
         b.dataset.piece=k
         b.append(image,label)
-        label.textContent=t.parts[k]+' ↓'
-        b.title=t.parts[k]+' · '+t.png
+        const text=key==='bikes'?labels[k]+' · '+labels[k==='road'?current.fit.bike:current.fit.mtb]:t.parts[k]
+        label.textContent=text+' ↓'
+        b.title=text+' · '+t.png
         stage.append(b)
       }
     }else{
       images.setAttribute('aria-label',t[key]+' · '+current.name)
       stage.append(images)
     }
-    action('png').hidden=key==='pieces'
+    action('png').hidden=items
     warning.textContent=t.contents
   }
   function close(){
@@ -234,7 +238,7 @@ export function mountLibrary(root,room,korean,labels,getDraft,apply){
     try{
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
       if(!dialog.open||snapshot!==current||!root.isConnected)return
-      const data=collect(current,layout,sheet(layout),riderViews(room,current.pose),sheet('pieces'),sheet('view'))
+      const data=collect(current,layout,sheet(layout),riderViews(room,current.pose),sheet('pieces'),sheet('view'),sheet('bikes'))
       download(data,'application/zip','Pelagic-character-lab.zip')
       warning.textContent=t.contents
     }catch{warning.textContent=t.bad}
@@ -251,14 +255,14 @@ export function mountLibrary(root,room,korean,labels,getDraft,apply){
       if(card){select(entries.find(p=>p.id===card));report(t.hint);return}
       if(key){adopt(source,key);return}
       if(panel)return show(panel)
-      if(piece)return download(png(sheet('pieces')[piece]),'image/png','Pelagic-'+piece+'.png')
+      if(piece)return download(png(sheet(tab)[piece]),'image/png','Pelagic-'+piece+'.png')
       switch(lib){
         case 'prev':display(page-1);break
         case 'next':display(page+1);break
         case 'keep':keep();break
         case 'delete':remove();break
         case 'sheet':open();break
-        case 'close':dialog.close();break
+        case 'close':dialog.close();close();break
         case 'png':download(png(sheet(tab)),'image/png','Pelagic-'+tab+'.png');break
         case 'zip':archive();break
         case 'json':download(JSON.stringify(draft(),null,2)+'\n','application/json','pelagic.json');break
@@ -283,6 +287,7 @@ export function mountLibrary(root,room,korean,labels,getDraft,apply){
   name.addEventListener('keydown',e=>{
     if(e.key==='Enter'&&!e.isComposing&&!e.repeat){e.preventDefault();keep()}
   })
-  dialog.addEventListener('close',close)
+  // Safari and background tabs may deliver the close event after the next sheet opens.
+  dialog.addEventListener('close',()=>{if(!dialog.open&&current)close()})
   return {open:()=>refresh(source.id),dispose(){if(dialog.open)dialog.close();close()}}
 }

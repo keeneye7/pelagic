@@ -66,7 +66,7 @@ function cables(kit,c,sign){
   const hose=[[-115,-8,-46],[-127,-11,-65],[-152,-16,-92-stagger],
     [-.62*c,-21,-124-stagger],[-.8*c,-33,-143-stagger],
     [-c+18,-51,-136-stagger],[-c-33,-92,-84-stagger],[-c-43,-124,-26],
-    [-c-31,-169,29],[-c-18,-195,36]]
+    [-c-49,-141,11],[-c-45,-148,34],[-c-44,-152,39]]
   kit.tube(hose,2.76,0x20252b,HIDE,46,9)
   if(kit.low)return
   kit.tube(hose.slice(0,2),5.35,steel,METAL,6,12)
@@ -230,8 +230,8 @@ export class TrailBars {
       glove.updateMorphTargets()
     }
   }
-  update(state,r,time,first){
-    if(r.alpine){this.previous=-1;return}
+  update(state,r,time,first,road=!!r.alpine){
+    if(road){this.previous=-1;return}
     const powder=!!r.powder
     this.equip(powder,first)
     const dt=time-this.previous,amount=+!!state.braking

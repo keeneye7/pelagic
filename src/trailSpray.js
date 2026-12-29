@@ -280,7 +280,7 @@ export class TrailParticles {
     const speed=ride.speed||0,horizontal=Math.sqrt(max(0,1.-r.dy*r.dy))*speed
     this.slip.value.set(r.dx*horizontal,r.dy*speed,-r.dn*horizontal,motion?.00346:0)
     this.main.update(ride,r,origin,time,this.season.value,this.depth)
-    if(showGuide&&guide&&ride.companion!==false&&guide.s>ride.s+1.5&&guide.s<ride.s+99){
+    if(showGuide&&guide&&ride.companion!==false&&Math.abs(guide.s-ride.s)>1.5&&Math.abs(guide.s-ride.s)<99){
       const next=route.sample(guide.s)
       this.ahead.update(guide,next,origin,time,this.season.value,this.depth)
     }else{

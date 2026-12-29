@@ -97,7 +97,7 @@ export class Route {
     const width=mix(3.07+.186*sin(s*.0065),1.606+.23*sin(s*.014),trail)
     const ch=p>=32300?4:+(p>=10800)+ +(p>=16800)+ +(p>=24600)
     const x=this.x(s),y=this.y(s)
-    const result={s,p,x,y,ch,surf,air,trail,seaReach,width,fastCoast:ch===0||ch===4,water:clamp(surf+air)}
+    const result={s,p,x,y,ch,surf,air,trail,seaReach,width,paved:this.mode==='coast',fastCoast:ch===0||ch===4,water:clamp(surf+air)}
     if(full){
       const dx=(this.x(s+1)-this.x(s-1))*.5,dy=(this.y(s+1)-this.y(s-1))*.5
       const curvature=(this.x(s-3)+this.x(s+3)-2*x)/(9*(1+dx*dx)**1.5)

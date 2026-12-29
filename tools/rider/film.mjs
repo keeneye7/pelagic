@@ -129,7 +129,7 @@ export async function projection(lab,clip,w,h){
     }
     if(title||end){
       line(117,218,63,9,orange)
-      text(title?'PELAGIC   /   CYCLING':'RIDER STUDIO   /   WEBGL',117,286,32,false,ink,'left',3)
+      text(title?'PELAGIC   /   CYCLING':'PRIVATE PREVIEW   /   WEBGL',117,286,32,false,ink,'left',3)
       if(title){
         text('RIDER',108,531,236,true)
         text('STUDIO',108,727,236,true)

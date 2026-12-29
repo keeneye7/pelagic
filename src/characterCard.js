@@ -89,7 +89,7 @@ export function capture(room,render){
   const {g,bg,scene,camera,target}=room
   const {hero,ren,canvas}=g
   const saved={}
-  for(const key of ['time','spin','cadence','moving','angle','goal','pitch','portrait','standing','exercise','detail','bikeOnly','zoom','kind','clearance','rig','azimuth','study'])
+  for(const key of ['time','spin','cadence','moving','angle','goal','pitch','portrait','standing','exercise','detail','bikeOnly','zoom','kind','clearance','inset','rig','azimuth','study','expression'])
     saved[key]=room[key]
   const light=room.daylight,aspect=camera.aspect,oldSize=ren.getSize(new T.Vector2())
   const tw=target.width,th=target.height
@@ -101,8 +101,8 @@ export function capture(room,render){
   const visible=ground.map(o=>o.visible)
   function photograph(type,angle,w,h,paperTone='warm',scale=1,take=null){
     const head=type==='head',hair=type==='hair',kit=type==='outfit',shoes=type==='shoe',dummy=type==='pose'
-    const bike=type==='bike',still=type==='still'||type==='study'
-    Object.assign(room,{study:type==='study',rig:'soft',azimuth:0,standing:!bike,bikeOnly:bike,exercise:false,kind:'road',clearance:1.16})
+    const bike=type==='bike'||type==='mtb',still=type==='still'||type==='study'
+    Object.assign(room,{study:type==='study',expression:'rest',rig:'soft',azimuth:0,standing:!bike,bikeOnly:bike,exercise:false,kind:type==='mtb'?'trail':'road',clearance:1.16})
     room.light(false)
     room.angle=room.goal=angle
     room.portrait=head||hair
@@ -141,7 +141,7 @@ export function capture(room,render){
         }
         if(bike){
           aim.set(0,.59,-.017)
-          return Math.max(1.27,2.179/camera.aspect)
+          return Math.max(1.27,(type==='mtb'?2.244:2.179)/camera.aspect)
         }
         if(dummy){
           for(const child of hero.root.children)if(child!==hero.kit)hide(child)
@@ -185,7 +185,7 @@ export function capture(room,render){
         if(head){
           aim.copy(skull.position).add(V(0,-.061,.011).multiplyScalar(fit.head))
           const long=['wave','cascade'].includes(hero.profile.hair)
-          return Math.max(long?.449:.419,.269/camera.aspect)*fit.head
+          return Math.max(long?.449:hero.profile.hair==='swell'?.453:.419,.269/camera.aspect)*fit.head
         }
         return Math.max((skull.position.y+.17*fit.head)*1.093,(Math.abs(Math.sin(angle))>.94?.653:fit.female?.644:.746)*fit.girth/camera.aspect)
       })
@@ -203,7 +203,7 @@ export function capture(room,render){
     }
   }
   try{
-    Object.assign(room,{moving:false,standing:true,exercise:false,detail:false,bikeOnly:false,kind:'road'})
+    Object.assign(room,{moving:false,inset:0,standing:true,exercise:false,detail:false,bikeOnly:false,kind:'road'})
     room.light(false)
     for(const o of ground)o.visible=false
     return render(photograph)
@@ -248,6 +248,10 @@ export const assetViews=(room,pose)=>capture(room,photo=>({
   hair:photo('hair',pi*.25,768,1024),outfit:photo('outfit',pi*.966,768,1024),
   shoe:photo('shoe',pi*.732,768,1024),pose:photo('pose',pi,768,1024,'warm',1,pose)
 }))
+export const frameViews=room=>capture(room,photo=>({
+  road:photo('bike',pi/2,1280,800,'warm',1.25),
+  mtb:photo('mtb',pi/2,1280,800,'warm',1.25)
+}))
 export const riderViews=(room,pose)=>capture(room,photo=>({
   front:photo('body',pi,768,1024),side:photo('body',pi/2,768,1024),
   back:photo('body',0,768,1024),render:photo('body',pi*.8,768,1024),
@@ -258,7 +262,7 @@ export const partStrip=(room,pose,w=148)=>capture(room,photo=>{
   const strip=paper(w*5,w)
   const ctx=strip.getContext('2d',{alpha:false})
   ctx.imageSmoothingQuality='high'
-  for(const [i,[type,angle]] of [['hair',pi*.25],['outfit',pi*.966],['shoe',pi*.732],['pose',pi],['bike',pi/2]].entries()){
+  for(const [i,[type,angle]] of [['hair',pi*.25],['outfit',pi*.966],['shoe',pi*.732],['pose',pi],[['trail','powder'].includes(pose?.scene)?'mtb':'bike',pi/2]].entries()){
     const tile=photo(type,angle,w,w,'warm',1.5,type==='pose'?pose:null)
     ctx.drawImage(tile,i*w,0)
   }

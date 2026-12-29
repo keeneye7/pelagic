@@ -1,15 +1,29 @@
 # Pelagic for iPhone and iPad
 
-[한국어 첫 라이딩 가이드](PLAY.ko.md) · [Game and controls](../PLAY.md) · [Project overview](../README.md)
+[한국어 첫 라이딩 가이드](PLAY.ko.md) · [Game and controls](../PLAY.md) · [Pelagic source](../README.md)
 
-**1.1.0 (5)** bundles the game for offline rides on both device families. A new profile starts with Yuna. Existing riders, settings and saved places stay on the device. To choose the updated preset, open **Rider & bike → Library**, choose **Yuna**, then **Use rider → Save**.
+**1.1.0 (8) · Paceline** bundles offline rides and an optional client for private rooms on both device families. A new profile starts with Yuna and San as her partner. Existing riders, settings and saved places stay on the device. To choose the updated preset, open **Rider & bike → Library**, choose **Yuna**, then **Use rider → Save**.
 
 The scene fills the display. The controls and ride data stay inside the visible area in portrait and landscape. Saved riders, training records and settings are local to each installation. Use a character sheet to move a look between devices.
+
+## Portrait and bike inspection
+
+Open **Rider & bike** to compare Rest, Tempo and Sprint. The studio uses a separate WebGL context for portrait lighting, optical focus and exports. The native ride uses Metal, including the fitted face, kit and drivetrain. Choose **Bike → MTB → Test suspension** to move the fork and rear axle independently. The test position clears when you leave the view. Choose **Kit → On snow** to keep the current outfit or wear a thermal shell on snow.
+
+For an isolated simulator check, launch with `--inspect --studio bike --mtb coil --travel test --paint flare` or `--inspect --course tokyo --demo san --team solo --view drive --bike arch`. See the [Atelier guide](../docs/ATELIER.md) for controls and limits. The tests in `UITests/Atelier.swift` sample the scene beneath the HUD.
+
+## Ride together
+
+Open **Tokyo → Ride together → Pair**. Pick **Lead** or **Follow**. Tap the arrows beside the partner to swap the lead. Tap the name for the camera. The new instrument colours and next landmark setting also work on touch screens. [Online classes](../docs/PACELINE.md#lead-a-class) require a compatible room server. The iOS target renders Tokyo with its existing Metal engine. The optional ThreeRT build targets WebGPU browsers and Apple Silicon Macs.
+
+For a local ride choose **Ride together → Pair** or **Group**. Choose a club member to change one seat in the group. To join a private online ride paste the complete invitation into **Online → Invitation link or room code** and select **Join room**. To host, enter the trusted HTTPS root of a [private room server](../docs/GROUP-RIDE.md#private-multi-device-host) and choose **Create room**. In the lobby choose **Connect trainer** and return to the same room after pairing.
+
+The signed page uses an ephemeral URLSession WebSocket. It requests no remote web content. Original rig data, power logs and Bluetooth identifiers stay on the device. The host and peers receive a rider preset, membership state and motion. The simulator-only UI fixture uses the Mac's loopback server with `PORT=4982 npm run rooms`. The GroupRide UI test opens an independent simulated guest using the invitation and checks that movement returns from the app. Physical devices require WSS.
 
 ## First ride
 
 1. Open **Ride settings → Quality → Native → MetalFX**. Choose **Endurance** for a lower rendering load or **Performance** to prioritize direct rendering. A compatible device defaults to Endurance unless you have already chosen a mode. The home screen offers **한국어**.
-2. Choose **Try without a trainer** to check the camera and route, or **Connect trainer → Connect** to open the Bluetooth picker. Allow Bluetooth and select the intended power meter or trainer. Only pairing starts discovery.
+2. Choose **Demo ride** to check the camera and route, or **Connect trainer → Connect** to open the Bluetooth picker. Allow Bluetooth and select the intended power meter or trainer. Only pairing starts discovery.
 3. Pedal until the watts update. Leave **Terrain resistance · FTMS** off for the first ride. A meter without this option is read-only. Check that the display follows the pedals and that pause, reconnect and resume work before opting into any resistance.
 4. **Terrain resistance** is available on compatible FTMS trainers only. Choose a low grade scale for the first test. Incline accessories can move. A power meter alone supplies measurements. Check the trainer directly if a release cannot be confirmed.
 5. **Pause** shows the average presented frame rate over the active portions of the ride once at least two seconds of timing are available. It also shows the highest system thermal state observed while riding. When intermediate frames are used, **Display** counts all presented frames and **Rendered** counts the directly rendered subset. After two active minutes, compare the first and most recent minute of display timing. The category reflects thermal pressure. iPadOS does not provide a temperature reading here. These totals stay in memory and are cleared on the next ride.

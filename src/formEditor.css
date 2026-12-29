@@ -84,6 +84,10 @@
 }
 
 @container (max-width:350px){
+  .studio [data-form-open]{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 9px;text-align:left;padding:6px 11px}
+  .studio [data-form-open] svg{grid-row:1/3}
+  .studio [data-form-open] svg:last-child{grid-column:3}
+  .studio [data-form-open] small{grid-column:2;margin:0}
   #studio-form .segments button,.form-review button,.form-eyes button,.form-rigs button{font-size:11px}
   .form-eyes,.form-review{gap:4px}
   .form-review button{padding-inline:4px}

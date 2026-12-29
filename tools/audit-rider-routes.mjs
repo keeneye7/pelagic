@@ -15,27 +15,38 @@ async function sampleCourse(lab,i,name){
   const gl=g.ren.getContext(),checks=[]
   const {catalog}=await import('/src/wardrobe.js')
   const yuna=catalog().find(c=>c.name==='Yuna').fit
+  const san=catalog().find(c=>c.name==='San Kim').fit
   const {ride}=lab
   const start=[ride.distance,ride.joules,ride.time].join()
   const looks=['raceKit','duo','tank','noir'].map(outfit=>({outfit,helmetHair:'sameHair'}))
   for(const outfit of ['hardtop','contour'])for(const helmetHair of ['sameHair','tie','plait','bun'])looks.push({outfit,helmetHair})
-  for(const {outfit,helmetHair} of looks){
+  looks.push({outfit:'raceKit',helmetHair:'sameHair',preset:san})
+  const cold=!!(ride.r.snow||ride.r.powder)
+  if(cold)looks.push({outfit:'noir',helmetHair:'sameHair',snowWear:'sameKit'})
+  for(const {outfit,helmetHair,preset,snowWear='warmShell'} of looks){
     const model=outfit==='raceKit'?'male':'female'
     const variant=i%3
     const urban=outfit==='noir'||['hardtop','contour'].includes(outfit)
-    g.hero.configure(urban?{...yuna,outfit,helmetHair,hair:outfit==='noir'?'cascade':'wave',jewel:outfit==='noir'?'drop':'plain',height:[150,168,205][variant]}:{model,height:[150,168,205][variant],outfit,face:outfit==='tank'?'four':'one',hair:outfit==='tank'?'knot':['tail','braid','twins'][variant],
-      footwear:['dial','strap','lace'][variant],bike:['gravel','summit','aero'][variant],build:['sprint','climb','race'][variant],jersey:outfit==='tank'?'mist':'iris'})
-    for(const pov of [0,1,2,3,4,0]){
+    g.hero.configure(preset??(urban?{...yuna,outfit,helmetHair,hair:outfit==='noir'?'cascade':'wave',jewel:outfit==='noir'?'drop':'plain',height:[150,168,205][variant]}:{model,height:[150,168,205][variant],outfit,face:outfit==='tank'?'four':'one',hair:outfit==='tank'?'knot':['tail','braid','twins'][variant],
+      footwear:['dial','strap','lace'][variant],bike:['gravel','summit','aero'][variant],build:['sprint','climb','race'][variant],jersey:outfit==='tank'?'mist':'iris'}))
+    const index=i+checks.length/7
+    g.hero.configure({...g.hero.profile,snowWear,pavement:index%2?'mtbPaved':'roadPaved',bike:['aero','arch','summit','gravel'][index%4],mtb:['hardtail','linkage','coil'][index%3]})
+    for(const pov of [0,1,2,3,4,5,0]){
       g.pov=pov
       g.render(ride,1/60,false)
       if(lab.shaderError||gl.isContextLost()||gl.getError()!==gl.NO_ERROR||window.pelagicError)
         throw Error(name+' · '+outfit+' · view '+pov+' · '+(lab.shaderError||window.pelagicError||'WebGL'))
       const person=g.hero
+      if(ride.r.paved&&person.mtb.visible!==!!(index%2))throw Error('Chassis mismatch')
       if(person.profile.outfit!==outfit||person.profile.model!==model)throw Error('Profile lost')
-      if(outfit!=='raceKit'&&!person.suit?.mesh?.isSkinnedMesh)throw Error('Missing skinned mesh')
+      if(preset&&(person.profile.face!=='six'||person.profile.hair!=='swell'||person.moveHair||
+        !person.facial.face.geometry.getAttribute('uv')))throw Error('San lost face or short cut')
+      if(!person.suit?.mesh?.isSkinnedMesh)throw Error('Missing skinned mesh')
       if(person.suit&&!person.suit.mesh.skeleton.boneMatrices.every(Number.isFinite))throw Error('Non-finite bone')
       if(!person.root.matrixWorld.elements.every(Number.isFinite))throw Error('Non-finite root')
-      if(pov===3||pov===4){
+      if((pov!==5&&g.cam.near!==.085)||g.cam.near<.085||g.optics.U.clipRange.value.x!==g.cam.near)
+        throw Error(name+' foreground clip did not follow camera '+pov)
+      if(pov===3||pov===4||pov===5){
         const camera=g.cam
         const p=person.head.getWorldPosition(camera.position.clone()).project(camera)
         if(![p.x,p.y,p.z].every(Number.isFinite)||Math.abs(p.x)>.82||Math.abs(p.y)>.91||p.z>1||p.z< -1)
@@ -47,7 +58,15 @@ async function sampleCourse(lab,i,name){
         if(helmetHair==='bun'?!!tail:!tail?.visible||tail.children[1].visible!==(helmetHair!=='sameHair'))
           throw Error(name+' missing hair '+helmetHair+' · view '+pov)
       }
-      if(outfit==='noir'&&person.suit.mesh.getObjectByName('Wrap')?.visible!==false)throw Error('Wrap meets saddle')
+      const insulated=cold&&snowWear==='warmShell'
+      if(name==='snowpark'&&(!person.mtb.visible||!person.wheels[1].visible||person.variant!=='snowTrail'))
+        throw Error(name+' lost the MTB or front wheel')
+      if(insulated!==(person.layer===2)||snowWear!==person.profile.snowWear)
+        throw Error(name+' snow kit mismatch on '+outfit)
+      if(outfit==='noir'){
+        const wrap=person.suit.mesh.getObjectByName('Wrap')
+        if(insulated?!!wrap:wrap?.visible!==false)throw Error(name+' unexpected saddle wrap · '+snowWear)
+      }
       checks.push(person.variant)
     }
   }
@@ -57,7 +76,7 @@ async function sampleCourse(lab,i,name){
 
 let passed=false
 try{
-  run('task','start','모든 코스에서 여섯 종류의 의상과 다섯 가지 카메라를 확인합니다')
+  run('task','start','모든 코스에서 여섯 종류의 의상과 여섯 가지 카메라를 확인합니다')
   scene('coast')
   run('cdp','Emulation.setFocusEmulationEnabled',JSON.stringify({enabled:true}))
   let total=0

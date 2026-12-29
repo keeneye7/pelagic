@@ -19,7 +19,7 @@ function frame(m,a,b,r){
   const z=V().crossVectors(u,d).normalize()
   return m.makeBasis(u.multiplyScalar(r),d,z.multiplyScalar(r)).setPosition(a)
 }
-export function athlete(kit,profile){
+export function athlete(kit,profile,layer=0){
   const field=k=>surfaces[profile.model+'.'+k]
   const pos=Float32Array.from(field('surface'),v=>v/32000)
   if(profile.build==='sculpt')sculpt(pos,surfaces['kit.zones'],profile.model==='female',['hardtop','contour'].includes(profile.outfit))
@@ -63,7 +63,7 @@ export function athlete(kit,profile){
     rim.push([i,tangent.x,tangent.y,tangent.z])
     tex.setY(i,1-(1-tex.getY(i))*(1-mix))
   }
-  const {mat,update,proofMode,inertia}=raceMaterial(profile)
+  const {mat,update,proofMode,inertia}=raceMaterial(profile,layer)
   jointForm(g,profile.model)
   const mesh=new T.SkinnedMesh(g,mat)
   mesh.name='GNM · '+profile.model+' · '+profile.outfit

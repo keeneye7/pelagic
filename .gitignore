@@ -27,3 +27,9 @@ xcuserdata/
 *.trace/
 .DerivedData/
 apple/Generated/
+
+# Reproducible ThreeRT build outputs
+/.threert-sdk/
+threert/assets/
+threert/.threert/
+threert/assets.stage-*/

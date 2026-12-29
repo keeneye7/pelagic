@@ -137,21 +137,22 @@ async function inspect(lab,lang){
   const before=state()
   const photo=actionView(r,saved.pose)
   check(photo.width&&state()===before,'export restore')
-  // Check the padded winter and trail shells at a fixed phase. They
-  // have their own sewing pattern instead of the road skin weights.
+  // Check the insulated surfaces at a fixed phase. The pattern and
+  // skeleton stay put while the surface responds to body controls.
   for(const kind of ['powder','trail']){
     h.configure({...saved.fit,...neutralForm,outfit:'raceKit'})
     road(kind)
-    check(!h.suit,'expected jacket on '+kind)
-    const jacket=h.torso.children.find(m=>m.isMesh&&m.geometry.attributes.uv).geometry.attributes.position
-    const rest=jacket.array.slice(),leg=h.limbs[0].calf
-    const width=leg.scale.x
+    const shirt=h.suit?.mesh
+    check(shirt?.isSkinnedMesh&&h.layer===(kind==='powder'?2:1),'expected jacket on '+kind)
+    const jacket=shirt.geometry.attributes.position
+    const rest=jacket.array.slice(),cut=shirt.geometry.attributes.cutPoint.array.slice()
     h.configure({...h.profile,shoulders:90,hips:60,waist:-85,arms:100,thighs:95,calves:100})
     frame()
-    check(leg.scale.x>width&&jacket.array.some((x,i)=>Math.abs(x-rest[i])>.003),'outerwear unchanged')
+    check(h.suit.mesh===shirt&&jacket.array.some((x,i)=>Math.abs(x-rest[i])>.003),'outerwear unchanged')
     h.configure({...h.profile,...neutralForm})
     frame()
-    check(leg.scale.x===width&&jacket.array.every((x,i)=>x===rest[i]),'jacket pattern drift')
+    check(h.suit.mesh===shirt&&jacket.array.every((x,i)=>x===rest[i])&&
+      shirt.geometry.attributes.cutPoint.array.every((v,i)=>v===cut[i]),'jacket pattern drift')
   }
   h.configure(saved.fit)
   road('road')
@@ -183,6 +184,20 @@ function layout(lab){
       throw Error('Editor overflow '+innerWidth+' '+page+' '+clipped.map(el=>el.innerText))
     report[page]=pane.scrollWidth
   }
+  for(const tab of ['clothes','bike','rider']){
+    document.querySelector('[data-pane="'+tab+'"]').click()
+    if(tab==='bike'){
+      document.querySelector('[data-family="mtb"]').click()
+      document.querySelector('[data-ctrl="travel"]').click()
+    }
+    const pane=document.getElementById('studio-'+tab)
+    const clipped=[...pane.querySelectorAll('button,label'),...document.querySelectorAll('[data-pane],.studio-console footer button')]
+      .filter(el=>el.clientWidth&&el.scrollWidth>el.clientWidth+2)
+    if(clipped.length||pane.scrollWidth>pane.clientWidth+1||pane.innerText.includes('undefined'))
+      throw Error('Studio overflow '+innerWidth+' '+tab+' '+clipped.map(el=>el.innerText))
+    report[tab]=pane.scrollWidth
+  }
+  document.querySelector('[data-form-open]').click()
   return JSON.stringify(report)
 }
 
@@ -194,7 +209,7 @@ try{
     scene('tokyo&studio=shape&lang='+lang)
     run('cdp','Emulation.setFocusEmulationEnabled',JSON.stringify({enabled:true}))
     const screens={}
-    for(const [width,height] of [[568,320],[320,655],[390,844],[1280,820]]){
+    for(const [width,height] of [[568,320],[320,655],[390,844],[844,390],[1133,744],[1280,820]]){
       run('cdp','Emulation.setDeviceMetricsOverride',JSON.stringify({width,height,deviceScaleFactor:1,mobile:width<750}))
       screens[width]=sample(layout)
     }

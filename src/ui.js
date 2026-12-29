@@ -57,7 +57,7 @@ export const ko={
   unpair:'연결 해제',device:'KICKR · 블루투스 파워미터',settings:'라이딩 설정',paused:'잠시 쉬는 중',help:'조작 방법',
   select:'코스 선택',full:'전체 화면',sound:'소리',mute:'음소거',close:'닫기',next:'다음 풍경',pause:'일시정지',view:'시점 전환',
   relight:'신경망 간접광 · 잔상 억제 (높음 이상)',quality:'화질',ql:['절전','표준','높음','최대 해상도','자동'],screen:'화면 효과 줄이기',assist:'자동 조향',friend:'동반 라이더',rings:'빛의 고리',
-  camera:'시점',views:['추적','핸들','시네마틱','라이더 정면','근접 추적'],lang:'언어',ref:'기준 파워',refHint:'가속과 도약에 필요한 게임 내 기준값',
+  camera:'시점',views:['추적','핸들','시네마틱','라이더 정면','근접 추적','구동계 측면'],lang:'언어',ref:'기준 파워',refHint:'가속과 도약에 필요한 게임 내 기준값',
   ready:'준비 완료',waiting:'페달을 돌려 신호를 확인하세요',scanning:'블루투스 기기를 선택하세요',connecting:'파워 센서를 확인하는 중',
   unsupported:'이 환경에서는 Web Bluetooth를 사용할 수 없습니다. Mac 또는 Windows의 Chrome에서 localhost나 HTTPS로 여세요.',
   disconnected:'블루투스가 끊겨 주행을 멈췄어요. 기기를 다시 연결해 주세요.',stale:'파워 신호가 멈췄어요. 페달을 돌리거나 다시 연결해 주세요.',
@@ -74,8 +74,10 @@ export const ko={
   unconfirmed:'저항 초기화를 확인하지 못했습니다. 트레이너에서 직접 상태를 확인하고 다시 연결하세요.',
   offNow:'저항 끄기',
   modes:['끝없는 여정','햇살 해안','청록빛 파도','구름 항로','하늘 정원','그랑 생베르나르','한겨울의 알프스','산악 프리라이드','글레이셔 파크','베르비에 파우더','그랜드 투어','뉴욕','서울','도쿄','자이언 캐니언','요세미티 밸리'],
-  info:['네 개의 풍경이 한 길로 이어집니다.','바닷가 마을을 지나는 해안 도로','파도에 올라타는 수상 자전거','구름 사이를 가르는 글라이더','하늘 위 들꽃이 핀 산길','스위스 고갯길 15.9km · 고도차 1,026m','같은 다운힐 코스를 설경으로 즐겨요','점프대와 뱅크가 이어지는 7.2km 급경사','깊은 계곡과 하얀 스노파크 위를 날아보세요','안개 낀 침엽수림 · 세 갈래의 설원 9.84km','바다부터 알프스까지 · 약 88km마다 새 여정','브루클린에서 맨해튼까지 · 5.98km','잠수교에서 여의도 전망까지 · 8.68km','스미다강을 따라가는 가상 코스 · 4.44km','버진강을 따라 펼쳐진 붉은 절벽 · 9.89km','머세드강을 따라 도는 순환 코스 · 20.34km'],
+  info:['네 개의 풍경이 한 길로 이어집니다.','바닷가 마을을 지나는 해안 도로','파도에 올라타는 수상 자전거','구름 사이를 가르는 글라이더','하늘 위 들꽃이 핀 산길','스위스 고갯길 15.9km · 고도차 1,026m','같은 다운힐 코스를 설경으로 즐겨요','점프대와 뱅크가 이어지는 7.2km 급경사','깊은 계곡과 하얀 스노파크 위를 날아보세요','안개 낀 침엽수림 · 세 갈래의 설원 9.84km','바다부터 알프스까지 · 약 88km마다 새 여정','브루클린에서 맨해튼까지 · 5.98km','잠수교에서 여의도 전망까지 · 8.68km','스미다강을 따라 달리는 벚꽃길 · 4.44 km','버진강을 따라 펼쳐진 붉은 절벽 · 9.89km','머세드강을 따라 도는 순환 코스 · 20.34km'],
   tour:'일곱 구간, 약 88km · 해안에서 알프스까지 끝없이',
+  roomKeys:'이름을 누르면 시점 전환  ·  일시정지에서 일행에게 합류',
+  roomHelp:'출력 아래의 이름을 누르면 파트너와 그룹 시점이 바뀝니다. 뒤처졌다면 일시정지 후 함께 달리기에서 일행 위치로 이동하세요.',
   tourHelp:'N으로 다음 풍경을 미리 만나세요. 바다와 산을 넘는 동안 주행 기록은 계속 이어집니다.',
   changeCourse:'기록 유지하고 코스 변경',mixed:'이어 달린 코스',
   coastKey:'페달 멈추기 / 다시 밟기',sceneTap:'풍경을 누르면 계기판을 숨기거나 다시 표시합니다.',powerTap:'체험 중에는 W 표시를 눌러 페달을 멈추거나 다시 밟을 수 있습니다.',credits:'자료 및 라이선스',
@@ -116,13 +118,13 @@ export const en={
   pinInfo:'Keep one starting point in this browser. Export the workout separately as CSV when you finish.',
   stored:'Start saved. Find it in Select a route on the home screen.',
   preview:'2 min preview',prevCut:'Previous scene',previewResume:'Continue preview',fromHere:'Set start point',customStart:'Chosen start',clearStart:'Restore default start',
-  go:'Start ride',test:'Try without a trainer',pair:'Connect trainer',source:'Input',name:'An endless cycling adventure',
+  go:'Start ride',test:'Demo ride',pair:'Connect trainer',source:'Input',name:'An endless cycling adventure',
   intro:'Ride the coast, carve the surf and soar through the clouds.',
   play:'Resume',end:'Finish ride',home:'Home',connect:'Connect',again:'Reconnect',scan:'Choose another device',
   unpair:'Disconnect',device:'KICKR · Bluetooth power meter',settings:'Ride settings',paused:'Paused',help:'How to ride',
   select:'Select a route',full:'Fullscreen',sound:'Sound',mute:'Mute',close:'Close',next:'Next landscape',pause:'Pause',view:'Change camera',
   relight:'Neural lighting & detail (High and Native)',quality:'Quality',ql:['Eco','Standard','High','Native','Auto'],screen:'Reduce visual effects',assist:'Auto steer',friend:'Pace partner',rings:'Light gates',
-  camera:'Camera',views:['Chase','Handlebar','Cinematic','Rider front','Close follow'],lang:'Language',ref:'Reference power',refHint:'Sets the effort for acceleration and jumps',
+  camera:'Camera',views:['Chase','Handlebar','Cinematic','Rider front','Close follow','Drive side'],lang:'Language',ref:'Reference power',refHint:'Sets the effort for acceleration and jumps',
   ready:'Ready',waiting:'Pedal to check the signal',scanning:'Choose a Bluetooth device',connecting:'Checking sensors',
   unsupported:'Web Bluetooth is unavailable here. Try Chrome on macOS or Windows over HTTPS or localhost.',
   disconnected:'Bluetooth disconnected. Your ride has paused. Reconnect to continue.',stale:'No new power readings. Try pedalling or reconnecting.',
@@ -138,8 +140,10 @@ export const en={
   unconfirmed:'Trainer reset was not confirmed. Check your equipment and reconnect.',
   offNow:'Disable resistance',
   modes:['Endless voyage','Sunlit coast','Glass breaker','Sea of clouds','Hanging gardens','Grand St Bernard','Alpine winter','Mountain freeride','Glacier park','Verbier powder','Grand tour','New York','Seoul','Tokyo','Zion Canyon','Yosemite Valley'],
-  info:['Four landscapes, one continuous journey.','Follow the sun through coastal villages.','Ride the curling wall of a wave.','Glide between scattered clouds.','Ride the alpine crest above the sea.','Swiss descent · 15.9 km · 1,026 m drop','The same winding pass under fresh snow.','7.2 km of banks, drops and jumps.','Ride fresh snow through the glacier park.','Three descents through snowy forests · 9.84 km','Ocean to Alps · a new journey every ~88 km','Brooklyn to Manhattan · 5.98 km','Jamsu Bridge to Yeouido views · 8.68 km','A virtual Sumida riverside ride · 4.44 km','Red cliffs along the Virgin River · 9.89 km','Follow the Merced · 20.34 km loop'],
+  info:['Four landscapes, one continuous journey.','Follow the sun through coastal villages.','Ride the curling wall of a wave.','Glide between scattered clouds.','Ride the alpine crest above the sea.','Swiss descent · 15.9 km · 1,026 m drop','The same winding pass under fresh snow.','7.2 km of banks, drops and jumps.','Ride fresh snow through the glacier park.','Three descents through snowy forests · 9.84 km','Ocean to Alps · a new journey every ~88 km','Brooklyn to Manhattan · 5.98 km','Jamsu Bridge to Yeouido views · 8.68 km','Cherry trees along the Sumida · 4.44 km','Red cliffs along the Virgin River · 9.89 km','Follow the Merced · 20.34 km loop'],
   tour:'Seven legs · about 88 km from the sea to the Alps and back',
+  roomKeys:'Tap the rider name to change views · Pause to regroup',
+  roomHelp:'Tap the name below power to switch between the pair and group views. To catch up, pause and choose Ride together, then Regroup at a rider.',
   tourHelp:'Press N for the next landscape. Your ride log continues through each region.',
   changeCourse:'Switch course and keep log',mixed:'Mixed ride',
   coastKey:'Coast / restore demo power',sceneTap:'Tap the scenery to hide or restore the gauges.',powerTap:'In the demo, tap the watt reading to coast or restore power.',credits:'Data and licences',
@@ -188,34 +192,52 @@ export function routeGallery(t,mode){
     <div class="route-grid classics">${classics.map(tile).join('')}</div>
     <div class="map-note">© swisstopo · © OpenStreetMap contributors via Overture · NYC Open Data · PLATEAU · USGS · USDA · NPS · UGRC</div>`
 }
-export const menuHTML=(t,mode,connected,top,place='')=>`
-  <section id="home">
-    <button class="locale round" data-action="language" title="${t.switchLanguage}" aria-label="${t.switchLanguage}" lang="${t===ko?'en':'ko'}">${t===ko?'English':'한국어'}</button>
-    <button class="rider-entry round" data-action="rider" title="${t.rider}" aria-label="${t.rider}">${icon('jersey')}<span>${t.rider}</span></button>
-    <nav>${btn('preview',mode>=11?t.shortPreview:t.preview,'play','preview-open round',mode>=11?t.shortPreview:t.preview)}${top}</nav>
-    <div class="lead">
-      <div class="kicker">${logo}<span>INFINITE CYCLING</span></div>
-      <h1>PELAGIC</h1>
-      ${place?'<button class="place" data-action="clearStart" title="'+t.clearStart+'">'+t.customStart+' · '+place+icon('close')+'</button>':
-        '<p>'+(mode>=11?t.info[mode]:mode===10?t.tour:mode===9?t.powder:mode===5?t.pass:mode===6?t.ski:mode>=7?t.xt:t.intro)+'</p>'}
-      <div class="actions">
-        ${btn('go',connected?t.go:t.test,'play','primary',connected?t.go:t.test)}
-        ${btn('device',connected?t.source:t.pair,'connect','ghost',(connected?'KICKR / BLE':t.pair))}
+export function menuHTML(t,mode,connected,top,place='',team=''){
+  const korean=t===ko,course=t.modes[mode],section=korean?
+    ['여정','해안','파도','하늘','정원','다운힐','다운힐','트레일','트레일','설원','투어','도시','도시','도시','자연','자연']:
+    ['Voyage','Coast','Surf','Flight','Alpine','Descent','Descent','Trail','Trail','Powder','Tour','City','City','City','Nature','Nature']
+  const number=String(mode+1).padStart(2,'0')
+  const preview=mode>=11?t.shortPreview:t.preview
+  const length=course.length
+  return `<section id="home" class="departure">
+    <header class="masthead">
+      <div class="wordmark" aria-label="Pelagic">${logo}<span>PELAGIC</span></div>
+      <div class="utilities">
+        <button class="word" data-action="language" title="${t.switchLanguage}" aria-label="${t.switchLanguage}" lang="${korean?'en':'ko'}">${korean?'English':'한국어'}</button>
+        <button class="word outfit" data-action="rider" title="${t.rider}" aria-label="${t.rider}">${icon('jersey')}<span>${t.rider}</span></button>
+        <div class="utility-icons">${top}</div>
       </div>
-      ${mode>=11||place?'':`<button data-action="routes" class="explore">${t.newRides}${icon('right')}</button>`}
+    </header>
+    <div class="launch">
+      <div class="edition">
+        <span>${section[mode]}</span><i></i>
+        <button data-action="preview" title="${preview}" aria-label="${preview}">${icon('play')}${preview}</button>
+      </div>
+      <h1 class="${length>13?'long':length>8?'medium':length<=4?'short':''}">${course}</h1>
+      ${place?'<button class="place" data-action="clearStart" title="'+t.clearStart+'">'+t.customStart+' · '+place+icon('close')+'</button>':
+        '<p>'+t.info[mode]+'</p>'}
+      <div class="depart-buttons">
+        ${btn('go',connected?t.go:t.test,'play','primary',connected?t.go:t.test)}
+        ${btn('device',connected?t.source:t.pair,'connect','ghost',connected?t.source:t.pair)}
+      </div>
+      <div class="lead-links">${team}</div>
     </div>
-    <div class="routes">
-      ${btn('prev',t.select,'prev','tiny')}
-      <button class="course" data-action="routes" aria-label="${t.select}">
-        <span class="season">${icon(['journey','coast','surf','sky','trail','alps','snow','trail','snow','snow','journey','journey','journey','journey','alps','alps'][mode])}</span>
-        <span><small>${t.select} &nbsp; ${String(mode+1).padStart(2,'0')} / ${String(t.modes.length).padStart(2,'0')}</small><b>${t.modes[mode]}</b></span>
-      </button>
-      ${btn('next',t.select,'next','tiny')}
-    </div>
-    <div class="dots">${Array.from({length:t.modes.length},(_,i)=>`<i class="${i===mode?'current':''}"></i>`).join('')}</div>
-    ${mode>=11?'<a class="credit" target="_blank" rel="noopener" href="'+asset('credits.html')+(t===ko?'#atlas-ko':'#atlas')+'">'+places[atlasNames[mode-11]].credit+'</a>':mode>=5?'<div class="credit">Derived from © swisstopo</div>':''}
-    <button data-action="help" class="how">${icon('help')}${t.help}</button>
+    <footer class="shelf">
+      <div class="route-switcher">
+        ${btn('prev',korean?'이전 코스':'Previous route','prev','tiny')}
+        <button class="route-index" data-action="routes" aria-label="${t.select}">
+          <b>${korean?t.select:'Routes'}</b><span>${number} / ${t.modes.length}</span>
+          <span class="track" aria-hidden="true">${t.modes.map((_,i)=>`<i class="${i===mode?'on':''}"></i>`).join('')}</span>
+        </button>
+        ${btn('next',korean?'다음 코스':'Next route','next','tiny')}
+      </div>
+      <div class="help-links">
+        <button data-action="help">${icon('help')}<span>${t.help}</span></button>
+        ${mode>=11?'<a class="credit" target="_blank" rel="noopener" href="'+asset('credits.html')+(korean?'#atlas-ko':'#atlas')+'">'+places[atlasNames[mode-11]].credit+'</a>':''}
+      </div>
+    </footer>
   </section>`
+}
 export const hudHTML=(t,hardware,top,alpine=false,region=null)=>`
   <section id="hud">
     <div class="gauges">

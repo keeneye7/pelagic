@@ -1,8 +1,13 @@
 import {sin,cos,TAU,smooth} from './route.js'
 
+// Normalised pedal effort, independent of trainer power and body settings.
+export const portraitLoads={rest:0,tempo:1.19,sprint:2}
+export const expressions=Object.keys(portraitLoads)
+
 // A stable clock for each face. Evaluate from absolute studio time, so
 // scrubbing backward and reopening a saved pose agree with forward play.
 export function timing(profile){
+  if(profile.face==='six')return profile.model==='male'?11:10
   if(profile.face==='five')return profile.model==='male'?9:8
   const face=['one','two','three','four'].indexOf(profile.face)
   return face+(profile.model==='male'?4:0)

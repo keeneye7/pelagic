@@ -109,6 +109,5 @@ export function trailShoe(side,powder,guide){
   }
   m.box([0,-.017,.091],[.049,.013,.013],peg)
   m.line([side*.057,-.041,-.085],[side*.046,-.019,.057],.005,.004,base)
-  m.cyl([side*.024,-.078,-.066],.024,.024,.063,base,7,[0,0,PI/2])
   return m.build()
 }

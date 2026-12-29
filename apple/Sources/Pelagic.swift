@@ -47,7 +47,7 @@ enum Run {
         guard qa else { return BundlePath.main }
         var url = URLComponents(url:BundlePath.main,resolvingAgainstBaseURL:false)!
         var options = [URLQueryItem]()
-        for flag in ["course","lang","demo","studio","view","model","outfit","hair","helmet","start"] {
+        for flag in ["course","lang","demo","studio","view","model","rider","outfit","hair","helmet","bike","mtb","pavement","paint","visor","snowWear","travel","expression","start","team","as","kit","size","pace","order","theme"] {
             if let v = option(flag) { options.append(URLQueryItem(name:flag=="course" ? "route":flag,value:v)) }
         }
         url.queryItems = options.isEmpty ? nil : options
@@ -59,6 +59,7 @@ final class RideController: UIViewController, WKNavigationDelegate, WKUIDelegate
     private var browser: WKWebView!
     private let loader = LocalGame()
     private let power = PowerLink()
+    private let rooms = RoomLink()
     private var nativeGraphics: Bool { !Run.qa || !Run.args.contains("--web") }
     private var output: ScaledSurface!
     private var baseCount = 0
@@ -89,6 +90,7 @@ final class RideController: UIViewController, WKNavigationDelegate, WKUIDelegate
         config.mediaTypesRequiringUserActionForPlayback = []
         let content = config.userContentController
         content.add(power,name:"power")
+        content.add(rooms,name:"rooms")
         content.addUserScript(WKUserScript(source:Self.preferences,injectionTime:.atDocumentStart,forMainFrameOnly:true))
         let key = Int(Run.option("fx") ?? "") ?? -1
         let tweaks = ["scale","fault","shadowRate","samples","mirrorRate","thermal"].compactMap { name -> String? in
@@ -110,6 +112,7 @@ final class RideController: UIViewController, WKNavigationDelegate, WKUIDelegate
                                               in:nil,in:.page,completionHandler:nil)
         }
         power.browser = browser
+        rooms.browser = browser
         power.host = self
         power.onRide = { [weak self] active,fresh in self?.record(active:active,fresh:fresh) }
         browser.autoresizingMask = [.flexibleWidth,.flexibleHeight]
@@ -242,6 +245,7 @@ final class RideController: UIViewController, WKNavigationDelegate, WKUIDelegate
     }
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         power.suspend(close:true)
+        rooms.stop()
         loader.renderer = nil
         failures += 1
         if Run.qa { save(["termination":failures]) }

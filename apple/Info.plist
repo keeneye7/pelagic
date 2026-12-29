@@ -10,6 +10,7 @@
   <key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
+  <key>NSLocalNetworkUsageDescription</key><string>Connect to the private Pelagic room server you select for a group ride.</string>
   <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
   <key>LSRequiresIPhoneOS</key><true/>
   <key>NSBluetoothAlwaysUsageDescription</key><string>Connect to the power meter or smart trainer you choose to ride Pelagic.</string>

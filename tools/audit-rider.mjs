@@ -75,7 +75,7 @@ async function visit(lab,step,key,pass){
     check(!$('.studio').innerText.includes('undefined'),'missing translations')
   }
   if(step==='initial'){
-    check(!read(),'use a fresh port for this test')
+    check(!read()&&!localStorage.getItem('pelagic.team.v1'),'use a fresh port for this test')
     check(lab.screen==='home','home')
     const prev=JSON.stringify(g.hero.profile),guide=JSON.stringify(g.friend.profile)
     const parent=g.hero.root.parent
@@ -92,7 +92,10 @@ async function visit(lab,step,key,pass){
     edit('ride');terrain('trail')
     check(!studio().standing&&g.hero.suit,'on bike')
     edit('stand');tick()
-    click('[data-pane="bike"]');use('gravel');use('pearl');tick();edit('save')
+    click('[data-pane="bike"]')
+    check(studio().kind==='trail','lost bike family')
+    use('coil');use('mtbPaved');click('[data-family="road"]')
+    use('gravel');use('pearl');tick();edit('save')
     const expected=read()
     check(!studio()&&lab.screen==='home'&&JSON.stringify(g.hero.profile)===JSON.stringify(expected),'save')
     return JSON.stringify({expected})
@@ -114,9 +117,10 @@ async function visit(lab,step,key,pass){
   }
   if(step==='restore'){
     const saved=read()
-    check(saved&&saved.model==='female'&&saved.height===167&&saved.outfit==='duo'&&saved.shorts==='marine'&&saved.inseam==='shortCut'&&saved.paint==='pearl','missing saved values')
+    check(saved&&saved.model==='female'&&saved.height===167&&saved.outfit==='duo'&&saved.shorts==='marine'&&saved.inseam==='shortCut'&&saved.paint==='pearl'&&saved.bike==='gravel'&&saved.mtb==='coil'&&saved.pavement==='mtbPaved','missing saved values')
     check(JSON.stringify(g.hero.profile)===JSON.stringify(saved),'reload')
     go('go');lab.ride.step(.7,{watts:196});g.render(lab.ride,1/60)
+    check(g.hero.mtb.visible&&!g.hero.road.body.visible,'paved bike preference')
     go('pause')
     check(lab.screen==='paused','pause')
     go('rider')
@@ -128,11 +132,16 @@ async function visit(lab,step,key,pass){
     terrain('road')
     for(const gender of ['male','female']){
       use(gender)
-      for(const face of ['one','two','three','four','five']){
+      for(const face of ['one','two','three','four','five','six']){
         use(face);tick();pose()
       }
     }
-    for(const key of ['signature','crop','tail','bob','knot','long','half','twins','sideTail','braid','wave','cascade']){
+    for(const expression of ['sprint','tempo','rest']){
+      click('[data-expression="'+expression+'"]');tick();ui()
+      check(studio().portrait&&studio().expression===expression,'facial expression')
+      check(g.hero.facial.stage.value===0,'HDR flag leaked after portrait')
+    }
+    for(const key of ['signature','crop','tail','bob','knot','long','half','twins','sideTail','braid','wave','cascade','swell']){
       use(key);tick();pose()
       edit('portrait');tick();pose();edit('portrait')
     }
@@ -165,13 +174,17 @@ async function visit(lab,step,key,pass){
         terrain(kind)
         for(const height of [150,178,205]){
           size(height);tick();pose()
-          check(!!g.hero.suit===(outfit!=='raceKit'||kind==='road'),'wrong kit')
+          check(g.hero.suit?.mesh?.isSkinnedMesh&&g.hero.layer===(kind==='powder'?2:kind==='trail'&&outfit==='raceKit'?1:0),'wrong kit')
         }
         for(const angle of ['back','diagonal','side','front']){
           click('[data-angle="'+angle+'"]');tick()
         }
       }
     }
+    use('sameKit');tick();pose()
+    check(g.hero.layer===0&&g.hero.profile.outfit==='contour'&&studio().kind==='powder','snow kit override')
+    use('warmShell');tick();pose()
+    check(g.hero.layer===2&&g.hero.profile.outfit==='contour','thermal overwrote rider')
     edit('light');edit('warm');tick()
     if(studio().moving)edit('pedal')
     const scrub=$('[data-time] input')
@@ -192,12 +205,34 @@ async function visit(lab,step,key,pass){
     tick();pose()
     check(studio().state.watts===424,'power preview')
     edit('pedal');edit('light')
-    click('[data-pane="bike"]');edit('portrait')
-    for(const name of ['aero','gravel','summit']){
-      use(name);use('reef');tick()
-      check(studio().bikeOnly,'bike isolation')
+    click('[data-pane="bike"]')
+    for(const [family,models] of [['road',['aero','gravel','summit','arch']],['mtb',['hardtail','linkage','coil']]]){
+      click('[data-family="'+family+'"]')
+      for(const name of models){
+        use(name);use('reef')
+        if(family==='mtb'){
+          const {rigs}=await import('/src/suspension.js')
+          const rig=rigs[name]
+          edit('travel');tick()
+          const v=studio().travel
+          const fork=$('[data-travel="fork"]'),rear=$('[data-travel="rear"]')
+          check(!!rig.rear!==rear.disabled&&v.rear===0&&v.fork===0,'manual travel')
+          fork.value='42';fork.dispatchEvent(new Event('input',{bubbles:true}));tick()
+          check(v.fork===42&&v.rear===0&&Math.abs(g.hero.trail.pose.frontY-.358-.042*.952)<1e-7,'fork independence')
+          edit('limit');tick()
+          check(v.fork===Math.round(rig.fork*1000)&&v.rear===Math.round(rig.rear*1000),'travel end stops')
+          check(g.hero.limbs.every(l=>l.pedalBody.position.z===rig.crank),'stale crank arm')
+          edit('unload');tick();check(!v.rear&&!v.fork,'release shock')
+          edit('travel');tick();check(!studio().travel,'suspension override survived')
+        }
+        for(const view of ['wheelset','chainset','forkView','withRider']){
+          click('[data-frame-view="'+view+'"]');tick();ui()
+          check(studio().bikeOnly===(view!=='withRider'),'bike isolation')
+          check(g.hero.profile[family==='road'?'bike':'mtb']===name,'lost model')
+          if(view==='withRider'){pose();collar()}
+        }
+      }
     }
-    edit('portrait');tick()
     ui()
     return JSON.stringify({pass,maxSeamMM,...mem()})
   }
@@ -205,8 +240,12 @@ async function visit(lab,step,key,pass){
     const prev=read()
     edit('cancel')
     check(!studio()&&lab.screen==='paused','automatic resume')
-    check(JSON.stringify(g.hero.profile)===JSON.stringify(prev),'cancel')
-    go('rider');edit('reset');use('male');size(205);edit('save')
+    const {partners,teamKey}=await import('/src/formation.js')
+    const active=lab.ride.formation?partners(lab.team,prev).hero:prev
+    check(JSON.stringify(g.hero.profile)===JSON.stringify(active),'cancel must restore the active team kit')
+    go('rider')
+    check(JSON.stringify(g.hero.profile)===JSON.stringify(prev),'cancel must preserve the personal fit')
+    edit('reset');use('male');size(205);edit('save')
     check(lab.screen==='paused'&&read().height===205,'save resumed or failed')
     go('resume')
     for(const first of [1,2,3,4,0]){
@@ -215,7 +254,7 @@ async function visit(lab,step,key,pass){
     }
     const stats=[lab.ride.distance,lab.ride.time,lab.ride.joules]
     go('pause');go('finish');go('home')
-    localStorage.removeItem(key)
+    localStorage.removeItem(key);localStorage.removeItem(teamKey)
     return JSON.stringify({stats,done:lab.screen==='home',...mem()})
   }
 }

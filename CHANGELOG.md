@@ -1,8 +1,30 @@
 # Pelagic release notes
 
-[Play](https://keeneye7.github.io/pelagic/) · [Production notes](https://keeneye7.github.io/) · [한국어 제작 노트](https://keeneye7.github.io/?lang=ko)
+[Earlier web build](https://keeneye7.github.io/pelagic/) · [Production notes](https://keeneye7.github.io/) · [한국어 제작 노트](https://keeneye7.github.io/?lang=ko)
 
-## 1.1.0-preview.3 · Rider Studio · Source preview
+## 1.1.0-preview.6 · Paceline · 2026-12-29
+
+[Tokyo and pair riding](docs/PACELINE.md) · [한국어](docs/PACELINE.ko.md) · [Build ThreeRT](threert/README.md)
+
+- Ride Tokyo from Sumida Park. Add optional streaming geometry on WebGPU or build a dedicated ThreeRT player for Apple Silicon with a read-only power meter bridge. The standard 16-course WebGL player remains available.
+- Set the riding order for San and Yuna, match their jerseys and change the lead with the arrows or `Q`. A virtual follower traces your turns by distance. The preview and the chase camera show the same order.
+- Choose four instrument colours and see the distance to the next landmark. The English and Korean controls resize for touch, narrow screens and larger numbers.
+- Run three timed classes on the room server with optional instructor and club registration, preset cues, responses and reconnects. Class controls leave trainer control and workout recording with each rider.
+- Apple build 8 brings the new pair, controls, class client and Tokyo route refinements to the existing iPhone and iPad Metal renderer.
+
+## 1.1.0-preview.5 · Atelier
+
+- Compare resting, tempo and sprint expressions. Choose from seven original frames, keep separate road and mountain bikes and inspect the drivetrain and suspension.
+- Apple build 7 includes the studio, drive-side camera and seasonal kit. [Atelier notes](docs/ATELIER.md)
+
+## 1.1.0-preview.4 · Riding together
+
+- Match San and Yuna, build a group of up to eight with 24 selectable club members and join six-person rooms on a self-hosted server. Apple build 6 supports the room client. [Group riding](docs/GROUP-RIDE.md)
+
+- Added [San Kim](docs/SAN.md), Face 06, Ripple hair and the Eclipse colorway. Starter previews are independent of the saved rider.
+- Added [a rendering study](docs/RENDERING.md#snow-surf-and-ravine) with fixed-camera comparisons, GPU samples and separate foam, snow and Yosemite waterfall experiments. These experiments stay out of the default game.
+
+## 1.1.0-preview.3 · Rider Studio
 
 - Build 5 for iPhone and iPad runs the same 16 routes offline with a Metal renderer, a MetalFX Endurance mode on supported devices and an optional native Bluetooth trainer connection. The HUD and ride controls follow the safe area as the phone rotates. Read the [first ride guide](apple/README.md).
 - Build a rider from five starter cards. Try hair, kit, shoes, poses and bikes separately. Store snapshots locally and move a draft with a Pelagic ZIP or JSON file.

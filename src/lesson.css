@@ -1,0 +1,76 @@
+.class-choice{margin-block:0 10px}
+.class-choice small,.class-choice .room-invite{display:block;margin-top:7px}
+.class-choice small{color:#b7c9d1;line-height:1.42;text-wrap:pretty}
+.lesson-board{--class:var(--mint);border:1px solid var(--line);border-radius:14px;
+  padding:13px;color:var(--paper);background:#091a23;font-size:13px;line-height:1.42;
+  font-variant-numeric:tabular-nums;text-align:left;word-break:keep-all}
+.lesson-board[hidden]{display:none}
+.lesson-board[data-accent=sunset]{--class:#ffbf99}
+.lesson-board[data-accent=iris]{--class:#c9b8ff}
+.lesson-board[data-accent=glacier]{--class:#a2dcff}
+.lesson-main{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;
+  gap:10px;min-width:0}
+.lesson-main i,.lesson-main strong{font-style:normal;font-weight:700;color:var(--class)}
+.lesson-main b{font-weight:600;line-height:1.2;overflow-wrap:anywhere}
+.lesson-main [data-section]{font-size:11px;color:#c1d1d5}
+.lesson-main strong{white-space:nowrap;min-width:4ch;text-align:right}
+.lesson-track{display:block;margin-top:9px;height:2px;background:#ffffff32}
+.lesson-track i{display:block;height:100%;width:100%;transform-origin:left;background:var(--class)}
+.lesson-guide{display:flex;flex-direction:column;gap:2px;margin:12px 0 10px;overflow-wrap:anywhere}
+.lesson-guide small,.lesson-controls small,.lesson-board .lesson-feedback{font-size:12px;color:#b8ccd2;line-height:1.4}
+.lesson-controls,.lesson-transport,.lesson-calls{display:grid;gap:6px}
+.lesson-transport{grid-template-columns:repeat(auto-fit,minmax(min(89px,100%),1fr))}
+.lesson-calls{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lesson-controls button{white-space:normal;text-wrap:balance;overflow-wrap:anywhere;min-height:39px;
+  background:#fff1;padding:6px;border-radius:7px;border:1px solid #fff2;font-size:13px;line-height:1.28}
+.lesson-controls button:hover{background:#ffffff22;color:white}
+.lesson-controls .lesson-transport button:first-child,.lesson-controls button[aria-pressed=true]{
+  color:#08191f;background:var(--class);border-color:transparent}
+.lesson-controls button[data-action=lesson-finish]{color:#ffc6ae}
+.lesson-board .lesson-feedback{display:block;margin-top:8px;text-align:center;overflow-wrap:anywhere}
+.lesson-hud{position:absolute;left:50%;transform:translateX(-50%);bottom:6.8%;width:min(372px,calc(100% - 396px));
+  max-height:calc(100% - 104px);pointer-events:auto;touch-action:pan-y;overflow:auto;overscroll-behavior:contain;
+  background:#0a1925ef;padding:0;box-shadow:0 2px 20px #0002}
+.lesson-hud summary{position:relative;cursor:pointer;display:block;padding:11px 32px 10px 14px;list-style:none}
+.lesson-hud summary::-webkit-details-marker{display:none}
+.lesson-hud summary::after{content:"";position:absolute;width:6px;height:6px;right:14px;top:21px;
+  border-left:1.5px solid;border-top:1.5px solid;transform:rotate(45deg)}
+.lesson-hud [open] summary::after{transform:rotate(225deg);top:17px}
+.lesson-hud summary:focus-visible{outline:2px solid var(--class);outline-offset:-4px;border-radius:13px}
+.lesson-hud .lesson-guide,.lesson-hud .lesson-controls{margin-inline:12px}
+.lesson-hud .lesson-feedback{margin-bottom:10px}
+#hud:has(.lesson-hud:not([hidden])) :is(#hints,#moment,.boost){display:none}
+@media(max-width:930px){.lesson-hud{width:min(343px,calc(100% - 302px));bottom:4.5%}}
+@media(max-width:617px){
+ .lesson-hud{bottom:78px;width:min(344px,calc(100% - 24px));max-height:calc(100% - 184px)}
+ #hud:has(.lesson-hud:not([hidden])) .bottom-left{bottom:56px}
+ #hud:has(.lesson-hud:not([hidden])) .combo{display:none}
+}
+@media(max-height:530px){
+ .lesson-hud{bottom:12px;width:min(339px,calc(100% - 276px));max-height:calc(100% - 89px)}
+ .lesson-hud:has([open]){width:min(334px,calc(100% - 281px))}
+ .lesson-hud .lesson-guide{margin-block:0 6px}
+ .lesson-controls button{min-height:34px;padding:4px}
+ .lesson-hud .lesson-feedback{margin-block:6px}
+}
+@media(max-width:760px),(max-height:530px){
+ .lesson-board{font-size:12px}
+ .lesson-main{gap:6px}
+ .lesson-main [data-section]{font-size:10px}
+ .lesson-controls button{font-size:12px}
+}
+
+/* Keep the coach drawer clear of steering, braking and trainer release. */
+@media(max-width:617px) and (orientation:portrait){
+  #hud:has(.lesson-hud:not([hidden])) .bottom-left{bottom:81px;max-width:calc(100% - 24px)}
+  #hud .lesson-hud{bottom:119px;max-height:calc(100% - 314px)}
+  #hud:has(#release:not([hidden])) .lesson-hud{bottom:178px;max-height:calc(100% - 368px)}
+}
+@media(min-width:618px),(orientation:landscape){
+  #hud:has(.lesson-hud:not([hidden])) .bottom-left{max-width:min(185px,calc(50% - 188px))}
+  #hud .lesson-hud,#hud .lesson-hud:has([open]){bottom:24px;width:min(366px,calc(100% - 336px));max-height:calc(100% - 138px)}
+}
+@media(max-height:530px) and (orientation:landscape){
+  #hud:has(.lesson-hud:not([hidden])) .bottom-left{bottom:68px;max-width:140px}
+  #hud .lesson-hud,#hud .lesson-hud:has([open]){bottom:18px;width:min(339px,calc(100% - 308px));max-height:calc(100% - 119px)}
+}

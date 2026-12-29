@@ -4,12 +4,12 @@ import {readFileSync} from 'node:fs'
 import {zipSync,strToU8,unzipSync} from 'three/addons/libs/fflate.module.js'
 import {catalog,recipe,mergeLook,openRecipe,captureTake,applyTake,take,readShelf,storeCard,forgetCard,shelfKey} from '../src/wardrobe.js'
 import {collect,parts,readSettings} from '../src/collection.js'
-import {profile,haircut,canTie,helmetStyle,choices} from '../src/fit.js'
+import {profile,layersFor,haircut,canTie,helmetStyle,choices} from '../src/fit.js'
 import {shoeGeometry} from '../src/shoes.js'
 
 test('the English and Korean starters identify the same independent equipment and postures',()=>{
   const en=catalog(false),ko=catalog(true)
-  assert.equal(en.length,5)
+  assert.equal(en.length,6)
   assert.equal(new Set(en.map(item=>item.pose.scene)).size,4)
   for(const [i,card] of en.entries()){
     const bytes=readFileSync(new URL('../public/'+card.thumb,import.meta.url))
@@ -25,7 +25,7 @@ test('the English and Korean starters identify the same independent equipment an
 })
 
 test('taking one part keeps the receiving body and every unrelated choice, even across models',()=>{
-  const sets={hair:['hair','fringe','tint','helmetHair'],outfit:['jersey','outfit','shorts','inseam','jewel'],shoe:['footwear'],bike:['bike','paint'],pose:[]}
+  const sets={hair:['hair','fringe','tint','helmetHair'],outfit:['jersey','outfit','shorts','inseam','jewel','snowWear'],shoe:['footwear'],bike:['bike','mtb','pavement','paint'],pose:[]}
   for(const a of catalog())for(const b of catalog()){
     assert.deepEqual(mergeLook(a.fit,b.fit,'full'),b.fit)
     assert.deepEqual(mergeLook(a.fit,b.fit,'__proto__'),a.fit)
@@ -42,7 +42,7 @@ test('helmet overrides only affect long cuts on the bike',()=>{
   for(const model of choices.model)for(const hair of choices.hair){
     const p=profile({model,hair})
     const original=haircut(p)
-    const movable=original!=='crop'&&original!=='bob'
+    const movable=!['crop','bob','swell'].includes(original)
     assert.equal(canTie(p),movable)
     const pony=['wave','cascade'].includes(original)?'cascade':'tail'
     for(const [mode,style] of Object.entries({sameHair:original,tie:pony,plait:'braid',bun:'knot'})){
@@ -154,8 +154,9 @@ test('the ZIP refers to a single character, four indexed parts and local images'
   assert.equal(hair.name,'Long waves')
   assert.match(hair.fields.styling,/sport ponytail under the helmet/)
   for(const card of [...samples,custom]){
-    const data=collect(card,'studio',sheet,scenes,images,frame)
+    const data=collect(card,'studio',sheet,scenes,images,frame,{road:frame,mtb:frame})
     const files=unzipSync(data)
+    for(const file of ['bikes/road.png','bikes/mtb.png'])assert.deepEqual(Buffer.from(files[file]),bytes)
     const get=key=>JSON.parse(new TextDecoder().decode(files[key]))
     assert.ok(Object.keys(files).every(k=>!k.includes('..')&&!k.startsWith('/')&&!k.includes(card.name)))
     const book=get('library.json'),all=get('library/index.json')
@@ -189,4 +190,24 @@ test('the ZIP refers to a single character, four indexed parts and local images'
   for(const bytes of [png,zipSync({'../pelagic.json':strToU8('no')}),zipSync({'pelagic.json':strToU8('bad file')})])
     await assert.rejects(readSettings(new File([bytes],'bad.zip')))
   await assert.rejects(readSettings(new File(['x'.repeat(33000)],'bad.json')))
+})
+
+test('snow layers preserve the fitted cyclist, paint, summer outfit and separate opt-out',()=>{
+  for(const outfit of choices.outfit){
+    const summer=Object.freeze(profile({model:'female',outfit,jewel:'drop',jersey:'tide',height:168,mtb:'coil',nose:41}))
+    const warm=layersFor(summer,'road')
+    assert.equal(warm.layer,0)
+    assert.equal(warm.fit,summer)
+    for(const cold of ['powder','thermal','snowTrail']){
+      const {fit,layer}=layersFor(summer,cold)
+      assert.equal(layer,2)
+      assert.deepEqual(fit,{...summer,outfit:'raceKit',jewel:'plain'})
+      const own=Object.freeze({...summer,snowWear:'sameKit'})
+      assert.equal(layersFor(own,cold).layer,0)
+      assert.equal(layersFor(own,cold).fit,own)
+      assert.equal(openRecipe(recipe('Keep',own)).fit.snowWear,'sameKit')
+    }
+    assert.equal(layersFor(summer,'trail').layer,outfit==='raceKit'?1:0)
+    assert.equal(summer.outfit,outfit)
+  }
 })

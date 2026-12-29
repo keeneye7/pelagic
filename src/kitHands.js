@@ -1,5 +1,4 @@
-import {Kit,SOFT,MESH,HIDE,HOOD,METAL,SEAM,PRINT} from './barKit.js'
-import {LABEL} from './kitSurface.js'
+import {Kit,fingerFinish,glovePanels,SOFT,MESH,HIDE,HOOD,METAL,SEAM,PRINT} from './barKit.js'
 import {V} from './models.js'
 import {PI,sin,cos,smooth,abs,mix} from './route.js'
 
@@ -24,9 +23,6 @@ function hem(kit,at,v,r=.64,col=ink,kind=HIDE,n=12){
   const points=Array.from({length:n+1},(_,i)=>at(i/n,v).toArray())
   kit.tube(points,r,col,kind,n,5)
 }
-function label(kit,at){
-  kit.patch(6,16,LABEL,shell,(u,v)=>[at(u,v),v,u])
-}
 
 function palm(kit){
   // Heel of the hand, metacarpal arch and the smaller, receding ulnar
@@ -41,7 +37,7 @@ function palm(kit){
     [-8,-2,31,42,15.5,-.165,10],[-13,-3,30,40,13,-.158,10],
     [-17,-5,29,35,9,-.141,9],[-19,-6,28,24,5,-.13,6],[-21,-7,27,.5,.5]
   ],leather,HIDE,40,{tone:(i,v)=>.46+.54*smooth(.074,.441,.5-abs(v-.5))})
-  if(kit.low)return
+  if(kit.low)return glovePanels(kit,back)
   const insert=kit.panel(back,7.26,16.1,u=>.331-.021*sin(u*PI),
     u=>.692+.023*sin(u*PI)-.017*u,1.1,dorsal,MESH,22,19)
   const base=kit.panel(back,8.4,16.76,t=>.213+.016*t,t=>.317-.017*sin(PI*t),.99,shell,HIDE,15,8)
@@ -80,7 +76,8 @@ function palm(kit){
   // A stitched fastening tab, tucked under the waterproof jacket cuff.
   const patch=kit.panel(back,3.14,6.42,t=>.299+.018*t,t=>.651-.015*t,2.72,shell,HIDE,8,20)
   for(const s of [0,1])hem(kit,patch,s,.947,ink)
-  label(kit,(u,v)=>patch(.173+.663*u,.131+.548*v).add(V(0,.914,0)))
+  // A reflective edge on the tab remains readable from either side.
+  kit.panel(back,5.41,5.89,.336,.619,3.11,thread,SEAM,2,12)
   kit.panel(back,3.77,5.92,.666,.689,2.48,signal,PRINT,6,4)
   for(let i=0;i<4;i++){
     const x=.24+i*.015
@@ -119,7 +116,7 @@ function fingers(kit,p,release){
         [(i-2.4)*(21+12*t),26+8*sin(PI*t)-14*t,7-([0,88,104,97,84][i])*t]
       path[j]=[mix(x,target[0],pose),mix(y,target[1],pose),mix(z,target[2],pose)]
     }
-    const at=kit.tube(path,size,i===1?shell:joint,HIDE,32,14,.949)
+    const at=kit.tube(path,size,i===1?shell:joint,HIDE,32,14,.949,fingerFinish)
     if(kit.low)continue
     const inner=V(-.701,.86,-.79)
     const top=V(.49,.94,-.93)

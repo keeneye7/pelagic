@@ -6,6 +6,16 @@ A bridge is a good test of a moving camera. A railing slides across the skyline,
 
 Choose **High** or **Native** and toggle **Neural lighting & detail** in settings. Auto can lower the active level to keep up. At lower levels, on an 8-bit fallback target, or when switched off, the two learned passes are bypassed. The option also gates the extra wet-road ray. The switch alone cannot isolate the accuracy of one network.
 
+## Snow, surf and Ravine
+
+Open [the comparison](light-lab/index.html) from a local checkout or run `node tools/pack-light-lab.mjs` and open `releases/Light-Lab/Pelagic-Light-Lab.en.html`. The 25 images come from the Pelagic renderer. The game never imports these studies.
+
+We checked the [twelve labels in the snow rally](https://x.com/JulienBrevalun/status/2137212620511817939) and followed [the waterfall clip](https://x.com/konstipaulus/status/2137244696971760101) to [Ravine’s source](https://github.com/diffusionstudio/procedural-webgpu-vegitation/tree/0aa45e9ddb3008472da2518be7f75d680aa9022c). The tests separate a material change from grading and camera motion. Start with compressed ice and the two foam patterns. Save the detailed waterfall for close views. Its difference covered 0.21% of a road frame and 4.13% of an inspection frame from a different location.
+
+In three repeated 1280 × 720 surf trials, the combined surface and grade added 0.87–1.23 ms to median GPU time. Reusing existing samples for the foam saved 0.99–1.45 ms at the median compared with separate samples in a second, ungraded experiment. P95 did not consistently improve. These are fixed-camera WebGL 2 measurements on a Mac. We have no sustained iPad frame rate or thermal result for these variants.
+
+[Detailed Korean report](LIGHTING-STUDY.ko.md) · [Source observations](LIGHTING-LOG.ko.md) · [Measurements](light-lab/measurements/) · [Repeat locally](../tools/repeat-lighting.mjs)
+
 ## Where NVIDIA DLSS 5 stands
 
 No NVIDIA model, SDK, driver feature, frame generation or remote inference is in this build. The [public NVIDIA response of 9 November 2026](https://forums.developer.nvidia.com/t/official-dlss-5-neural-rendering-plugin-access-for-unreal-engine-5-8-2/382731/11) describes partner access. We found no generally available NR package for Mac WebGL 2 in the material checked through 28 December. Streamline lists [an NR feature](https://github.com/NVIDIA-RTX/Streamline/blob/v2.14.16/include/sl_core_types.h), but its [native rendering APIs](https://github.com/NVIDIA-RTX/Streamline/blob/v2.14.16/include/sl_device_wrappers.h#L12-L18) and [integration lifecycle](https://github.com/NVIDIA-RTX/Streamline/blob/v2.14.16/docs/ProgrammingGuide.md) do not provide a JavaScript entry point. The existence of an API in that list does not establish support for every plugin. [Shipping games](https://www.nvidia.com/en-us/geforce/news/where-winds-meet-dlss-5-3d-guided-neural-rendering-out-now/) and a publicly redistributable implementation are separate questions.

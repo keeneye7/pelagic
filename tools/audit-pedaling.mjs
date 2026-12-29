@@ -84,7 +84,7 @@ async function checkPedaling(lab){
         gripError=Math.max(gripError,wrist.distanceTo(gripCentre(false,side)))
         const leg=h.limbs[side>0?1:0]
         const pin=foot.clone().set(0,-.075,-.069).multiplyScalar(f.shoe).applyQuaternion(leg.foot.quaternion).add(foot)
-        const pedal=foot.clone().set(side*.116,0,.17).applyQuaternion(leg.link.quaternion).add(leg.link.position)
+        const pedal=foot.clone().set(side*.116,0,leg.pedalBody.position.z).applyQuaternion(leg.link.quaternion).add(leg.link.position)
         cleatError=Math.max(cleatError,pin.distanceTo(pedal))
       }
       const row={model,height,headTravelMM:{}}

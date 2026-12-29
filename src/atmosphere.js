@@ -692,6 +692,7 @@ export class Optics {
     U.viewToWorld.value.setFromMatrix4(cam.matrixWorld)
     const f=Math.tan(cam.fov*Math.PI/360)
     U.lens.value.set(f*cam.aspect,f)
+    U.clipRange.value.set(cam.near,cam.far)
     const h=this.forward.copy(light.tangent.value).transformDirection(cam.matrixWorldInverse)
     const focalDist=max(.43,-h.z)
     U.focal.value.set(.5+clamp(.5*h.x/(focalDist*f*cam.aspect),-.155,.155),

@@ -307,7 +307,7 @@ function groundMaterial() {
 
 // Sample the same riverbank triangles as the path. In the park the ground
 // falls by more than a metre between the upper promenade and the waterside.
-function anchorTrees(root, data) {
+export function anchorTrees(root, data) {
   const bins = new Map()
   const rows = data.trees.map(([x, y, h, cherry], i) => {
     let d2 = Infinity, ux = 1, uz = 0
@@ -356,7 +356,7 @@ function anchorTrees(root, data) {
 
 // Templates are cached as compact matrix/color streams. No branch traversal
 // or random number generation is needed for ordinary frame updates.
-function grow(tree) {
+export function grow(tree) {
   const { h, cherry, base, d, ux, uz } = tree
   const rnd = random(77287 + tree.i * 7349)
   const detail = random(408701 + tree.i * 8179)

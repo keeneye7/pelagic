@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {blinkAt,timing,tailMotion} from '../src/portraitMotion.js'
 import {Support,pedalTone} from '../src/exertion.js'
 import {Vector4} from 'three'
-import {profile,styling,hem,defaults,haircut,dimensions,choices,pedal,limitHip,reachBar,readRider,saveRider,riderKey} from '../src/fit.js'
+import {profile,styling,hem,defaults,haircut,dimensions,choices,pedal,limitHip,reachBar,readRider,storedRider,saveRider,riderKey} from '../src/fit.js'
 import {unpack} from '../src/riderData.js'
 const data=name=>{
   const buf=readFileSync(new URL('../public/rider/'+name+'.bin',import.meta.url))
@@ -28,13 +28,16 @@ test('local storage rejects a malformed profile and degrades gracefully',()=>{
     Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{
       getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)
     }})
+    assert.equal(storedRider(),null)
     assert.deepEqual(readRider(),defaults)
     const p=profile({model:'female',height:168,build:'sprint',outfit:'duo',jersey:'iris',bike:'summit',paint:'pearl'})
     assert.equal(saveRider(p),true)
     assert.deepEqual(readRider(),p)
+    assert.deepEqual(storedRider(),p)
     assert.deepEqual([...store.keys()],[riderKey])
     Object.defineProperty(globalThis,'localStorage',{get(){throw Error('Blocked')},configurable:true})
     assert.equal(saveRider(p),false)
+    assert.equal(storedRider(),null)
     assert.deepEqual(readRider(),defaults)
   }finally{
     if(old)Object.defineProperty(globalThis,'localStorage',old)

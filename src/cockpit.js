@@ -18,10 +18,11 @@ export class Cockpit{
     if(this.frame)retireFrame(this.frame)
     Object.assign(this,roadFrame(this.body,this.guide,profile))
   }
-  update(state,r,first,time,detail=false){
-    this.body.visible=!!r.alpine
+  update(state,r,first,time,detail=false,road=!!r.alpine){
+    this.body.visible=road
     if(!this.body.visible){this.previous=-1;this.refresh=-1;return}
     for(const rim of this.wheels)rim.rotation.x=-state.wheel
+    this.drive.update(state.crank)
     const dt=time-this.previous,brake=!!state.braking
     this.pressure=dt<0||dt>.5||this.previous===-1?+brake:damp(this.pressure,+brake,14,dt)
     for(const h of this.hands)h.squeeze(this.pressure,first||detail,!r.snow)

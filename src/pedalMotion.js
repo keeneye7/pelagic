@@ -64,7 +64,7 @@ export function validSpin(s){
 // Artist-tuned pose weights in bicycle space. Power is normalized to the
 // selected reference, never a prescription. Read only the filtered inputs
 // already available to the rider, with no changes to steering or physics.
-export function effortPose(state,r,brake=0){
+export function effortPose(state,r,brake=0,road=!!r.alpine){
   const watts=state.loadWatts??state.watts??state.power??0
   const rpm=state.rpm??cadenceForPower(watts)
   const effort=watts/Math.max(65,state.reference??165)
@@ -78,7 +78,7 @@ export function effortPose(state,r,brake=0){
   const climb=(1-smooth(68,106,rpm))*smooth(.89,1.73,effort+.37*hill)
   const attack=smooth(1.31,2.39,effort)*(.73+.27*smooth(61,99,rpm))
   const rise=(1-(1-climb)*(1-attack))*traction*land*moving*
-    (1-.69*smooth(12,23,state.speed))*(r.snow?.37:r.alpine?1:.68)
+    (1-.69*smooth(12,23,state.speed))*(r.snow?.37:road?1:.68)
   const rest=(1-smooth(3,32,rpm))*(1-smooth(.03,.29,effort))
   const fast=smooth(7,17,state.speed)
   const down=smooth(1,9,-grade)

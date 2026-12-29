@@ -212,7 +212,7 @@ export function freerideAcceleration(ride,power,input){
   return clamp(max(crawl,min(drive+hill-drag-roll,limit)),-5.4,5.8)
 }
 
-function airborne(state,was,r,dt,events){
+export function airborne(state,was,r,dt,events){
   if(!was||r.s-was.s>1||r.s<was.s){
     state.flying=state.flyV=state.airTime=state.landing=0
     return
@@ -246,7 +246,7 @@ function airborne(state,was,r,dt,events){
 export function advanceFreeride(ride,lastR,dt){
   airborne(ride,lastR,ride.r,dt,ride.events)
   const g=ride.guide
-  if(!g)return
+  if(!g||ride.formation?.line)return
   // Keep the companion in sight on the far side of a jump. The ordinary
   // corner forecast brakes the guide a little earlier than the player.
   const pace=ride.speed+min(1.3,1.68*(5.15-(g.s-ride.s)))

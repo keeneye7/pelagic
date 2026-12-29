@@ -2,7 +2,7 @@
 
 [Studio](RIDER-STUDIO.md) · [Player guide](../PLAY.md) · [연구 기록](RIDER-RESEARCH.ko.md)
 
-Open [the live preview](http://127.0.0.1:4952/?route=tokyo&studio=ride&model=female&outfit=contour&hair=wave) in the local player. Set **76 rpm** and switch between **55 W** and **275 W**. View the rider from the side, then pause and rotate the camera. Try **Sprint** followed by **Coast**. The pedals slow before the wheel. Hair still responds to the remaining speed.
+Open [the live preview](http://127.0.0.1:4952/?route=tokyo&studio=ride&model=female&outfit=contour&hair=wave) in the private local player. Set **76 rpm** and switch between **55 W** and **275 W**. View the rider from the side, then pause and rotate the camera. Try **Sprint** followed by **Coast**. The pedals slow before the wheel. Hair still responds to the remaining speed.
 
 This is a real-time approximation for animation. It estimates loads from the game and uses the game's own meshes. A power meter provides no individual muscle measurements. The model has no rider calibration, measured EMG, clinical validation or full volumetric tissue solve. It never sets trainer resistance or changes power, speed, workout totals or profile data.
 
@@ -24,7 +24,7 @@ Distances use metres and time uses seconds. The renderer subdivides elapsed time
 
 ## Reproduce the checks
 
-Run these commands from the source checkout, using an unused development port and an unpaired browser. Start Vite in one terminal and run the browser checks in another. The browser tools use the local Nabitab CLI.
+Run these commands from the private checkout, using an unused development port and an unpaired browser. Start Vite in one terminal and run the browser checks in another. The browser tools use the local Nabitab CLI.
 
 ```sh
 node --test tests/dynamics.test.js tests/tempo.test.js

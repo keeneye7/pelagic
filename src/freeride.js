@@ -175,7 +175,7 @@ export class FreerideWorld {
     const {clock:time,cam,hero,friend,light,scene}=engine
     const origin=route.sample(floor(s/BLOCK)*BLOCK)
     this.cyclist(hero,ride,r,origin,time,engine.pov===1&&!menu)
-    friend.root.visible=engine.companion!==false&&guide.s>s+2.4&&guide.s<s+99
+    friend.root.visible=ride.formation?.line||ride.networkRide?engine.showMate(ride):engine.companion!==false&&guide.s>s+2.4&&guide.s<s+99
     this.cyclist(friend,guide,route.sample(guide.s),origin,time)
     this.camera(engine,ride,menu,origin,time)
     this.update(ride,cam,time,dt,menu,friend.root.visible,!engine.reduced)

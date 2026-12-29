@@ -203,3 +203,37 @@ test('Course switches and skips preserve the exact last partial CSV interval unt
   last.step(.1,{watts:246,cadence:70})
   assert.match(last.csv(),/1\.1,[\d.]+,246,70,[\d.]+,TOKYO,/)
 })
+
+test('Reverse-facing group cameras see an approach beyond the start of an open road',async()=>{
+  const {leadInHeight}=await import('../src/atlas/road.js')
+  for(const s of [-100,0])assert.equal(leadInHeight(s),0)
+  for(let i=1;i<108;i++)assert.ok(Math.abs(leadInHeight(i)-leadInHeight(i-1))<.29)
+  // A low camera up to 12m ahead should never see the terminal edge.
+  for(const h of [1.35,2.5,4])for(const advance of [0,5,12,35,82]){
+    const sight=h+(leadInHeight(108)-h)*(49+advance)/(108+advance)
+    assert.ok(leadInHeight(49)>sight)
+  }
+})
+
+test('Backdrop paving clears the actual bank triangles behind each urban start',async()=>{
+  const {Group}=await import('three')
+  const {readBanks}=await import('../src/atlas/city.js')
+  const {sampleBanks}=await import('../src/atlas/banksSample.js')
+  const {leadInHeight}=await import('../src/atlas/road.js')
+  for(const route of courses.filter(x=>!x.park)){
+    const id=route.mode,kit={data:{id},route,root:new Group(),beam(){},face(){}}
+    readBanks(kit,{grass:null},Uint8Array.from(gunzipSync(bytes('atlas/'+id+'-bank.bin'))).buffer)
+    const {ground}=sampleBanks(kit)
+    const p=route.sample(0)
+    let count=0
+    for(let s=0;s<=58;s+=.5)for(let i=-4;i<=4;i++){
+      const x=p.width*i/4
+      const soil=ground(p.x-s*p.dx+x*p.dn,-p.z-s*p.dn-x*p.dx)
+      if(soil===null)continue
+      const road=p.y+leadInHeight(s,id==='tokyo')+p.bank*x-.012
+      assert.ok(road-soil>.05,id+' approach '+s+' m, offset '+x)
+      count++
+    }
+    assert.ok(count>50)
+  }
+})

@@ -2,13 +2,15 @@ import * as T from 'three'
 import {Model,V,paint} from './models.js'
 import {rideHair,rideFringe,chignon} from './groom.js'
 import {drops} from './jewellery.js'
+import {shellGeometry,shellMaterial} from './helmetShell.js'
 import {gnmFace} from './face.js'
 import {tints,kits,helmetStyle} from './fit.js'
-import {PI,TAU,sin,cos,smooth,mix,clamp} from './route.js'
+import {shieldPoint,shieldMaterial} from './shield.js'
+import {PI,TAU,sin,cos} from './route.js'
 
 const ink=0x151b25,carbon=0x293239
 const surface=(roughness,metalness=0)=>new T.MeshStandardMaterial({vertexColors:true,roughness,metalness})
-const nylon=surface(.68),shell=surface(.23,.13),lens=surface(.12,.34)
+const nylon=surface(.68),shell=shellMaterial(),lens=shieldMaterial()
 function add(parent,geometry,material){
   const mesh=new T.Mesh(geometry,material)
   mesh.castShadow=mesh.receiveShadow=true
@@ -88,25 +90,8 @@ function webbing(m,points,side=0){
 }
 function helmet(head,signal,base,hair,powder,trail,shield,city,face){
   const m=new Model()
-  // Vent wells are cut into the shell. The side rails sweep down past
-  // the temples to a shortened tail and a recessed retention dial.
-  const dome=patch(130,48,(u,v)=>{
-    const a=TAU*(u-.5),angle=(1-v)*1.633+.002
-    const x=sin(a)*sin(angle),z=-cos(a)*sin(angle)
-    const slot=Math.min(Math.abs(Math.abs(x)-.19),Math.abs(Math.abs(x)-.47))
-    const channel=(slot/.095)**2+(Math.abs(z+.03)/.815)**8
-    const side=((Math.abs(x)-.805)/.073)**2+(Math.abs(z-.122)/.571)**6
-    const cut=(1-smooth(.31,1.26,Math.min(channel,side)))*(powder?.61:1)
-    const depth=1-.116*cut
-    const y=.036+.109*cos(angle)*depth-.021*z-.007*x*x
-    const point=[.106*x*depth,y,.009+.143*z*depth]
-    const c=paint(city?0x292631:0xf4f5ec).lerp(paint(signal),1-smooth(.037,.091,Math.abs(x)))
-    c.lerp(paint(base),smooth(.867,.926,Math.abs(x)))
-    c.lerp(paint(carbon),1-smooth(.037,.072,v))
-    return [point,c.lerp(paint(ink),smooth(.015,.32,cut)).multiplyScalar(1-.68*cut)]
-  },true)
-  add(head,dome,shell)
-  m.ball([0,.042,.012],[.099,.036,.123],ink)
+  add(head,shellGeometry(signal,base,city,trail,powder),shell)
+  m.ball([0,.049,.011],[.100,.024,.13],ink)
   // Use the neutral face before the neck seam or eyes move. The fitted
   // webbing is merged into the helmet and costs no extra frame updates.
   const strap=chinFit(face.geometry.attributes.position)
@@ -132,26 +117,20 @@ function helmet(head,signal,base,hair,powder,trail,shield,city,face){
   add(head,m.build(),nylon)
   if(!shield&&!powder)return
   const seal=new Model()
-  function visor(u,v){
-    const a=(u-.5)*2.55,x=sin(a)
-    const bottom=-.032+.014*x*x+.017*(1-smooth(0,.245,Math.abs(x)))
-    return [.094*x,mix(bottom,.031-.021*x*x,v),-.019-.117*cos(a)-.005*sin(v*PI)]
-  }
-  add(head,patch(52,18,(u,v)=>{
-    const highlight=.475+.024*sin(15*u)+.015*cos(32*u)
-    const c=paint(powder?0x8c311f:0x192343)
-    c.lerp(paint(powder?0xfb6924:0x087aa8),smooth(.03,.61,v))
-    c.lerp(paint(powder?0xffe3b0:0x92f8ff),smooth(.46,.69,v))
-    c.lerp(paint(powder?0x883445:0x454990),smooth(.69,1,v))
-    c.multiplyScalar((.22+.79*smooth(highlight-.01,highlight+.01,v))*(1-.65*Math.abs(2*u-1)))
-    return [visor(u,v),c]
-  }),lens)
-  for(const v of [0,1])tube(seal,Array.from({length:35},(_,i)=>visor(i/34,v)),v?.0047:.0024,ink,34)
+  const visor=(u,v)=>shieldPoint(u,v,powder)
+  const pigment=paint(powder?0xfa8a27:0x1488ac)
+  add(head,patch(66,18,(u,v)=>[visor(u,v),pigment]),lens)
+  for(const v of [0,1])tube(seal,Array.from({length:35},(_,i)=>visor(i/34,v)),v?.00364:powder?.0039:.0013,ink,34)
   for(const s of [-1,1]){
     const u=s<0?0:1
     tube(seal,[visor(u,0),visor(u,.5),visor(u,1)],.0042,ink,6)
     tube(seal,[visor(u,.68),[s*.089,.009,-.027],[s*.083,.009,.005],[s*.079,-.014,.031]],.0047,ink)
+    const a=visor(.5+s*.037,0)
+    tube(seal,[a,[s*.009,-.014,a[2]+.005],[s*.012,-.02,a[2]+.013]],.0021,carbon,8)
+    seal.ball([s*.011,-.0205,a[2]+.016],[.0032,.0081,.0046],ink,[-.22,-s*.35,.29*s])
     seal.ball([s*.091,.006,-.036],[.003,.004,.012],signal)
+    seal.box([s*.091,.007,-.025],[.0034,.0039,.016],carbon,[.063,s*.206,0])
+    seal.cyl([s*.093,.007,-.027],.0021,.0021,.0038,signal,9,[0,0,PI/2])
   }
   add(head,seal.build(),nylon)
 }
@@ -175,6 +154,6 @@ export function portrait(kit,torso,p,powder,trail,pack){
     gear.add(wrap)
     chignon(wrap,hair)
   }
-  const moveHair=!['crop','knot','bob'].includes(style)?rideHair(torso,head,style,hair,signal,powder,pack):null
+  const moveHair=!['crop','knot','bob','swell'].includes(style)?rideHair(torso,head,style,hair,signal,powder,pack):null
   return {head,moveHair,hairdo,gear,facial}
 }

@@ -13,7 +13,7 @@ const out=resolve('apple/Generated'),glsl=join(out,'glsl')
 await mkdir(glsl,{recursive:true})
 const file=join(out,'engine.mjs')
 await build({stdin:{contents:[
-  'engine','ride','route','freeride','atlas/route','wardrobe','fit'].map(k=>"export * from './src/"+k+".js'").join('\n'),
+  'engine','ride','route','freeride','atlas/route','wardrobe','fit','formation'].map(k=>"export * from './src/"+k+".js'").join('\n'),
   resolveDir:root},bundle:true,platform:'node',format:'esm',loader:{'.bin':'dataurl'},packages:'external',outfile:file})
 const read=async name=>readFile(join(root,'public',name.replace(/^(\.\/|\/)/,'')))
 globalThis.fetch=async f=>new Response(await read(String(f)))
@@ -24,7 +24,7 @@ T.FileLoader.prototype.loadAsync=async function(f){
   const bytes=await read(f)
   return bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)
 }
-const {Engine,Ride,Route,Freeride,prepareFreeride,atlasNames,catalog,styling,defaults,places,choices}=await import(file)
+const {Engine,Ride,Formation,partners,plan,Route,Freeride,prepareFreeride,atlasNames,catalog,styling,defaults,places,choices}=await import(file)
 const canvas={width:744,height:1133,clientWidth:744,clientHeight:1133,addEventListener(){},removeEventListener(){},style:{}}
 const limits={MAX_TEXTURE_SIZE:8192,MAX_SAMPLES:0,MAX_VERTEX_ATTRIBS:16,MAX_TEXTURE_IMAGE_UNITS:16,
   MAX_COMBINED_TEXTURE_IMAGE_UNITS:32,MAX_VERTEX_TEXTURE_IMAGE_UNITS:16,MAX_VERTEX_UNIFORM_VECTORS:256,
@@ -69,9 +69,18 @@ function visit(route,at,mode='voyage',angles=[0,1]){
     g.pov=pov;g.render(r,.017,false)
   }
   g.ren.compile(g.scene,g.cam)
+  // Instanced, tinted crew and a second full rider both need real variants
+  // for each world's lighting and fog, including the ski and foil mounts.
+  const config=plan({kind:'group',size:8})
+  const team=partners(config,g.hero.profile)
+  g.partner(team.partner)
+  r.formation=new Formation(config);r.formation.reset(r)
+  g.pov=4;g.render(r,.017,false)
+  g.partner(null)
 }
 try{
-  const yuna=catalog().find(c=>c.name==='Yuna').fit
+  // Include both textured face programs under each route's fog / lights.
+  const portraits=catalog().filter(c=>['Yuna','San Kim'].includes(c.name))
   const world=new Route('voyage')
   visit(world,0)
   g.profile={resolve:1};g.resize();visit(world,22)
@@ -79,7 +88,7 @@ try{
   if(!process.argv.includes('--quick')){
     for(const s of [157,1310,2450,5687,7140,10324,10980,17465,24690,31600])visit(world,s)
     for(const [name,at] of [['coast',406],['surf',765],['sky',17340],['trail',24638]]){
-      visit(new Route(name),at,name,[0,1,2,3,4])
+      visit(new Route(name),at,name,[0,1,2,3,4,5])
     }
     g.profile={wave:1,water:1,lod:3,resolve:0,aa:0};g.resize()
     visit(new Route('surf'),765,'surf')
@@ -87,36 +96,46 @@ try{
     for(const {fit} of catalog()){
       g.hero.configure(fit);visit(world,157,'voyage',[0,3,4])
     }
+    // Exercise each moving assembly against the route's actual light
+    // and shadow variants before compiling the native program table.
+    for(const [i,mtb] of choices.mtb.entries()){
+      g.hero.configure({...portraits[i%2].fit,mtb,outfit:'raceKit'})
+      visit(new Route('trail'),24638,'trail',[0,1,4,5])
+    }
     g.hero.configure(defaults)
     const alps=await g.mountains()
-    visit(alps,0,'bernard',[0,1,2,3,4])
-    g.hero.configure(yuna)
-    visit(alps,0,'bernard',[0,1,2,3,4])
+    visit(alps,0,'bernard',[0,1,2,3,4,5])
+    for(const [i,bike] of choices.bike.entries()){
+      g.hero.configure({...portraits[i%2].fit,bike});visit(alps,0,'bernard',[0,1,2,3,4,5])
+    }
     g.hero.configure(defaults)
     for(const row of g.alps.blocks)g.alps.pave(row)
-    for(const at of [0,120,518,1406,4300,8950])visit(alps,at,'bernard',[0,1,2,3,4])
+    for(const at of [0,120,518,1406,4300,8950])visit(alps,at,'bernard',[0,1,2,3,4,5])
     alps.snow=true;visit(alps,750,'winter')
-    g.hero.configure(yuna)
-    visit(alps,0,'winter')
+    for(const {fit} of portraits){g.hero.configure(fit);visit(alps,0,'winter')}
     g.hero.configure(defaults)
     await prepareFreeride()
     for(const at of [0,81,476,1313,3120]){
-      visit(new Freeride(),at,'freeride')
+      visit(new Freeride(),at,'freeride',[0,1,5])
       visit(new Freeride(true),at,'snowpark')
     }
     const snow=await g.snowField()
-    for(const storm of [true,false]){snow.storm=storm;for(const at of [0,7174,7214,snow.length*.75])visit(snow,at,'powder')}
-    g.hero.configure(yuna)
-    visit(snow,7174,'powder')
-    visit(new Freeride(),0,'freeride')
+    for(const storm of [true,false]){snow.storm=storm;for(const at of [0,7174,7214,snow.length*.75])visit(snow,at,'powder',[0,1,5])}
+    for(const {fit} of portraits){
+      g.hero.configure(fit)
+      visit(snow,7174,'powder',[0,1,5])
+      visit(new Freeride(),0,'freeride',[0,1,5])
+    }
     g.hero.configure(defaults)
     for(const name of atlasNames){
       const route=await g.atlasCourse(name)
       for(const at of [0,places[name].entry,route.length*.45,...places[name].stops]){
-        visit(route,at,name,[0,1,2,3,4])
+        visit(route,at,name,[0,1,2,3,4,5])
       }
-      g.hero.configure(yuna)
-      visit(route,places[name].entry,name,[0,1,2,3,4])
+      for(const {fit} of portraits){
+        g.hero.configure(fit)
+        visit(route,places[name].entry,name,[0,1,2,3,4,5])
+      }
       g.hero.configure(defaults)
       console.log(name,programs.size)
     }

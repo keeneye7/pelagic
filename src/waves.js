@@ -1,111 +1,10 @@
-import * as T from 'three'
 import {TAU,sin,cos,smooth,mix,rng} from './route.js'
 
-// Wide, overlapping sheets of fibres. Each root follows a section of
-// the scalp and narrows into one of several waves below the shoulders.
-export const sable=new T.MeshStandardMaterial({vertexColors:true,roughness:.73,metalness:0})
-sable.customProgramCacheKey=()=> 'loose-wave-1'
-sable.onBeforeCompile=s=>{
-  const shared='varying vec2 strandUV; varying vec3 flow;\n'
-  s.vertexShader=shared+'attribute vec3 tangentHair;\n'+s.vertexShader.replace('#include <begin_vertex>',`
-    #include <begin_vertex>
-    strandUV=uv;
-    flow=normalMatrix*tangentHair;
-  `)
-  s.fragmentShader=shared+s.fragmentShader.replace('#include <color_fragment>',`
-    #include <color_fragment>
-    float a=6.283185*strandUV.x;
-    float t=strandUV.y;
-    float u=a+.027*sin(7.*t+2.*a)+.011*cos(19.*t+4.*a);
-    float clumps=cos(6.*u-.49*t)*.163+.101*cos(11.*u+.43*t);
-    float thread=cos(22.*u+1.21*sin(5.*u+4.69*t))+.45*cos(35.*u-.79*sin(8.*u-5.*t));
-    float mip=1.-smoothstep(.33,3.1,fwidth(26.*a));
-    float shade=clumps*(1.-smoothstep(.6,4.4,fwidth(7.*a)))+thread*.175*mip;
-    diffuseColor.rgb*=1.+shade;
-  `).replace('#include <lights_fragment_end>',`
-    #include <lights_fragment_end>
-    vec3 v=normalize(vViewPosition);
-    vec3 tangent=normalize(flow);
-    float face=smoothstep(-.04,.68,dot(v,normal));
-    vec3 key=vec3(.51,.69,.19);
-    vec3 falloff=vec3(.72);
-    #if NUM_DIR_LIGHTS > 0
-      key=directionalLights[0].direction;
-      falloff=clamp(.19*directionalLights[0].color,vec3(.16),vec3(1.22));
-    #endif
-    float phi=dot(tangent,normalize(v+key))+.115*shade;
-    float strand=exp(-66.*(phi+.095)*(phi+.095));
-    float outer=dot(tangent,normalize(v+vec3(-.33,.85,.21)));
-    float light=exp(-20.*(phi-.108)*(phi-.108))+.37*exp(-9.*outer*outer);
-    float glow=.0027+.011*pow(max(0.,1.-dot(normal,v)),3.);
-    reflectedLight.directSpecular*=.39;
-    reflectedLight.indirectSpecular+=falloff*strand*(.044+.019*thread*mip+.021*clumps)*face;
-    reflectedLight.indirectSpecular+=vec3(1.,.88,.86)*(glow+
-      (.027+.006*thread*mip+.019*clumps)*light*face);
-  `)
-}
+import {drape} from './shoulder.js'
+import {fibreMaterial} from './fibre.js'
 
-// Hair follows the head through the first few centimetres. Lower down
-// it rests against the back or hangs in front of the rider's shoulder.
-function drape(mesh,overShoulder){
-  const g=mesh.geometry,base=g.attributes.position
-  const contact=[]
-  const columns=Array.from({length:5},()=>new T.BufferAttribute(new Float32Array(base.count*3),3))
-  for(let i=0;i<base.count;i++){
-    const x=base.getX(i),depth=base.getZ(i),y=base.getY(i)
-    const reach=smooth(.033,.451,-y),taper=smooth(.058,.287,-y)
-    const outer=smooth(-.045,.079,depth)
-    if(overShoulder[i]&&y<-.063)contact.push(i)
-    const upright=1.-outer
-    columns[0].setXYZ(i,-.017*taper*upright,.084*reach*outer-.019*reach*upright,
-      (.165*reach+.012*taper)*outer-.037*upright*taper)
-    columns[1].setX(i,reach*(1.+.24*sin(x*47.)))
-    columns[2].setZ(i,taper*(outer-.48)*1.58)
-    columns[3].setX(i,depth*taper)
-    columns[4].setZ(i,-x*taper)
-  }
-  g.morphTargetsRelative=true;g.morphAttributes.position=columns
-  mesh.updateMorphTargets()
-  mesh.frustumCulled=false
-  const w=mesh.morphTargetInfluences
-  // In the loose lock above the collar, use the relative transform of the
-  // skull and rib cage. Interpolate its path into the chest frame. This
-  // keeps the ends clear of the collar when the rider tilts her head.
-  // The front lock is the only hand-posed patch. Avoid sending the full
-  // scalp back to WebGL when just the shoulder contacts move.
-  const first=contact[0],last=contact[contact.length-1]
-  if(contact.length)base.setUsage(T.DynamicDrawUsage)
-  const rest=base.array.slice(),transform=new T.Matrix4(),inv=new T.Matrix4(),v=new T.Vector3()
-  return (time,bend,head,torso,fit)=>{
-    w[0]=bend
-    w[1]=.009*sin(1.84*time)+.003*sin(3.74*time)+bend*.017*sin(1.48*time)
-    w[2]=.004*sin(2.74*time+.54)+bend*.007*sin(2.31*time)
-    w[3]=w[4]=-.031*sin(1.34*time)
-    if(!contact.length||!fit)return
-    const ratio=fit.chest/fit.head
-    inv.compose(head.position,head.quaternion,head.scale).invert()
-    transform.makeRotationFromQuaternion(torso.quaternion).setPosition(torso.position)
-    transform.premultiply(inv)
-    for(const i of contact){
-      const x=rest[3*i],y=rest[3*i+1],z=rest[3*i+2]
-      const k=smooth(.066,.236,-y)
-      const current=-y/ratio
-      const t=smooth(.167,.354,current)
-      const surface=.024+.127*t-.019*smooth(.356,.479,current)
-      const lay=surface+.008-.045*smooth(.064,.138,x)
-      const depth=-z+.32*bend*current
-      const d=lay+.37*Math.max(0,depth-lay)+.0099*sin(61*y+27*x)
-      const scale=fit.girth*(fit.female?1:1.24)
-      const lane=.007*(1.-smooth(.204,.363,current))
-      v.set((x-lane-.041*bend)*fit.girth,.713*fit.chest+y*fit.head,-d*scale-.007)
-      v.applyMatrix4(transform)
-      base.setXYZ(i,mix(x,v.x,k),mix(y,v.y,k),mix(z,v.z,k))
-    }
-    base.clearUpdateRanges()
-    base.addUpdateRange(3*first,3*(last-first+1))
-    base.needsUpdate=true
-  }
-}
+export const sable=fibreMaterial()
+
 // Fine strands crossing the boundary of the forelock. They originate
 // below the volume of the part. Only the changing perimeter is exposed.
 function edges(locks,mode,female,tied=false){
@@ -143,25 +42,26 @@ function edges(locks,mode,female,tied=false){
 function hairline(locks,offset,female,skin){
   const random=rng(33498),noise=()=>random()*2-1
   const scale=female?1:1.044
-  for(let i=0;i<201;i++){
-    const u=(i+.45*noise())/201
+  for(let i=0;i<302;i++){
+    const u=(i+.48*noise())/302
     const x=(u-.5)*.104
     const s=Math.sign(x-offset),d=Math.abs(x-offset)
     const fly=i%9===0
-    const h=.063+.0012*sin(108*x)-.006*(x/.054)**2+.0031*noise()-(fly?.0032:.001)
+    const h=.068+.0018*sin(163*x)-.005*(x/.054)**2+.0031*noise()-(fly?.0048:.0004)
     const z=-.093+.018*(x/.053)**2+.0014*noise()
     const lift=.0021*noise()
-    const sweep=s*(.0082+.015*random())*(.68+.32*smooth(.001,.027,d))
-    const dx=.0026*noise()
-    const p=[[x+dx,h-.003,z+.0057],[x+sweep*.16+dx,h+.001,z+lift],[x+sweep*.49,h+.006,z-.0038+lift],
-      [x+sweep*.63,h+.013,z-.0054+lift],[x+sweep,h+.023,z+.007]]
+    const sweep=s*(.0031+.013*random())*(.63+.37*smooth(.001,.027,d))
+    const dx=.0023*noise()
+    const p=[[x+dx,h-.002,z+.0067],[x+sweep*.094+dx,h+.002,z+.0013+lift],
+      [x+sweep*.33-dx*.37,h+.006,z-.0031+lift],[x+sweep*.62,h+.012,z-.0067+lift],
+      [x+sweep,h+.023,z+.002]]
     for(const v of p)for(let j=0;j<3;j++)v[j]*=scale
     const first=locks.rgb.length
-    locks.lock(p,.000047+.00009*random(),.64,1.24+1.62*random(),11,4,[1,0,0])
+    locks.lock(p,.000023+.000046*random(),.64,1.33+2.14*random(),11,4,[1,0,0])
     // Subpixel roots are partly covered by skin. Fade their colour at
     // the base without introducing transparent sorting or extra passes.
     for(let n=first;n<locks.rgb.length;n+=3){
-      const alpha=.81*(1-smooth(.24,.69,(n-first)/180))
+      const alpha=.73*(1-smooth(.157,.483,(n-first)/180))
       locks.rgb[n]=mix(locks.rgb[n],skin.r,alpha)
       locks.rgb[n+1]=mix(locks.rgb[n+1],skin.g,alpha)
       locks.rgb[n+2]=mix(locks.rgb[n+2],skin.b,alpha)
@@ -190,9 +90,9 @@ export function waves(root,locks,fringe,female,skin){
       const r=depth*15+(wisp?4:0)+noise()*2
       const reach=539-81*u+noise()*56
       const list=[
-        mm(x0*.46+side*7*x,93,19),
-        mm(x0*.31+side*32*x,118+r*.31,41*z+12),
-        mm(x0*.27+side*65*x,98+r*.48,79*z+13),
+        mm(x0*.46+side*7*x,102+3*k,14+3*k),
+        mm(x0*.31+side*32*x,125+r*.41+3*k,42*z+10+6*k),
+        mm(x0*.27+side*65*x,103+r*.49+2*k,78*z+13+6*k),
         mm(side*(83+r*.31)*x,62+r*.28,104*z+11+r*.26),
         mm(side*(86+r*.66)*x,1+k*7,111*z+16+r),
         mm(side*(92+r*.84)*x,-53+9*k,96*z+27+r*.88),
@@ -208,7 +108,7 @@ export function waves(root,locks,fringe,female,skin){
           -y,(69*z+43+r*1.33)+grow*(45-27*x*x-38*t+21*bend)+4*k))
       }
       lay(list,wisp?.22+rand()*.61:fine?2+rand()*4.1:10.2+rand()*4.8,wisp?.8:.65,
-        .59+.29*depth+rand()*.51,wisp?36:52,wisp?4:8,[cos(phi),0,-side*sin(phi)])
+        .59+.29*depth+rand()*.51,wisp?32:52,wisp?3:8,[cos(phi),0,-side*sin(phi)])
     }
   }
   // Curved part and temple. The first row leaves the scalp at almost
@@ -223,16 +123,16 @@ export function waves(root,locks,fringe,female,skin){
       const a=noise(),k=noise(),r=(wisp?10:thin?5:0)+a*3.5
       const edge=fringe==='part'?.7:full?1:.28
       const sweep=edge*(1.-smooth(.018,.41,u))*+(free)
-      const z=-65+u*103
-      const h=119-21*(z/65)**2
-      const hairline=62+54*u-26*u*u
-      const crown=72-74*u
+      const z=-65+u*109+3.7*k
+      const h=118-22*(z/65)**2+1.7*sin(16*u+.762*side)+1.3*k
+      const hairline=62+61*u-54*u*u+4.1*sin(u*7+1.27*side)
+      const crown=72-84*u-3*k
       const points=[
         mm(xo+side*(2.1+k),h-12,z),
-        mm(xo+side*11,h+6+r*.36,z-7),
-        mm(xo+side*(31+8*u),h+8+r*.57,z-14),
-        mm(xo*.45+side*(57+4*u-16*sweep),h-4-18*sweep+r*.79,z-23-12*sweep),
-        mm(side*(76+5*u-28*sweep+r*.49),hairline-3-26*sweep+r*.72,-crown-15-28*sweep+r*.26),
+        mm(xo+side*11,h+6+r*.46,z-7+1.3*k),
+        mm(xo+side*(31+8*u),h+8+r*.69,z-14+2.1*k),
+        mm(xo*.45+side*(57+4*u-16*sweep),h-4-18*sweep+r*.88,z-23-12*sweep+5*k),
+        mm(side*(76+5*u-28*sweep+r*.49),hairline-3-26*sweep+r*.72,-crown-15-28*sweep+r*.26+5*k),
         mm(side*(88-25*sweep+r),41+30*u-25*sweep+7*a,-crown-7-23*sweep-r*.45+24*u),
         mm(side*(91+r-17*sweep),-6+21*u+7*a,-crown+3-18*sweep+31*u),
         mm(side*(87+r-16*sweep),-47+9*a,-crown+7-9*sweep+47*u)]
@@ -264,11 +164,10 @@ export function waves(root,locks,fringe,female,skin){
             -169-(long-169)*t,36+96*u+(108-63*u)*smooth(-.02,.39,t)-37*t+20*sin(q)+18*a))
         }
       }
-      const alpha=.73+.24*k+(wisp?.5:thin?.24:.06)+.22*rand()
-      const start=locks.pos.length/3
-      lay(points,wisp?.19+.46*rand():thin?1.4+3.17*rand():7.6+rand()*5.7,
-        wisp?.72:.64,alpha,wisp?34:54,wisp?4:8,[0,0,1])
-      if(over&&!short)locksOver.push([start,locks.pos.length/3])
+      const alpha=.75+.189*k+(wisp?.5:thin?.24:.06)+.22*rand()
+      const size=wisp?.113+.284*rand():thin?1.26+2.85*rand():7.4+rand()*4.1
+      if(over&&!short)locksOver.push({points,size,alpha,wisp})
+      else lay(points,size,wisp?.72:.64,alpha,wisp?31:53,wisp?3:8,[0,0,1])
     }
   }
   // Trace the leading arc back into the part to soften the front edge.
@@ -279,8 +178,8 @@ export function waves(root,locks,fringe,female,skin){
     const freedom=fringe==='slick'?.09:swept?(left?.91:.46):.76
     for(let k=0;k<74;k++){
       const u=(k%26+.5)/26
-      const fine=k>=26,flyaway=k>51
-      const drift=noise(),r=3*drift+(flyaway?4:0)
+      const fine=k>=18,flyaway=k>42
+      const drift=noise(),r=4.1*drift+(flyaway?6:0)
       const f=freedom*(1-u)
       const bang=20*f+(flyaway?8+4*drift:0)
       const xx=xo+side*u*5
@@ -302,7 +201,7 @@ export function waves(root,locks,fringe,female,skin){
           mm(side*(65+12*u-bang*.34),-91+7*r,-58+36*u-2*r),
           mm(side*(65+22*u-12*f+15*drift),tip,-78+49*u+13*drift))
       }
-      lay(layer,flyaway?.16+.22*rand():fine?.91+1.7*rand():4.5+rand()*2.9,
+      lay(layer,flyaway?.16+.22*rand():fine?.91+1.7*rand():3.4+rand()*2.9,
         fine?.74:.54,.81+rand()*.68,flyaway?26:34,fine?5:7,[0,1,0])
     }
   }
@@ -323,13 +222,68 @@ export function waves(root,locks,fringe,female,skin){
       mm(-76+d*4,-13,-43+13*t),mm(-69+7*d,-51,-41+14*t),
       mm(-67+9*r,-91-27*d,-32+14*t),mm(-63+13*r,-109-22*d,-42+29*t)],k%3?.31:.79,.65,.81+.53*rand(),26,5,[0,0,1])
   }
+  // Loose flyaways bridge the crown into the back section. Most
+  // settle back inside the main lock before it reaches the shoulder.
+  for(const side of [-1,1])for(let i=0;i<61;i++){
+    const u=(i+rand())/61,q=3.14*u*.5
+    const x=sin(q),z=cos(q),k=noise(),v=noise()
+    const off=-2+2.4*k+3.1*noise()+1.36*sin(21*u)
+    const deep=34*z+12*k
+    const path=[
+      mm(2*side,109+4*k,7-33*u),mm(17*side,128+off,16-37*u+6*v),
+      mm((31+8*x+4*v)*side,129+off+1*x,19+deep-34*u),
+      mm((34+36*x+6*v)*side,110+7*x+off,42+deep-37*u),
+      mm((33+57*x+7*v)*side,71+18*x+off,66*z+11+deep-36*u),
+      mm((32+65*x+8*v)*side,16+20*x+8*k,109*z+11-56*u+7*v),
+      mm((33+66*x+5*v)*side,-39+27*x+11*v,114*z+4-63*u+11*k),
+      mm((23+66*x)*side,-109+15*x+13*v,102*z+21-51*u+13*k)]
+    lay(path,.044+rand()*.092,.69,1.06+.87*rand(),20,3,[z,0,-side*x])
+  }
+  // Fine flyaways turn back over the root or spill across the part.
+  // Anchor below the inner layer. Only the changing arc can catch light.
+  const fuzz=rng(572321)
+  for(const side of [-1,1])for(let i=0;i<97;i++){
+    const u=(i+fuzz())/97,v=fuzz(),w=fuzz(),f=fuzz()
+    const x0=offset*1000+side*(2.3-8.6*v),sway=10.1*w-3.1
+    const h=62+27*u+3.1*Math.sin(7*u+side)+7.2*(v-.5)
+    const z=-85+32*u+3.1*w
+    const bend=fringe==='slick'?0:5.7*(1-u)
+    const arc=9.1+7.3*v+2.7*f
+    lay([mm(x0,h-3,z+7),mm(x0+side*1.1,h+9,z-10),
+      mm(x0+side*(6+3*v),h+arc,z-25-sway),
+      mm(x0+side*(16+4*u-bend),h+arc+3-7.6*w,z-29-sway),
+      mm(x0+side*(32-1.6*bend),h-3-8.1*w,z-29-sway),
+      mm(x0+side*(48-1.4*bend),h-18-8*v,z-22-3*w),
+      mm(x0+side*57,h-24-11*f,z+2)],.043+.076*f,.74,.91+v*1.56,13,3)
+  }
   hairline(locks,offset,female,skin)
+  wisps(locks,fringe,female)
   edges(locks,fringe,female)
+  // Keep the shoulder patch last and contiguous. Only it needs finer
+  // sampling, a dynamic position upload and a new reflection tangent.
+  const edge=locks.pos.length/3
+  for(const {points,size,alpha,wisp} of locksOver){
+    lay(points,size,wisp?.72:.64,alpha,wisp?70:118,wisp?3:8,[0,0,1])
+  }
+  // A few thinner filaments bridge neighbouring locks instead of
+  // following the exact same arc. Let them escape below the ear only.
+  const loose=rng(3199)
+  for(let i=0;i<locksOver.length*2;i++){
+    const {points}=locksOver[i%locksOver.length]
+    const phase=loose()*TAU,slant=(loose()-.5)*.028
+    const u=.004+loose()*.013,depth=.011+.026*loose()
+    const sweep=points.slice(5).map(([x,y,z])=>{
+      const grow=smooth(.012,.132,-y)
+      const lift=grow*(1-smooth(.235,.424,-y))
+      const curl=phase+19*y
+      return [x+lift*(slant+u*cos(curl)),y*(1+.031*grow*sin(phase)),
+        z-lift*(depth+.009*sin(curl))]
+    })
+    lay(sweep,.043+.091*loose(),.8,.81+1.25*loose(),48,3,[0,0,1])
+  }
   const body=locks.build(root,sable)
   if(!female)body.scale.set(1.062,1.026,1.067)
-  const fore=new Uint8Array(locks.pos.length/3)
-  for(const [lo,hi] of locksOver)fore.fill(1,lo,hi)
-  return drape(body,fore)
+  return drape(body,edge)
 }
 
 // The root group is transported with the helmet by rideHair. Free ends
@@ -451,5 +405,43 @@ export function looseBangs(locks,mode,female,soft=false){
       const w=wisp?.00021+.00039*random():narrow?.0013+random()*.002:.004+random()*.002
       locks.lock(path,w,wisp?.66:.53,.74+.5*random(),wisp?25:32,wisp?4:7,[1,0,0],true)
     }
+  }
+}
+
+// Fine baby hairs start just under the scalp. The second family leaves
+// the surface briefly at the parting, catching the backlight in profile.
+export function wisps(locks,fringe,female,short=false){
+  const next=rng(short?53417:64953),rand=()=>2*next()-1
+  const k=female?.00099:.001
+  const v=(x,y,z)=>[k*x,k*y,k*z]
+  const o=fringe==='swept'?(short?-33:-12):short?-9:2
+  for(let i=0;i<241;i++){
+    const x=-56+112*(i+next())/241
+    const y=(short?58:57)-6*(x/53)**2+4.8*rand()
+    const s=x>o?1:-1
+    const z=-97+.0074*x*x+1.4*rand()
+    const span=s*(8.6+rand()*6)
+    const arc=rand()*2.4
+    const path=[v(x-.44*span,y-3,z+5),v(x-.27*span,y,z+.4),v(x,y+3,z-1.8+arc),
+      v(x+.45*span,y+10,z-6+arc),v(x+span,y+17,z-6.7),v(x+1.35*span,y+25,z+5)]
+    locks.lock(path,.000029+.000056*next(),.64,1.21+1.35*next(),9,4)
+  }
+  for(const s of [-1,1])for(let i=0;i<61;i++){
+    const j=rand(),a=rand()
+    const u=(i+next())/61
+    const lift=(short?2.1:1.34)+4.62*rand()
+    const amp=short?1:.954
+    const rise=short?60+48*u:67+49*u
+    const z=-87+79*u
+    const d=(79-s*o)*amp
+    const pts=[
+      v(o+2*j,rise-8,z+9),
+      v(o+s*7,rise+7+lift,z-16+3*j),
+      v(o+s*.31*d,rise+22+lift,z-28-6*j),
+      v(o+s*.64*d,rise+9+lift,z-32-9*j),
+      v(o+s*.9*d,rise-18+lift,z-22+5*a),
+      v(s*(83+8*a),12+41*u,-68+u*77),
+      v(s*79,5+19*j,-33+u*77)]
+    locks.lock(pts,.000047+.000109*next(),.74,.95+1.23*next(),19,4,[0,0,1],true)
   }
 }

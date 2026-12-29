@@ -918,7 +918,7 @@ function animateRail(g, track) {
       const a = sample(s - 6.38), b = sample(s + 6.38)
       const q = point(a, b, .5)
       return [q[0], q[1], g.floor, angle(a, b)]
-    })
+    }, (length - 52) / 14.8)
   }
 }
 

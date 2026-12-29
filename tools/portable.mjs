@@ -3,6 +3,7 @@
 // deployment. Nothing is fetched from a network during build or playback.
 import {build} from 'vite'
 import {packPlanes} from './planes.mjs'
+import {starterByName} from '../src/wardrobe.js'
 import {fileURLToPath} from 'node:url'
 import {extname,dirname,resolve} from 'node:path'
 import {mkdir,readFile,readdir,writeFile} from 'node:fs/promises'
@@ -10,6 +11,8 @@ import {mkdir,readFile,readdir,writeFile} from 'node:fs/promises'
 const root=fileURLToPath(new URL('../',import.meta.url))
 const publicDir=resolve(root,'public')
 const dest=resolve(process.argv[2]||'releases/Pelagic.html')
+const featured=starterByName(process.argv[3])
+if(process.argv[3]&&!featured)throw Error('Unknown starter rider')
 const mime={'.json':'application/json','.bin':'application/octet-stream','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.html':'text/html;charset=utf-8'}
 const read=path=>readFile(resolve(publicDir,path))
 const text=async path=>(await read(path)).toString('utf8')
@@ -47,7 +50,7 @@ for(const file of (await readdir(resolve(publicDir,'licenses'))).sort()){
 credits=credits.replace('<footer>',licences+'<footer>').replace(/<a class="back"[^>]*>.*?<\/a>/g,'')
 pack.push(tag('credits.html',Buffer.from(credits)))
 const built=await build({
-  root,configFile:false,base:'./',logLevel:'error',define:{__PELAGIC_PACKED__:'true'},
+  root,configFile:false,base:'./',logLevel:'error',define:{__PELAGIC_PACKED__:'true',__PELAGIC_RIDER__:JSON.stringify(featured?.name||'')},
   build:{write:false,copyPublicDir:false,cssCodeSplit:false,assetsInlineLimit:1024*1024,
     rollupOptions:{input:resolve(root,'src/main.js'),output:{format:'iife',inlineDynamicImports:true}}}
 })

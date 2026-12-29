@@ -28,7 +28,7 @@ function strip(builder,curve,radius,color){
   builder.put(new T.TubeGeometry(new T.CatmullRomCurve3(curve.map(p=>V(...p))),curve.length*2,radius,5,false),color,[0,0,0])
 }
 
-export function shoeGeometry(side,style){
+export function shoeGeometry(side,style,flat=false,winter=false){
   const m=new Model()
   const lace=style==='lace',strap=style==='strap'
   const dark=0x18212c,sole=0x171b21
@@ -67,7 +67,34 @@ export function shoeGeometry(side,style){
   last(false);last(true)
   m.ball([0,.016,.012],[.0325,.006,.048],dark)
   m.ball([0,-.063,.048],[.036,.012,.033],sole)
-  m.box([0,-.075,-.069],[.066,.012,.059],dark)
+  if(!flat)m.box([0,-.075,-.069],[.066,.012,.059],dark)
+  else{
+    // The spindle stays with the platform. Place the shoe above its
+    // pins and give the sole a grippy perimeter with a recessed centre.
+    for(const z of [-.164,-.142,-.12,-.097,-.073,-.05,-.025,.006,.034,.058]){
+      const [,w,,base,x]=section(z)
+      for(const s of [-1,1]){
+        m.box([x*side+s*w*.63,base-.01,z],[w*.46,.007,.013],dark,[0,s*.21,0])
+      }
+      m.box([x*side,base-.008,z+.003],[w*.58,.009,.012],0x323539,[0,-.22*side,0])
+    }
+    // Low wraparound toe guard and an insert at the back of the heel.
+    for(const [begin,end] of [[-.184,-.139],[.052,.083]]){
+      for(const s of [-1,1]){
+        const rim=[]
+        for(let j=0;j<12;j++){
+          const z=mix(begin,end,j/11)
+          rim.push(upperSide(z,.957*s,side))
+        }
+        strip(m,rim,.0043,sole)
+      }
+    }
+    if(winter){
+      m.cyl([0,.042,.012],.049,.049,.064,dark,18)
+      m.cyl([0,.067,.012],.051,.049,.012,sole,18)
+      m.cyl([0,.022,.01],.052,.05,.014,cord,18)
+    }
+  }
   for(const s of [-1,1]){
     const hem=[],sidewall=[]
     for(let i=0;i<12;i++){
@@ -122,5 +149,7 @@ export function shoeGeometry(side,style){
     m.ball(p,[.00152,.00052,.0016],edge)
   }
   m.box([0,-.009,.086],[.021,.02,.004],cord,[.212,0,0])
-  return m.build()
+  const shoe=m.build()
+  if(flat)shoe.translate(0,.011,0)
+  return shoe
 }

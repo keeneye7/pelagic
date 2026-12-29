@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="referrer" content="no-referrer">
+<title>Pelagic · Atelier</title>
+<link rel="icon" href="%%icon%%">
+<style>/* atelier */</style>
+</head>
+<body>
+<header class="wrap">
+  <a class="brand" href="#riders"><img width="32" height="32" alt="" src="%%icon%%">Pelagic<span>Atelier</span></a>
+  <nav>
+    <a href="#riders" data-lang="라이더">Riders</a><a href="#garage" data-lang="자전거">Bikes</a><a href="#rides" data-lang="시승">Test rides</a>
+  </nav>
+  <div class="actions"><button id="lang" type="button">한국어</button><a id="play" class="start" href="%%app%%"><span data-lang="게임 열기">Open game</span> ↗</a></div>
+</header>
+<main>
+<section id="riders" class="wrap split">
+  <div class="studio">
+    <div class="face" role="img" id="face"></div>
+    <div class="wipe" hidden id="wipe">
+      <div class="current"></div><div class="before"></div>
+      <div class="legend" aria-hidden="true"><span>Preview 4</span><span>Atelier</span></div>
+      <div class="line" aria-hidden="true"><b>↔</b></div>
+      <input id="drag" type="range" min="0" max="100" value="44" aria-label="Compare two versions">
+    </div>
+  </div>
+  <div class="panel">
+    <div class="eyeline"><span>01</span><b data-lang="라이더 스튜디오">Rider studio</b></div>
+    <h1 id="name">Yuna</h1>
+    <p data-lang="함께 달릴 라이더를 고르고, 페달에 힘을 실을 때 눈빛과 호흡이 어떻게 바뀌는지 살펴보세요.">Choose a rider. Watch the eyes, jaw and breathing change as the pace builds.</p>
+    <div class="people group">
+      <button data-rider="yuna" aria-pressed="true"><i class="yuna"></i><span data-lang="유나">Yuna</span></button>
+      <button data-rider="san" aria-pressed="false"><i class="san"></i><span data-lang="김산">San Kim</span></button>
+    </div>
+    <div class="moods group">
+      <button data-look="rest" aria-pressed="true" data-lang="휴식">Rest</button>
+      <button data-look="tempo" aria-pressed="false" data-lang="템포">Tempo</button>
+      <button data-look="sprint" aria-pressed="false" data-lang="전력 질주">Sprint</button>
+      <button data-look="compare" aria-pressed="false" data-lang="전후 비교">Compare</button>
+    </div>
+    <small id="hint" aria-live="polite"></small>
+    <div class="buttons"><a class="cta" id="edit" href="%%app%%"><span data-lang="3D로 꾸미기">Customize in 3D</span><b>↗</b></a>
+      <a class="quiet" id="pair" href="%%app%%"><span data-lang="파트너 뒤따르기">Follow your partner</span> <b>→</b></a></div>
+  </div>
+</section>
+<div class="dark">
+<section class="wrap split" id="garage">
+  <div class="panel">
+    <div class="eyeline"><span>02</span><b data-lang="로드 4종 · MTB 3종">4 road · 3 MTB</b></div>
+    <h2 data-lang="자전거">Bikes</h2>
+    <div class="rack group" id="rack"></div>
+    <div class="buttons"><a class="cta" id="inspect" href="%%app%%"><span data-lang="3D로 살펴보기">Inspect in 3D</span><b>↗</b></a>
+      <a class="quiet" id="ride" href="%%app%%"></a></div>
+  </div>
+  <div class="frame">
+    <div id="asset" role="img"></div>
+    <div class="frameText" aria-live="polite"><h3 id="bike"></h3><span id="spec"></span></div>
+    <div class="frameBar"><span id="size"></span><a id="bench" href="%%app%%"><span data-lang="서스펜션 테스트">Test suspension</span> ↗</a></div>
+  </div>
+</section>
+</div>
+<section id="rides" class="wrap">
+  <div class="eyeline"><span>03</span><b data-lang="가상 파워 · 트레이너 없이">Simulated power · No trainer</b></div>
+  <h2 data-lang="시승 코스">Test rides</h2>
+  <div class="destinations" id="cards"></div>
+  <p data-lang="시승은 저장한 라이더를 바꾸지 않습니다. 카메라 버튼을 누르거나 C 키를 눌러 추적 시점으로 돌아오세요.">Test rides keep your saved rider intact. Use the camera button or press C to return to chase view.</p>
+</section>
+</main>
+<footer class="wrap"><b>Pelagic · %%version%%</b><span data-lang="모든 이미지는 게임에서 촬영했습니다.">Every image was captured in the game.</span></footer>
+<noscript>Enable JavaScript to compare riders or follow the Open game link above. · 비교 화면을 사용하려면 JavaScript를 켜세요.</noscript>
+<script>/* atelier */</script>
+</body>
+</html>

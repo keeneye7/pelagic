@@ -6,7 +6,7 @@ import {Powder} from '../src/powderLine.js'
 import {AtlasRoute,atlasNames} from '../src/atlas/route.js'
 import {Route} from '../src/route.js'
 import {Freeride} from '../src/trailLine.js'
-import {gazeState,readAhead} from '../src/riderGaze.js'
+import {gazeState,readAhead,response,exchange} from '../src/riderGaze.js'
 
 const read=name=>readFileSync(new URL('../public/'+name,import.meta.url))
 const bytes=name=>Uint8Array.from(read(name)).buffer
@@ -61,4 +61,37 @@ test('the view stays bounded on roads, trails, snow, water and all five mapped w
       assert.ok(Math.abs(look.eyeX)<=.34&&Math.abs(look.eyeY)<=.183)
     }
   }
+})
+
+test('a local pair glances in sequence on clear straights, without changing simulation state',()=>{
+  const r=Object.freeze({yaw:0,pitch:0,bank:0,curvature:0})
+  const route=Object.freeze({sample:()=>r})
+  const guide=Object.freeze({s:28.41,lane:-.67})
+  const riding=Object.freeze({r,route,s:28,lane:.67,speed:7,formation:{},guide})
+  const a=response(),b=response()
+  function tick(t,patch={},active=true){
+    exchange(a,b,Object.freeze({...riding,time:t+3.62,...patch}),active)
+  }
+  tick(.079)
+  assert.ok(a.eyes<-.58&&Math.abs(a.turn)<.002)
+  assert.equal(Math.abs(b.eyes),0)
+  tick(.728)
+  assert.ok(a.turn>.58&&a.eyes<-.4&&b.turn<-.52&&b.eyes>.42&&a.smile>b.smile)
+  assert.equal(b.route,route)
+  tick(.978)
+  assert.ok(b.nod<-.078)
+  tick(2.3)
+  assert.equal(a.turn,0)
+  assert.equal(b.smile,0)
+  tick(.61,{guide:{s:28.52,lane:2.16}})
+  assert.ok(a.turn<0&&b.turn>0)
+  for(const patch of [{speed:.52},{speed:21},{lean:.52},{steer:1},{flying:1},{formation:null},{guide:{...guide,s:30}},
+    {guide:{...guide,lane:.41}},{r:{...r,curvature:.12}},{route:{sample:()=>({...r,pitch:-.37})}},
+    {r:{...r,powder:true}},{r:{...r,water:1}},{networkRide:true},{extreme:true}]){
+    tick(.79,patch)
+    for(const cue of [a,b])assert.ok(!cue.eyes&&!cue.nod&&!cue.turn&&!cue.smile)
+  }
+  tick(.77,{},false)
+  assert.deepEqual(a,response())
+  assert.deepEqual(b,response())
 })

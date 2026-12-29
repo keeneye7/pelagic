@@ -1,45 +1,11 @@
 import {compactLocks} from './sceneCells.js'
 import * as T from 'three'
 import {V,paint} from './models.js'
-import {waves,sable,slipstream,tiedWave,looseBangs} from './waves.js'
+import {waves,sable,slipstream,tiedWave,looseBangs,wisps} from './waves.js'
 import {RideStrands} from './rideStrands.js'
 import {tailMotion} from './portraitMotion.js'
 import {tones,tints,kits,haircut} from './fit.js'
-import {TAU,PI,cos,sin,mix,smooth} from './route.js'
-
-const silk=new T.MeshStandardMaterial({vertexColors:true,roughness:.551,metalness:.048})
-silk.customProgramCacheKey=()=> 'rider-locks'
-silk.onBeforeCompile=s=>{
-  const vars='varying vec2 hairUV; varying vec3 along;\n'
-  s.vertexShader=vars+'attribute vec3 tangentHair;\n'+s.vertexShader.replace('#include <begin_vertex>',`
-    #include <begin_vertex>
-    hairUV=uv;
-    along=normalMatrix*tangentHair;
-  `)
-  s.fragmentShader=vars+s.fragmentShader
-    .replace('#include <color_fragment>',`
-      #include <color_fragment>
-      float u=hairUV.x*6.283185;
-      float f=hairUV.y;
-      float strand=u*19.+1.6*sin(3.*u+f*6.)+.44*cos(7.*u-f*4.);
-      float lod=1.-smoothstep(.6,3.,fwidth(strand));
-      float fine=cos(strand)*.19+sin(1.91*strand+.52)*.12;
-      float comb=cos(u*6.-.31*sin(7.*f))*.164+sin(11.*u+f*2.5)*.093;
-      comb*=1.-smoothstep(.6,4.2,fwidth(u*6.));
-      diffuseColor.rgb*=1.+comb+fine*lod;
-    `)
-    .replace('#include <lights_fragment_end>',`
-      #include <lights_fragment_end>
-      vec3 eye=normalize(vViewPosition);
-      float lobe=dot(normalize(along),normalize(eye+vec3(.37,.84,.41)));
-      lobe+=.083*comb;
-      float sheen=pow(max(0.,1.-lobe*lobe),70.);
-      float haze=pow(max(0.,1.-(lobe-.155)*(lobe-.155)),18.);
-      sheen+=.22*haze;
-      reflectedLight.indirectSpecular+=sheen*(.1+.3*diffuseColor.rgb)*
-        (.4+.58*comb+fine*lod)*smoothstep(.0,.64,dot(normal,eye));
-    `)
-}
+import {TAU,PI,cos,sin,mix,smooth,rng} from './route.js'
 
 // An elliptic ribbon with parallel-transport frames. Tip taper, parting,
 // flyaways and dye variation survive a full turn, including backlighting.
@@ -53,7 +19,7 @@ class Locks {
     if(loose&&points.length>6)points=points.map((v,i)=>
       !i||i===points.length-1?v:v.clone().multiplyScalar(4).add(points[i-1]).add(points[i+1]).multiplyScalar(1/6))
     const curve=new T.CatmullRomCurve3(points)
-    const k=this.pos.length/3
+    const k=this.pos.length/3,offset=(k*.61803399)%1
     this.spans.push([k,steps,sides])
     let right=V(...axis)
     const vector=V(),normal=V()
@@ -71,7 +37,7 @@ class Locks {
         this.pos.push(vector.x,vector.y,vector.z)
         const shade=value*(.79+.25*t+.09*cos(3*angle+t*1.31))
         this.rgb.push(this.color.r*shade,this.color.g*shade,this.color.b*shade)
-        this.uv.push(j/sides,t)
+        this.uv.push(j/sides+offset,t)
         this.tangent.push(a.x,a.y,a.z)
         if(j===sides||i===steps)continue
         const l=k+i*(sides+1)+j
@@ -79,7 +45,7 @@ class Locks {
       }
     }
   }
-  build(root,material=silk){
+  build(root,material=sable){
     const g=new T.BufferGeometry()
     for(const [field,values,dim] of [['position',this.pos,3],['color',this.rgb,3],['uv',this.uv,2],['tangentHair',this.tangent,3]])
       g.setAttribute(field,new T.Float32BufferAttribute(values,dim))
@@ -122,7 +88,7 @@ function sweptHair(root,locks,low,female,crop=false,roots=null){
       const taper=smooth(.012,.92,q.y)
       const templeBump=.058*smooth(.091,.72,q.z)*(1.-smooth(.29,.74,q.y))
       const depth=(crop?.947+.051*taper:.946)+lift*(crop?.063+.013*bunch+.034*taper:.119+.013*bunch)+float+templeBump
-      const edge=roots?.079*(1-smooth(0,.093,f))*(1-smooth(1.1,1.67,temple)):0
+      const edge=roots?(crop?.172:.079)*(1-smooth(0,.093,f))*(1-smooth(1.1,1.67,temple)):0
       const c=smooth(.48,.986,t)
       const turn=c*.224
       return V((q.x*cos(turn)-(q.y-pole.y)*sin(turn))*(female?.0803:.085)*depth,
@@ -139,10 +105,11 @@ function sweptHair(root,locks,low,female,crop=false,roots=null){
       const shift=.82+.153*sin(38*a-.17*cos(11*t))+.083*cos(51*a+.38*t)
       const shade=shift*(.57+.46*smooth(0,.071,t))*(1-.53*smooth(.79,.996,t))
       // The first few millimetres carry scalp colour between the roots.
-      const mix=roots?(1-smooth(0,.074,t))*(1-smooth(.78,1.43,Math.abs(a)))*(.21+.068*cos(a*214)):0
+      const mix=roots?(1-smooth(0,.074,t))*(1-smooth(.78,1.43,Math.abs(a)))*(crop?.067+.039*cos(a*214):.21+.068*cos(a*214)):0
       base.rgb.push(color.r*shade+mix*(roots?.r||0),color.g*shade+mix*(roots?.g||0),color.b*shade+mix*(roots?.b||0))
       base.pos.push(p.x,p.y,p.z);base.tangent.push(d.x,d.y,d.z)
-      base.uv.push(i/nx*27,t)
+      // The second UV band identifies the two exposed centre parts.
+      base.uv.push(i/nx*27,roots?2+t:t)
       if(i===nx||j===ny)continue
       const k=i*(ny+1)+j
       base.index.push(k,k+1,k+ny+1,k+1,k+ny+2,k+ny+1)
@@ -241,6 +208,168 @@ function shortCut(root,locks,female){
     }
   }
 }
+// A side part grows from the scalp, arcs up and out of the forehead,
+// then turns behind each temple. The three layers deliberately terminate
+// at different depths. Short flyaways cross the edges of the denser hair.
+function ripple(locks,fringe,female,helmet=false){
+  const swept=fringe==='swept',slick=fringe==='slick'
+  const part=swept?-33:slick?-18:-9
+  const scale=female?.000954:.001
+  const random=rng(791879)
+  const jitter=()=>2*random()-1
+  const mm=(x,y,z)=>[scale*x,scale*y,scale*z]
+  for(const s of [-1,1]){
+    const heavy=s===1,span=79-part*s
+    if(helmet){
+      if(slick)continue
+      // Short tufts part beneath the liner and lie along the forehead.
+      // Scatter the ends across the guide instead of combing every
+      // strand downwards to the same point.
+      for(let i=0;i<86;i++){
+        const wide=i<13
+        const u=wide?(i+random()*.68)/13:(i-13+random())/73
+        const flow=.09*sin(9.35*u-.6*s)+.048*jitter()
+        const x=part+s*span*(.048+.84*u)
+        const h=heavy?32:36
+        const end=h+6*sin(7.74*u+s)+4.6*jitter()+6.7*flow-(wide?0:3.6)
+        const off=2.17*jitter(),out=s*(10.6+flow*22+3.55*jitter())*(1.-.37*u)
+        const depth=d=>-114.4*Math.sqrt(Math.max(.057,1-(d/89)**2))+off
+        const path=[mm(x-out,57,depth(x)+10),mm(x-out*.62,49,depth(x)+2),
+          mm(x,42,depth(x)-4),mm(x+out*.53,37+3*flow,depth(x+out*.53)-4.6),
+          mm(x+out*.91,end+3,depth(x+out*.91)-1.6),
+          mm(x+out,end,depth(x+out)+1.6)]
+        locks.lock(path,wide?.0027+.00081*jitter():.000093+.00035*random()**2,
+          .43,.63+.92*random(),8,wide?5:3,[1,0,0],true)
+      }
+      continue
+    }
+    // These short fibres follow the neck below the crown. Longer in
+    // the middle and feathered behind the ears. Keep the tip flush with
+    // the moving nape so it never forms a second, rigid lower hairline.
+    const clip=rng(s>0?23170:9471)
+    for(let j=0;j<231;j++){
+      const a=(j+clip())/231*1.29
+      const curl=.07*(clip()-.5),spread=clip(),u=clip()
+      const end=84+13*u-42*smooth(.46,1.23,a)+3.4*sin(a*16)
+      const hair=[]
+      for(let k=0;k<=5;k++){
+        const t=k/5,d=end-(1-t)*(24+18*spread)
+        const w=a+curl*t+.03*sin(t*4.1+j)
+        const rad=104-.514*d+.226*Math.max(0,d-62)+6*(1.-t)+4*(spread-.5)-4*smooth(.847,1.28,a)
+        hair.push(mm(s*.84*rad*sin(w),-d,-8+rad*cos(w)))
+      }
+      locks.lock(hair,j%6?.000081+.000112*u:.00061,.61,.77+clip()*.86,7,4,[cos(a),0,-s*sin(a)])
+    }
+    // Fan a combed section over an ellipsoidal skull. The leading
+    // roots trace the part. The rear roots converge in a small whorl.
+    // A turn over the pinna and a shorter cut at the nape follow from
+    // the same guide, so there is no hard join at the crown.
+    const guides=109
+    for(let i=0;i<guides*4;i++){
+      const group=Math.floor(i/guides)
+      const wisp=group>1,main=group===0
+      const f=(i%guides+.16+.63*random())/guides
+      const a=.058+f*3.113
+      const rear=smooth(1.659,2.56,a)
+      const ear=smooth(1.24,1.57,a)*(1.-smooth(1.58,2.21,a))
+      const angular=smooth(.36,1.36,a)
+      const center=smooth(0,.257,a)
+      const fringeHeight=slick?58:heavy?35:swept?54:43
+      const elbow=fringeHeight+17*(1-center)-31*angular
+      const sideburn=smooth(.9,1.316,a)*(1-smooth(1.39,1.57,a))
+      const tip=elbow*(1.-rear)+ear*4.1-sideburn*21-86*rear-15.2*smooth(1.338,1.517,a)*(1-smooth(2.1,2.67,a))+
+        3.51*sin(17*a+.8*s)+6.71*jitter()+(main?6:wisp?-2:3)
+      const lean=jitter(),d=jitter()
+      const rz=mix(-.708,.588,smooth(-.25,2.26,a))
+      const rx=part/87+(a>.96?.14*rear*s:0)+.011*lean
+      const ry=Math.sqrt(1-rx*rx-rz*rz)
+      const ey=(tip-12)/114,er=Math.sqrt(1-ey*ey)
+      const ex=er*s*sin(a),ez=-er*cos(a)
+      const dot=rx*ex+ry*ey+rz*ez
+      const angle=Math.acos(Math.min(.999,dot)),div=1/sin(angle)
+      const lift=(main?2:wisp?7.4:4.7)+2.5*lean+1.93*sin(19*a+3.2*s)+.98*cos(24*a-1.4*s)
+      const front=1-smooth(.24,1.61,a)
+      const path=[]
+      for(let j=0;j<=11;j++){
+        const t=j/11,k=sin(PI*t)
+        const u=sin((1.-t)*angle)*div,v=sin(t*angle)*div
+        const blow=.17*front*k+.038*k*lean
+        const x=u*rx+v*ex+s*(.073*sin(t*5.23)+blow-.041*sin(7*t+2.3*a))*k
+        const z=u*rz+v*ez-.123*k*(1-rear)+k*.032*sin(8*t-1.5*a)
+        const y=u*ry+v*ey+.073*front*sin(t*5.27)*k
+        const norm=1/Math.hypot(x,y,z)
+        const entry=smooth(-.024,.19,t)
+        const leave=smooth(.68,1,t)
+        const soft=sin(t*3.14)*1.05+.23
+        const liftTip=-(2.24+3.2*d)*(1.-front)
+        const volume=-10+entry*(12+(lift+2.5)*soft
+          +front*(16+2.6*d)*sin(3.*t)+.88*lean*cos(t*8.+a*6.))+leave*liftTip
+        const h=volume+4.7*front
+        path.push(mm((84+h)*x*norm,13+(108+h)*y*norm,-7+(109+h)*z*norm))
+      }
+      const width=main?3.79+random()*1.91:wisp?.063+.18*random():.44+random()*1.44
+      locks.lock(path,width*.001,main?.51:.67,
+        .76+.429*random()+(wisp?.428:0),main?21:15,main?7:4,
+        [cos(a)*.37,0,s],true)
+    }
+    // A second, fine section extends the sideburns into the temple.
+    for(let i=0;i<63;i++){
+      const u=(i+random())/63,j=jitter()*2,k=jitter()
+      const x=74+6*u+j,z=-53+31*u+1.8*k
+      const end=-5-13*u-6*sin(3.1*u)+5*jitter()
+      locks.lock([mm(s*(x-6),54,z-12),mm(s*(x+3),40,z-9),
+        mm(s*(x+4),25,z-5),mm(s*(x+1),11,z),mm(s*x,3,z+3),
+        mm(s*(x-5),end,z+2*k)],i%3?.000106:.000294,.64,.87+random()*.64,11,4,[.34,0,s])
+    }
+    // Fine arcs over the part follow different guides from the large
+    // locks. Their lighter tips break up the edge above the forehead.
+    const comb=rng(s>0?878651:219448)
+    for(let i=0;i<143;i++){
+      const f=(i+comb())/143,j=2*comb()-1,d=2*comb()-1,w=comb()
+      const peak=19+15*f+7*j,depth=6.9*d-34*f
+      const xo=part+s*(1.3+5.6*f+1.4*j)
+      const wave=slick?0:1-smooth(.316,.96,f)
+      const step=heavy&&!slick?31:39
+      const bend=step+24*f+5.6*j-4*w
+      locks.lock([mm(xo-s*2,64+20*f,-79+13*f),mm(xo+s*3,71+peak,-105-depth),
+        mm(xo+s*(13-3*wave+4.3*j),68+peak+5*d,-117-depth),
+        mm(xo+s*(24+10*f),58+peak,-123-depth),
+        mm(xo+s*(33+16*f-6*wave),bend+13+6*d,-123-depth),
+        mm(xo+s*(36+27*f-11*wave),bend-6*w,-119-depth),
+        mm(xo+s*(29+31*f-13*wave),bend-6*w-6+6*j,-106-depth),
+        mm(xo+s*(27+34*f-12*wave),bend+3+6*j,-98-depth)],
+        .000054+w*.000081,.58,.87+.43*j+1.21*w,16,3,[0,1,0],true)
+    }
+    // Light, uneven curtains in front of the main sweep. Their ends curl
+    // back inwards so the hair has a visible thickness in profile.
+    if(!slick)for(let i=0;i<137;i++){
+      const thick=i<24,fine=i>=59
+      const u=((i%24)+random())/24
+      const j=jitter(),k=jitter(),v=jitter()
+      const arc=sin(1.6*u)
+      const reach=(swept?(heavy?.89:.55):heavy?.82:.71)
+      const width=span*reach*(.34+.82*arc+.033*j)
+      const offset=(fine?6.3:0)+k*3.8+2.4*cos(14*u+s)
+      const y=(heavy?20:33)+14*u+5.92*j+4.6*cos(10*u+1.5*s)+(swept?6:0)+(thick?17:fine?-2:4)
+      const bend=part+s*width
+      const z=-112+u*17+8*(Math.abs(bend)/54)**2
+      const retreat=s*(7+5*(1-u)+5*v)
+      const path=[
+        mm(part+s*(4*u-2),63+23*u,-81+20*u),
+        mm(part+s*(5+4*u),81+24*u+offset,-104+29*u-offset),
+        mm(part+s*(.34*width+2),86+22*u+offset,-115+21*u-offset),
+        mm(part+s*.76*width,75+23*u+offset,-125+20*u-offset),
+        mm(bend,55+19*u+offset,z-13-offset),
+        mm(bend+s*(3+5*arc),y+12+3*k,z-7-offset),
+        mm(bend+s*1.4,y+3+k,z-4+4*j),
+        mm(bend-retreat,y+3.8*v,z+(thick?17:6)+3*j)]
+      const radius=thick?.827+1.071*random():fine?.056+.081*random():.141+.217*random()
+      locks.lock(path,radius*.001,.57,.76+.43*random()+.41*Number(fine),fine?15:22,
+        thick?6:4,[0,1,0],true)
+    }
+  }
+}
+
 function curtain(locks,style,helmet=false){
   const bob=style==='bob',length=bob?.124:.272
   const count=helmet?19:49
@@ -261,7 +390,7 @@ function curtain(locks,style,helmet=false){
 // Fine locks sweep around both ears, shading the temples and joining
 // the scalp to the movable tie underneath the rear retention dial.
 function helmetLocks(locks,style){
-  const crop=style==='crop'
+  const crop=style==='crop'||style==='swell'
   const gathered=['knot','braid','tail','cascade'].includes(style)
   for(const side of [-1,1]){
     for(let j=0;j<18;j++){
@@ -294,6 +423,7 @@ function helmetLocks(locks,style){
 export function rideFringe(gear,p,style){
   const locks=new Locks(tints[p.tint])
   helmetLocks(locks,style)
+  if(style==='swell')ripple(locks,p.fringe,p.model==='female',true)
   if(style==='bob')curtain(locks,style,true)
   if(style==='wave')for(const side of [-1,1])for(let i=0;i<22;i++){
     const k=i/22,a=side*Math.PI*.47*k,x=sin(a),z=cos(a)
@@ -302,7 +432,7 @@ export function rideFringe(gear,p,style){
       [.079*x,-.039,depth*z+.014],[.084*x,-.068,.076*z+.036],
       [.07*x,-.082,.063*z+.062]],i%3?.009:.0031,.61,.82+.27*sin(i*3.7),15,6,[z,0,-x],true)
   }
-  if(style!=='crop'&&p.fringe!=='slick')for(const side of [-1,1])for(let i=0;i<3;i++){
+  if(style!=='crop'&&style!=='swell'&&p.fringe!=='slick')for(const side of [-1,1])for(let i=0;i<3;i++){
     const s=side,t=i/3
     locks.lock([[.076*s,.039,-.055],[.081*s,-.008,-.044+t*.011],
       [.078*s,-.045,-.041+t*.012],[s*(.072+.012*t),-.089+(p.fringe==='swept'?side*.021:0)+.012*sin(i*3),-.027+.014*t]],
@@ -325,7 +455,7 @@ export function rideFringe(gear,p,style){
         i%4===0?.00026:.0012+.00074*u,.54,.96+.38*a,18,5,[0,0,1],true)
     }
   }
-  compactLocks(locks.build(gear,wave?sable:silk).geometry,locks.spans)
+  compactLocks(locks.build(gear).geometry,locks.spans)
 }
 function pony(root,color,style,accent,side=0){
   const twins=style==='twins',offset=style==='sideTail'?-1:side
@@ -371,7 +501,7 @@ function pony(root,color,style,accent,side=0){
     locks.lock(points,braid?.012:knot?.014:i%4===3?.00118:i%3?.0142:.0088,braid?.69:.67,
       .94+.32*sin(i*9.37),braid?82:knot?22:41,8)
   }
-  const o=locks.build(root,flow?sable:silk);o.position.copy(tie)
+  const o=locks.build(root);o.position.copy(tie)
   const band=new T.CylinderGeometry(twins?.018:flow?.020:.024,twins?.019:flow?.021:.026,flow?.016:.023,30)
   const c=paint(accent).lerp(paint(color),flow?.51:0),colors=[]
   for(let i=0;i<band.attributes.position.count;i++)colors.push(c.r,c.g,c.b)
@@ -413,7 +543,11 @@ export function groom(root,p){
     sweptHair(root,locks,false,female,false,skin)
     return waves(root,locks,p.fringe,female,skin)
   }
-  if(style==='crop'){
+  if(style==='swell'){
+    sweptHair(root,locks,false,female,true,paint(tones[p.skin]))
+    ripple(locks,p.fringe,female)
+    wisps(locks,p.fringe,female,true)
+  }else if(style==='crop'){
     shortCut(root,locks,female)
   }else{
     sweptHair(root,locks,style==='knot',female)
@@ -422,7 +556,7 @@ export function groom(root,p){
   }
   locks.build(root,sable)
   if(style==='knot'){chignon(root,color);return null}
-  if(['crop','bob','long'].includes(style))return null
+  if(['crop','swell','bob','long'].includes(style))return null
   const ties=new T.Group();root.add(ties)
   const motions=(style==='twins'?[-1,1]:[0]).map(side=>pony(ties,color,style,kits[p.jersey][2],side))
   return (time,bend)=>{
@@ -478,7 +612,7 @@ export function rideHair(torso,head,style,color,signal,powder,pack){
     locks.lock(path,braid?.0106:i%4?.0141:.0064,.68,.91+.39*sin(2.36*i),braid?77:22,7)
   }
   const tie=new T.Group();tie.name='tail';torso.add(tie)
-  const body=locks.build(tie,waves?sable:silk),geo=body.geometry
+  const body=locks.build(tie),geo=body.geometry
   compactLocks(geo,locks.spans)
   const strands=new RideStrands(geo,locks.edges,braid,elastic,pack)
   body.frustumCulled=false
