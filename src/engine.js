@@ -287,6 +287,7 @@ export class Engine{
     }
     this.compose(menu,ride)
     cam.userData.low=this.level<2
+    cam.userData.hideMate=!this.friend.root.visible
     cam.userData.seaTier=this.profile?.water
     cam.userData.seaDetail=this.profile?.detail
     cam.userData.sprayTier=this.profile?.lod??(this.level===0?3:undefined)
@@ -324,7 +325,7 @@ export class Engine{
     this.compose(menu,ride)
     if(route.atlas){
       this.atlas.update(this,ride,dt,menu)
-      this.optics.render(speed,0,!this.reduced)
+      this.optics.render(speed,0,!this.reduced,0,ride)
       return
     }
     this.alps.update(ride,cam,this.clock,dt,menu)

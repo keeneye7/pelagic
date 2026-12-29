@@ -4,13 +4,16 @@
 
 Ride the Sumida under cherry trees, swap the lead with your partner and follow the railway into Asakusa. Pelagic is an open-source indoor cycling game with 16 routes. Bring a Bluetooth power meter, a smart trainer or just a keyboard.
 
-[![San Kim and Yuna on the Sumida river terrace in the ThreeRT Mac player](docs/qa/paceline/tokyo.jpg)](docs/PACELINE.md)
+<a href="https://keeneye7.github.io/pelagic/?route=tokyo&amp;team=pair&amp;as=san&amp;order=follow&amp;kit=tide&amp;renderer=webgl&amp;lang=en"><img width="49%" src="docs/qa/paceline/sumida-webgl.jpg" alt="San following Yuna along the Sumida at sunset"></a>
+<a href="https://keeneye7.github.io/pelagic/?route=surf&amp;team=pair&amp;as=san&amp;order=follow&amp;kit=tide&amp;renderer=webgl&amp;lang=en"><img width="49%" src="docs/qa/paceline/surf-webgl.jpg" alt="Two separate wakes inside a curling wave"></a>
 
 ## Start riding
 
-[Play in your browser](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=en) · [Choose a pair and a starting point](https://keeneye7.github.io/#pair)
+[Ride Tokyo](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=en) · [Ride the waves](https://keeneye7.github.io/pelagic/?route=surf&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=en) · [Choose a pair and a starting point](https://keeneye7.github.io/#pair)
 
 Choose **Demo ride** to ride without equipment. GitHub Pages includes local teammates. All 16 routes use the Three.js r188 WebGL 2 renderer, including Tokyo pair rides. [Live rooms](docs/PACELINE.md#lead-a-class) need a separate server.
+
+In Tokyo, cycle through the views with `C` to watch the spokes turn against the passing railings. In the Surf demo, press `0` or tap the watts to coast. Each board leaves its own trail of foam that breaks up as you slow down. Repeat to pedal again.
 
 ### Run locally
 

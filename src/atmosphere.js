@@ -3,7 +3,7 @@ import {flightLight} from './weather.js'
 import {upperSky} from './skylight.js'
 import {Meter,response} from './photometry.js'
 import {TyreContact,tyreShader} from './tyres.js'
-import {CameraFlow,projection} from './shutter.js'
+import {CameraFlow,projection,riderShutter} from './shutter.js'
 import {airLight} from './airLight.js'
 import {SkyProbe} from './skyProbe.js'
 import {SurfaceHistory} from './reconstruction.js'
@@ -408,6 +408,9 @@ uniform float grain;
 uniform float velo;
 uniform float optics;
 uniform float motion;
+#ifdef TRACK_RIDERS
+${riderShutter}
+#endif
 
 ${response}
 vec3 base(vec2 uv){
@@ -433,6 +436,10 @@ void main(){
   vec2 zoom=(uv-focal)*((velo*(.003+.018*distant)+boost*(.016+.035*distant+.03*scale))*mix(.16,1.,distant));
   vec2 advance=(uv-focal)*velo*.458*scale;
   vec2 stepUV=mix(advance*.44+zoom*.55,opticalFlow(uv-.5,depth,boost)+zoom*(.144+.64*boost),measured);
+  #ifdef TRACK_RIDERS
+    float rotaryCoverage;
+    stepUV=riderFlow(stepUV,uv,depth,boost,zoom,scale,vignette,rotaryCoverage);
+  #endif
   stepUV*=vignette;
   float pixels=length(screen*stepUV);
   if(pixels>.84){
@@ -441,14 +448,28 @@ void main(){
     float stride=.94/float(taps);
     float shift=(hash12(gl_FragCoord.xy)-.5)*.69;
     vec3 streak=color*1.57;
+    #ifdef TRACK_RIDERS
+      float exposureSum=1.57;
+    #endif
     for(int i=0;i<10;i++){
       if(i>=taps)break;
       vec2 v=uv+stepUV*((float(i)+.5+shift)*stride-.47);
       vec3 sampleRGB=texture2D(sceneTex,v).rgb;
       if(depth>11.)sampleRGB=base(v);
-      streak+=sampleRGB;
+      #ifdef TRACK_RIDERS
+        float tapDepth=rangeOf(texture2D(zbuf,v).r);
+        float weight=shutterWeight(depth,tapDepth,rotaryCoverage);
+        streak+=sampleRGB*weight;
+        exposureSum+=weight;
+      #else
+        streak+=sampleRGB;
+      #endif
     }
-    color=streak/(float(taps)+1.57);
+    #ifdef TRACK_RIDERS
+      color=streak/exposureSum;
+    #else
+      color=streak/(float(taps)+1.57);
+    #endif
   }
   if(roof.x>.001)color=portalLight(color,sight(uv)*depth,texture2D(opaqueTex,uv).a);
   vec2 toward=sunScreen-uv;
@@ -637,6 +658,7 @@ export class Optics {
       zbuf:uniform(this.main.depthTexture),sceneTex:uniform(this.main.texture),opaqueTex:uniform(this.main.texture),cloudsTex:uniform(this.haze.texture),
       cloudSize:uniform(new T.Vector2()),sunScreen:uniform(new T.Vector2()),flare:uniform(0),boost:uniform(0),
       tread:uniform(this.tyres.flatMap(t=>[t.rear,t.front])),
+      riderSpeed:uniform(new T.Vector2()),riderUp:uniform([new T.Vector3(),new T.Vector3()]),
       angularRate:uniform(this.cameraFlow.angle),travelRate:uniform(this.cameraFlow.travel),measured:uniform(0),
       focal:uniform(new T.Vector2(.5,.5)),motion:uniform(1),grain:uniform(1),velo:uniform(0),fidelity:uniform(37),optics:uniform(1)}
     const sky=new T.Mesh(new T.SphereGeometry(2600,24,20),new T.ShaderMaterial({
@@ -656,6 +678,9 @@ export class Optics {
     this.indirect=new LightHistory(this.U,pass,basis,half)
     this.surfaces=new SurfaceHistory(this.U,pass,basis)
     this.volume=pass(volumeFrag);this.finish=pass(composite)
+    // Separate shader variants keep depth taps out of every other course.
+    this.tokyoFinish=pass(composite)
+    this.tokyoFinish.material.defines.TRACK_RIDERS=1
   }
   resize(w,h,level,profile) {
     const target=[680000,1260000,2310000,8300000][level]
@@ -682,7 +707,15 @@ export class Optics {
       this.main.samples=samples
     }
   }
-  render(speed,boost,optics,origin=0){
+  finalPass(cityRide,optics){
+    if(!optics||cityRide?.route.mode!=='tokyo')return this.finish
+    const {riderSpeed,riderUp}=this.U
+    riderSpeed.value.set(cityRide.speed,cityRide.guide.speed)
+    riderUp.value[0].set(0,1,0).applyQuaternion(this.hero.root.quaternion)
+    riderUp.value[1].set(0,1,0).applyQuaternion(this.friend.root.quaternion)
+    return this.tokyoFinish
+  }
+  render(speed,boost,optics,origin=0,cityRide=null){
     const {ren,main,haze,cam,U,light,world}=this
     cam.updateMatrixWorld()
     this.tyres[0].set(this.hero)
@@ -733,7 +766,7 @@ export class Optics {
     if(this.cut)this.meter.previousTime=undefined
     this.meter.run(ren,this.camera,this.view,light.now.value)
     if(U.useRelight.value&&this.surfaces.enabled)this.surfaces.draw(this)
-    ren.setRenderTarget(null);ren.render(this.finish,this.camera)
+    ren.setRenderTarget(null);ren.render(this.finalPass(cityRide,optics),this.camera)
     this.present?.(ren,this,origin)
   }
 }

@@ -52,6 +52,8 @@ export class Ride {
     return this
   }
   seek(s){
+    // Shared by display snapshots. Even a short seek starts a fresh trail.
+    this.trailStart={s}
     if(this.networkRide){this.draft=false;this.liveDraft=false;this.paceGroup=null;this.paceForce=0}
     this.s=s;this.r=this.route.sample(s)
     this.pace.breakSequence()

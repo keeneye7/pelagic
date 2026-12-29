@@ -1,4 +1,5 @@
 import {traceShader} from './traces.js'
+import {residualFoam} from './wake.js'
 import {surfLight,pitchAngle} from './surfLight.js'
 import {jetMaterial} from './polarSeaMist.js'
 
@@ -13,11 +14,13 @@ varying vec2 incoming;
 varying vec4 state,wave,film;
 uniform sampler2D waterMap;
 uniform vec3 horizon;
-uniform float zTravel,velocity;
+uniform float zTravel;
+uniform vec2 boardSpeed;
 uniform vec4 entry,splash;
 uniform vec3 board,pacer;
 uniform float showGuide;
 uniform vec2 currentLane,hullLoad,pressure,railWidth,crab;
+${residualFoam}
 ${surfLight}`
 
 export const polarFace=surfaceFrame+`
@@ -248,7 +251,9 @@ void main(){
   vec2 eddy=1.-smoothstep(vec2(.018),.301+.145*behind,abs(side+(.51-wash.g)*.46));
   vec2 trail=smoothstep(vec2(-.41),vec2(.61),gap)*(1.-smoothstep(vec2(1.17),vec2(17.7),gap));
   vec2 wet=mix(hullLoad,rails.ga,smoothstep(vec2(.0),vec2(.29),gap));
-  vec2 weight=wet*trail*velocity*vec2(1.,showGuide)*smoothstep(.42,.76,state.w);
+  vec2 drive=smoothstep(vec2(.1),vec2(9.),boardSpeed);
+  vec2 contactLoad=wet*vec2(1.,showGuide)*smoothstep(.42,.76,state.w);
+  vec2 weight=contactLoad*trail*drive;
   // The V-shaped pressure wave under the foam displaces reflected
   // highlights even where the water between successive bubbles is clear.
   vec2 slopeMark=(abs(side)-ridge)/(.146+.122*behind);
@@ -416,7 +421,9 @@ void main(){
   // the wake. Airborne sections carry no load and leave a clean gap.
   float outflow=dot(weight,breaker),turbulence=dot(weight,eddy);
   float froth=smoothstep(.16,.74,.28*airLoad+.28*wash.g+.44*wash.r);
-  float wake=(.71*outflow+.72*turbulence)*froth;
+  float flecks=.37*foamTex.r+.19*column.a+.30*wash.g+.14*stream.a;
+  float afterwash=residualFoam(gap,side,contactLoad,drive,wash.a,flecks);
+  float wake=(.71*outflow+.72*turbulence+afterwash)*froth;
   vec2 depthToBoard=abs(waterAt.y-vec2(board.y,pacer.y));
   vec2 immersed=(1.-smoothstep(vec2(.047),vec2(.399),depthToBoard))*vec2(1.,showGuide);
   vec2 ellipse=side*side*5.83+gap*gap*.792;
@@ -429,7 +436,8 @@ void main(){
   vec2 laceRim=1.-smoothstep(vec2(.011),vec2(.061)+.092*spray,abs(root));
   vec2 lengthwise=smoothstep(vec2(-1.374),vec2(-.991),gap)*(1.-smoothstep(vec2(.87),vec2(1.27),gap));
   vec2 loaded=immersed*hullLoad*lengthwise*(.58+.42*pressure);
-  float swash=dot(laceRim,loaded)*(.102+.63*wash.r+.39*high.b);
+  vec2 collar=laceRim*loaded*(.102+.63*wash.r+.39*high.b);
+  float swash=collar.x+collar.y;
   float shadow=dot(hull,vec2(1.,showGuide));
   // Light lost beneath the rider falls towards the real solar azimuth.
   vec2 shadowRay=sun.xz/max(sun.y,.32);
@@ -443,7 +451,7 @@ void main(){
   float riderShadow=sat(.47*projected+.38*silhouette)*sunlight*(1.-marine)*(1.-shade);
   face*=1.-riderShadow*(1.-smoothstep(1.32,2.84,depthToBoard.x));
   face+=vec3(.025,.159,.173)*(outflow*.35+wake)*(.42+.62*wash.g);
-  foam+=swash*(.66+.53*velocity)+wake*(.37+.64*wash.g+.43*wash.r);
+  foam+=dot(collar,.66+.53*drive)+wake*(.37+.64*wash.g+.43*wash.r);
   if(splash.w>0.&&abs(waterAt.z-entry.z)<8.){
     float age=entry.w;
     vec2 delta=vec2(across-splash.y,waterAt.z-entry.z);
@@ -573,7 +581,9 @@ void main(){
   vec2 trace=1.-smoothstep(vec2(.014),.19+.134*aft,abs(abs(side)-ridge));
   vec2 trail=smoothstep(vec2(-.37),vec2(.48),gap)*(1.-smoothstep(vec2(1.17),vec2(17.7),gap));
   vec2 wet=mix(hullLoad,rails.ga,smoothstep(vec2(.0),vec2(.29),gap))*vec2(1.,showGuide);
-  float wake=dot(wet*trail,trace+.41/(1.+side*side*4.))*velocity;
+  vec2 drive=smoothstep(vec2(.1),vec2(9.),boardSpeed);
+  float wake=dot(wet*trail*drive,trace+.41/(1.+side*side*4.));
+  wake+=residualFoam(gap,side,wet,drive,foam.a,.38*thread.a+.33*foam.g+.29*lace.r);
   float shadow=dot(wet,exp(-side*side*5.83-gap*gap*.792)*(1.-smoothstep(vec2(.08),vec2(.46),abs(waterAt.y-vec2(board.y,pacer.y)))));
   wash+=wake*(.33+.8*pores);
   face+=vec3(.024,.165,.18)*wake+.053*surge;

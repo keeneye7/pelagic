@@ -4,6 +4,7 @@ import {railSpray} from './railSpray.js'
 import {polarFace,currentFace} from './polarSeaFace.js'
 import {launchGLSL,fallingWater,sprayVertex,sprayFragment} from './polarSeaMist.js'
 import {GroundContact} from './traces.js'
+import {WakeHistory} from './wake.js'
 import {clamp,max,min,sin,cos,mix,smooth,mod,floor} from './route.js'
 
 import {swellAt} from './surfFlow.js'
@@ -314,8 +315,10 @@ export class Breaker{
     const waveTex=new T.DataTexture(data,3,ROWS,T.RGBAFormat,T.FloatType)
     waveTex.needsUpdate=true
     this.contacts=new GroundContact()
+    this.wakes=new WakeHistory()
     this.U={...uniforms,...this.contacts.uniforms,trainTex:{value:waveTex},pixels:{value:1024},
-      mistRate:{value:1},velocity:{value:0},currentLane:{value:new T.Vector2()},hullLoad:{value:new T.Vector2()},
+      foamHistory:{value:this.wakes.texture},foamSpan:{value:this.wakes.span},
+      mistRate:{value:1},currentLane:{value:new T.Vector2()},hullLoad:{value:new T.Vector2()},
       board:{value:new T.Vector3()},pacer:{value:new T.Vector3()},showGuide:{value:0},
       entry:{value:new T.Vector4()},splash:{value:new T.Vector4(0,0,0,0)},
       firstZ:{value:0},boardSpeed:{value:new T.Vector2()},lean:{value:new T.Vector2()},
@@ -375,8 +378,15 @@ export class Breaker{
     const at=ride.r,front=route.sample(s+326,false)
     const active=at.surf>0||front.surf>0||route.sample(s-27,false).surf>0
     this.face.visible=this.spray.visible=this.fall.visible=active
-    this.rails.visible=active&&at.surf>.43&&ride.speed>.5
-    if(!active)return
+    if(this.lastRoute!==route||this.lastTrailStart!==ride.trailStart||!active){
+      if(this.lastRoute){
+        this.wakes.reset()
+        this.contacts.last.fill(null)
+      }
+      this.lastRoute=active?route:null
+      this.lastTrailStart=active?ride.trailStart:null
+    }
+    if(!active){this.rails.visible=false;return}
     const lightSpray=cam.userData.sprayTier??cam.userData.low
     this.U.mistRate.value=Math.max(1,Number(lightSpray))
     this.spray.geometry.setDrawRange(0,lightSpray?this.spray.userData.economy:Infinity)
@@ -419,7 +429,13 @@ export class Breaker{
     }
     this.U.trainTex.value.needsUpdate=true
     this.U.pixels.value=clamp((cam.userData.pixels||1180)*.93,430,2260)
-    this.U.velocity.value=smooth(.1,9,ride.speed)
+    // A handover or a new room partner may share the previous position.
+    const peer=ride.guide.rider??ride.formation?.line??ride.formation
+    if(this.lastPeer!==peer){
+      this.contacts.last[1]=null
+      this.wakes.clear(1)
+      this.lastPeer=peer
+    }
     // A take can jump sideways without advancing the station. Keep the
     // two pressurised sheets from stretching across the previous rider line.
     for(let i=0;i<2;i++){
@@ -438,7 +454,9 @@ export class Breaker{
       this.U.splash.value.set(hit.speed,hit.lane,at.bank,hit.load)
     }else this.U.splash.value.w=0
     const count=this.rails.userData.count
-    const single=ride.companion===false||lead.surf<.1
+    const single=ride.companion===false||cam.userData.hideMate||lead.surf<.1
+    this.rails.visible=at.surf>.43&&(ride.speed>.5||(!single&&g.speed>.5))
+    this.wakes.update(ride,time,!single)
     const fans=this.rails.userData.fans
     fans.geometry.setDrawRange(0,fans.userData.stride*(hit?3:single?1:2))
     const droplets=single?count.rider:count.two
@@ -452,7 +470,7 @@ export class Breaker{
     this.U.pressure.value.set(railPressure(ride,time,at.surf),single?1:railPressure(g,time,lead.surf))
     this.U.railWidth.value.set(cos(rider.bank+ride.lean+roll),cos(lead.bank+g.lean+roll))
     this.U.crab.value.set(sin(rider.yaw)-sin(at.yaw),0)
-    this.U.showGuide.value=ride.companion===false?0:lead.surf
+    this.U.showGuide.value=single?0:lead.surf
     this.face.material=cam.userData.fastSea?this.fast:this.full
     const tier=cam.userData.seaTier??(cam.userData.low?1:0)
     if(!this.surfaceLevels[tier]){

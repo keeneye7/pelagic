@@ -4,13 +4,16 @@
 
 스미다 공원 벚꽃 아래에서 출발해 파트너와 번갈아 선두를 맡아 보세요. 아사쿠사 쪽으로 이어지는 선로 아래에서 유람선을 만날 수 있습니다. Pelagic은 실내 자전거로 16개 코스를 달리는 오픈소스 게임입니다. 블루투스 파워미터와 스마트 트레이너를 지원하며 키보드로도 체험할 수 있습니다.
 
-[![스미다강을 따라 앞뒤로 달리는 김산과 유나. ThreeRT Mac 앱에서 촬영](docs/qa/paceline/tokyo.jpg)](docs/PACELINE.ko.md)
+<a href="https://keeneye7.github.io/pelagic/?route=tokyo&amp;team=pair&amp;as=san&amp;order=follow&amp;kit=tide&amp;renderer=webgl&amp;lang=ko"><img width="49%" src="docs/qa/paceline/sumida-webgl.jpg" alt="스미다강 노을 속에서 유나를 따라가는 김산"></a>
+<a href="https://keeneye7.github.io/pelagic/?route=surf&amp;team=pair&amp;as=san&amp;order=follow&amp;kit=tide&amp;renderer=webgl&amp;lang=ko"><img width="49%" src="docs/qa/paceline/surf-webgl.jpg" alt="두 사람이 파도 안쪽을 달리며 남긴 물자국"></a>
 
 ## 시작하기
 
-[브라우저에서 바로 플레이](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=ko) · [파트너와 출발 지점 선택](https://keeneye7.github.io/?lang=ko#pair)
+[도쿄에서 출발](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=ko) · [파도에서 출발](https://keeneye7.github.io/pelagic/?route=surf&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=ko) · [파트너와 출발 지점 선택](https://keeneye7.github.io/?lang=ko#pair)
 
 **장비 없이 체험**을 누르면 바로 달릴 수 있습니다. 공개 웹판에는 16개 코스와 가상 동료가 포함됩니다. 도쿄 파트너 주행을 포함한 모든 코스에서 Three.js r188의 WebGL 2 렌더러를 사용합니다. [온라인 수업](docs/PACELINE.ko.md#수업-열기)은 서버를 따로 열어야 합니다.
+
+도쿄에서는 `C`로 옆 시점을 골라 바퀴살과 난간이 스쳐 지나가는 모습을 보세요. 파도에서는 체험 중에 `0`을 누르거나 파워 숫자를 누르면 페달을 멈춥니다. 두 보드가 각자의 속도로 남긴 거품이 흩어집니다. 한 번 더 누르면 다시 페달을 밟습니다.
 
 ### 로컬에서 실행하기
 
