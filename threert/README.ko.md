@@ -30,9 +30,11 @@ npm run tokyo:play
 
 ## 정적 호스팅
 
-[공개 웹판의 도쿄 커플 라이딩](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=threert&lang=ko)에서 바로 확인할 수 있습니다. 주소의 `renderer=threert`를 `renderer=webgl`로 바꾸면 WebGPU용 데이터를 받지 않습니다.
+[공개 웹판](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&lang=ko)은 WebGL 2를 사용합니다. `npm ci`와 `npm run build:pages`를 실행한 뒤 `dist/`를 배포합니다. ThreeRT SDK와 추가 지형 파일은 포함하지 않습니다.
 
-`npm ci`와 `npm run tokyo:setup`을 마친 뒤 `npm run build:pages`를 실행합니다. `dist/` 내용을 같은 경로에 모아 HTTPS로 제공하세요. 하위 경로로 배포하거나 HTTP 부분 요청을 지원하지 않는 서버를 써도 됩니다. 바이너리에 gzip 인코딩 헤더를 따로 붙이지 마세요. 브라우저의 DecompressionStream이 압축을 풉니다.
+### ThreeRT 비교 실험
+
+`npm ci`와 `npm run tokyo:setup`을 마친 뒤 `npm run build:pages:research`를 실행합니다. 기본 배포와 분리된 로컬 서버나 별도 HTTPS 주소에서 `dist/`를 제공하고 `?route=tokyo&team=pair&renderer=threert`로 실행하세요. 하위 경로로 배포하거나 HTTP 부분 요청을 지원하지 않는 서버를 써도 됩니다. 바이너리에 gzip 인코딩 헤더를 따로 붙이지 마세요. 브라우저의 DecompressionStream이 압축을 풉니다.
 
 건물과 나무의 메시를 디테일 단계별로 모아 압축 전 최대 2MiB씩 나눕니다. 복원된 모든 바이트를 원본과 대조합니다. 브라우저는 같은 조각을 동시에 요청하면 한 번만 받고 복원된 조각을 최대 24MiB까지 캐시합니다. ThreeRT가 준비되는 동안에는 WebGL로 달립니다. 정적 웹판에서는 가상 파트너와 그룹을 지원합니다. 실시간 방은 `npm run build:tokyo`로 만든 기본 배포본을 [방 서버](../docs/PACELINE.ko.md#수업-열기)에서 실행하세요.
 

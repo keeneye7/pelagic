@@ -1,8 +1,8 @@
 # Pelagic · Paceline · Player guide
 
-[Web player](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=threert&lang=en) · [Local player](http://127.0.0.1:4952/) · [한국어](PLAY.ko.md) · [Production notes](https://keeneye7.github.io/)
+[Web player](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=en) · [Local player](http://127.0.0.1:4952/) · [한국어](PLAY.ko.md) · [Production notes](https://keeneye7.github.io/)
 
-In the [public player](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=threert&lang=en), select **Demo ride** or **Connect trainer**. For shared rooms, use a [separate room server](docs/PACELINE.md#lead-a-class).
+In the [public player](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=en), select **Demo ride** or **Connect trainer**. For shared rooms, use a [separate room server](docs/PACELINE.md#lead-a-class).
 
 For a downloaded **Tokyo** build, open `Ride Tokyo.command` on macOS or `Ride Tokyo.cmd` on Windows in the unpacked player. The launchers use Node.js 22.12 or newer. Choose **Demo ride**. The optional ThreeRT build uses WebGPU when available. [Build and run Tokyo](threert/README.md) · [Ride notes](docs/PACELINE.md)
 

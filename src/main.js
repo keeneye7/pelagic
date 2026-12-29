@@ -14,7 +14,7 @@ import {refreshBoard,classHUD} from './lessonMenu.js'
 import './lesson.css'
 import {colours,palettes,palette,applyTheme} from './themes.js'
 import {pairStart} from './atlas/sumidaRide.js'
-import {TokyoPlayer} from './tokyoPlayer.js'
+import {TokyoPlayer,tokyoPack} from './tokyoPlayer.js'
 import {nextPlace,metres} from './guide.js'
 import './instrument.css'
 import {plan,readPlan,savePlan,partners,equipment,replaceMember,Formation,teamKits} from './formation.js'
@@ -47,7 +47,7 @@ const byId=id=>document.getElementById(id)
 const canvas=byId('ride'),ui=byId('ui')
 const style=document.createElement('div')
 ui.after(style)
-const opts={language:'en',theme:'lagoon',guidance:true,tokyoRT:true,quality:4,relight:true,pov:0,alpinePov:1,sound:true,
+const opts={language:'en',theme:'lagoon',guidance:true,tokyoRT:false,quality:4,relight:true,pov:0,alpinePov:1,sound:true,
   reference:165,assist:true,companion:true,collect:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}
 try{
   const v=JSON.parse(localStorage.getItem('pelagic.settings.v1')||'{}')
@@ -58,8 +58,9 @@ opts.quality=clamp(Math.round(opts.quality),0,4)
 opts.alpinePov=clamp(Math.round(opts.alpinePov),0,cameraCount-1)
 opts.pov=clamp(Math.round(opts.pov),0,cameraCount-1)
 const query=new URLSearchParams(location.search)
-if(query.get('renderer')==='webgl')opts.tokyoRT=false
-if(query.get('renderer')==='threert')opts.tokyoRT=true
+// The public page never installs the research bundle. Do not let a
+// stored preview preference or an old link trigger a renderer hand-off.
+opts.tokyoRT=tokyoPack()&&query.get('renderer')==='threert'
 opts.theme=applyTheme(query.has('theme')?palette(query.get('theme')):opts.theme)
 // The optional offline character edition offers a draft until the first
 // save. Later launches honor the saved rider and explicit preview links.
@@ -91,7 +92,7 @@ localizePage()
 const preview=[146,406,765,17340,24638,518,518,81,476,7214,17340,...atlasNames.map(id=>places[id].entry)]
 let mode=Math.max(0,modes.indexOf(query.get('route')||'tour'))
 const g=new Engine(),aud=new RideSound()
-if(!pad&&!(typeof __PELAGIC_PACKED__!=='undefined'&&__PELAGIC_PACKED__))g.tokyo=new TokyoPlayer(canvas)
+if(!pad&&tokyoPack()&&!(typeof __PELAGIC_PACKED__!=='undefined'&&__PELAGIC_PACKED__))g.tokyo=new TokyoPlayer(canvas)
 let ride,hardware=false,stats,screen='loading',panel='',panelFrom='',uiTime=0,lastUi=-.2
 let studio=null
 let team,teamDraft,personal=null,mate=null

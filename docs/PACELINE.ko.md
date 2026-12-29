@@ -4,7 +4,7 @@
 
 ![스미다강 따라 앞뒤로 달리는 유나와 김산](qa/paceline/tokyo.jpg)
 
-스미다 공원에서 출발합니다. 벚나무 사이로 길이 잠시 강에서 멀어졌다가 철교에 가까워지면 다시 물가가 보입니다. [도쿄 커플 라이딩](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=threert&lang=ko)에서 **장비 없이 체험**을 누르거나 트레이너를 연결해 보세요. 처음에는 유나가 김산을 이끕니다. 강이 다시 보일 때 `Q`를 누르면 김산이 앞장섭니다.
+스미다 공원에서 출발합니다. 벚나무 사이로 길이 잠시 강에서 멀어졌다가 철교에 가까워지면 다시 물가가 보입니다. [도쿄 커플 라이딩](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=ko)에서 **장비 없이 체험**을 누르거나 트레이너를 연결해 보세요. 처음에는 유나가 김산을 이끕니다. 강이 다시 보일 때 `Q`를 누르면 김산이 앞장섭니다.
 
 ## 두 사람이 한 줄로
 
@@ -36,7 +36,7 @@
 
 ![브라우저에서 WebGPU로 렌더링한 스미다 공원과 계기판](qa/paceline/webgpu.jpg)
 
-**브라우저**에서는 도쿄 로컬 파트너 주행에 선택형 ThreeRT WebGPU 확장을 씁니다. 준비 중이거나 지원하지 않는 기기에서는 WebGL로 계속 달릴 수 있습니다. 혼자 타기와 그룹, 온라인도 WebGL을 사용합니다. **Apple Silicon Mac 전용 앱**은 지원 하드웨어에서 ThreeRT의 Metal 하이브리드 렌더러를 씁니다. **iPad와 iPhone**은 기존 Metal 엔진으로 새 파트너 주행, 계기판, 수업 기능을 실행합니다. [설치와 지원 범위](../threert/README.ko.md) · [출처별 연구 기록](paceline-sources.csv)
+**공개 웹판**은 도쿄 파트너 주행을 포함한 모든 코스에서 끝까지 WebGL 2로 달립니다. 위 사진은 별도의 ThreeRT WebGPU 비교 빌드에서 촬영했습니다. 비교 빌드에서는 도쿄 지형을 추가로 읽고 준비가 끝나면 렌더러를 전환할 수 있습니다. **Apple Silicon Mac 전용 앱**은 지원 하드웨어에서 ThreeRT의 Metal 하이브리드 렌더러를 씁니다. **iPad와 iPhone**은 기존 Metal 엔진으로 새 파트너 주행, 계기판, 수업 기능을 실행합니다. [설치와 지원 범위](../threert/README.ko.md) · [출처별 연구 기록](paceline-sources.csv)
 
 [iPad mini 시뮬레이터에서 유나가 선두](qa/paceline/ipad.jpg) · [iPhone 시뮬레이터에서 교대 후](qa/paceline/iphone.jpg)
 

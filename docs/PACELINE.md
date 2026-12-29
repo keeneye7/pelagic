@@ -4,7 +4,7 @@
 
 ![Yuna and San following the curve of the Sumida riverbank](qa/paceline/tokyo.jpg)
 
-Start at Sumida Park. The path pulls away from the water under the cherry trees, then opens up by the railway. On a fresh [Tokyo pair ride](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=threert&lang=en), Yuna sets the pace in front of San. Pick **Demo ride** or connect a trainer. When you see the water through the branches, press `Q` and watch the bend again with San in front.
+Start at Sumida Park. The path pulls away from the water under the cherry trees, then opens up by the railway. On a fresh [Tokyo pair ride](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=en), Yuna sets the pace in front of San. Pick **Demo ride** or connect a trainer. When you see the water through the branches, press `Q` and watch the bend again with San in front.
 
 ## Two wheels to follow
 
@@ -36,7 +36,7 @@ The packed geometry contains 1,187,184 triangles at its finest source levels. Ex
 
 ![The web player drawing the park with the riding instruments visible](qa/paceline/webgpu.jpg)
 
-The **browser** renders local Tokyo pairs through the optional ThreeRT WebGPU extension. The WebGL player stays available during startup and on unsupported hardware. It also handles solo, group and online modes. The dedicated **Apple Silicon Mac app** uses the SDK’s hybrid Metal renderer on supported hardware. The **iOS app** keeps its separate Metal renderer and receives the pair behaviour, instruments and classes. See [setup and limits](../threert/README.md) and the [source log](paceline-sources.csv).
+The **public browser game** uses WebGL 2 for the entire ride, including local pairs in Tokyo. The screenshot above documents a separate ThreeRT WebGPU experiment. The comparison build can load the district alongside WebGL and switch after warm-up. The dedicated **Apple Silicon Mac app** uses the SDK’s hybrid Metal renderer on supported hardware. The **iOS app** keeps its separate Metal renderer and receives the pair behaviour, instruments and classes. See [setup and limits](../threert/README.md) and the [source log](paceline-sources.csv).
 
 [Yuna leading on the iPad mini simulator](qa/paceline/ipad.jpg) · [After the swap on the iPhone simulator](qa/paceline/iphone.jpg)
 

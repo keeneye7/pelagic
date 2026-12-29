@@ -8,9 +8,9 @@ Ride the Sumida under cherry trees, swap the lead with your partner and follow t
 
 ## Start riding
 
-[Play in your browser](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=threert&lang=en) · [Choose a pair and a starting point](https://keeneye7.github.io/#pair) · [Play with WebGL only](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=en)
+[Play in your browser](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=en) · [Choose a pair and a starting point](https://keeneye7.github.io/#pair)
 
-Choose **Demo ride** to ride without equipment. GitHub Pages includes all 16 courses and local teammates. Tokyo pairs start in WebGL and switch to ThreeRT on supported WebGPU devices. [Live rooms](docs/PACELINE.md#lead-a-class) need a separate server.
+Choose **Demo ride** to ride without equipment. GitHub Pages includes local teammates. All 16 routes use the Three.js r188 WebGL 2 renderer, including Tokyo pair rides. [Live rooms](docs/PACELINE.md#lead-a-class) need a separate server.
 
 ### Run locally
 
@@ -35,9 +35,9 @@ Choose **Demo ride** or **Connect trainer**. The links below use the [default lo
 
 [![Choose who leads, a matching kit and pace](docs/qa/paceline/pair.jpg)](docs/PACELINE.md)
 
-## Tokyo with ThreeRT
+## Optional ThreeRT research build
 
-The ordinary build includes Tokyo in WebGL 2. The commands below add the pinned [ThreeRT](https://github.com/meshy-dev/ThreeRT/tree/ef37e1b73975e2f86ffa4ed3725b2a88318b4283) geometry pipeline. Run them from the same checkout with Node 24+ and Git. The first build downloads the SDK and creates the district from the data in this repository.
+The public player stays in WebGL 2. The commands below add the pinned [ThreeRT](https://github.com/meshy-dev/ThreeRT/tree/ef37e1b73975e2f86ffa4ed3725b2a88318b4283) geometry pipeline. Run them from the same checkout with Node 24+ and Git. The first build downloads the SDK and creates the district from the data in this repository.
 
 ```sh
 npm run tokyo:setup
@@ -109,7 +109,7 @@ Press `R` to request release before quitting. Pausing or finishing also requests
 
 - `npm run verify` runs the tests, trainer simulation and world checks, then builds the standard player. Run `npm run tokyo:web` again after rebuilding `dist` to include the Tokyo extension.
 - `npm run audit:formation -- --long` checks the pack and both pair positions across the route library. `npm run audit:rooms -- --all` checks online rides.
-- `npm run build:pages` after `npm run tokyo:setup` builds the [static player](threert/README.md#static-hosting) with Three.js r188 and the Tokyo extension.
+- `npm run build:pages` builds the [WebGL site](threert/README.md#static-hosting) and Atelier. No Tokyo SDK is needed.
 - `npm run tokyo:check` verifies the generated district. `npm run audit:tokyo` exercises the Mac host, poses, controls and a simulated local power meter.
 
 [Verification](docs/VERIFY.md) · [Research](docs/RESEARCH.en.md) · [Sources](docs/paceline-sources.csv) · [Reusable workflows](skills/README.md) · [Contributing](CONTRIBUTING.md)

@@ -6,7 +6,7 @@
 
 [Tokyo and pair riding](docs/PACELINE.md) · [한국어](docs/PACELINE.ko.md) · [Build ThreeRT](threert/README.md)
 
-- [Ride on GitHub Pages](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=threert&lang=en) with Three.js r188. The static Tokyo build restores the same geometry from compressed chunks, checks it byte for byte during packaging and links to the room setup guide. The [journal](https://keeneye7.github.io/#pair) shares your pair, kit and renderer selection with the game.
+- [GitHub Pages](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&renderer=webgl) uses Three.js r188 with WebGL 2 throughout each ride. The ThreeRT browser comparison is a separate build. Older links and stored preferences cannot enable it on the public site. The [journal](https://keeneye7.github.io/#pair) shares the rider, position and matching kit.
 - Ride Tokyo from Sumida Park. Add optional streaming geometry on WebGPU or build a dedicated ThreeRT player for Apple Silicon with a read-only power meter bridge. The standard 16-course WebGL player remains available.
 - Set the riding order for San and Yuna, match their jerseys and change the lead with the arrows or `Q`. A virtual follower traces your turns by distance. The preview and the chase camera show the same order.
 - Choose four instrument colours and see the distance to the next landmark. The English and Korean controls resize for touch, narrow screens and larger numbers.

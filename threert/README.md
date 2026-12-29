@@ -30,9 +30,11 @@ Use the supplied server for byte ranges and WebAssembly support. A custom static
 
 ## Static hosting
 
-[Try the deployed pair](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=threert). Use `&renderer=webgl` in place of `&renderer=threert` to skip the WebGPU download.
+[The public player](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair) uses WebGL 2. Run `npm ci` and `npm run build:pages`, then publish `dist/`. The public build requires no ThreeRT SDK and includes no streaming geometry pack.
 
-After `npm ci` and `npm run tokyo:setup`, run `npm run build:pages`. Publish the contents of `dist/` together over HTTPS. This target works in a subdirectory on a static server without byte ranges. Serve the binary files as ordinary bytes, without an extra gzip content-encoding header. The browser uses DecompressionStream to unpack them.
+### ThreeRT comparison only
+
+After `npm ci` and `npm run tokyo:setup`, run `npm run build:pages:research`. Serve the resulting `dist/` over loopback or a separate HTTPS origin. Choose `?route=tokyo&team=pair&renderer=threert` to opt in. This target works in a subdirectory on a static server without byte ranges. Serve the binary files as ordinary bytes, without an extra gzip content-encoding header. The browser uses DecompressionStream to unpack them.
 
 The packer groups mesh steps by detail level, cuts them into files of up to 2 MiB before compression, and verifies the restored bytes against the original. The browser shares requests in flight and keeps a 24 MiB cache of decoded pages. WebGL keeps drawing until ThreeRT is ready. A static host offers simulated teammates. For live rooms, serve the regular `npm run build:tokyo` build with the [room server](../docs/PACELINE.md#lead-a-class).
 
