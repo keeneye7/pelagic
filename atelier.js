@@ -48,7 +48,7 @@
     $('#bench').hidden=!mtb
     $('#bench').href=href({studio:'bike',...studio,travel:'test'})
     $('#ride').href=href({route:mtb?'trail':'tokyo',demo:rider,...chosen,view:'drive'})
-    $('#ride').textContent=txt('Ride with '+name(rider),name(rider)+'로 시승')+' →'
+    $('#ride').textContent=txt('Ride as '+name(rider),name(rider)+(yuna?'로':'으로')+' 시승')+' →'
     $('#asset').style.backgroundPosition=((bike%2)*100)+'% '+(Math.floor(bike/2)*528/1648*100)+'%'
     $('#asset').setAttribute('aria-label',txt(en,kr)+' · '+txt(detail,desc))
     $('#bike').textContent=txt(en,kr)
