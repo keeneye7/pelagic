@@ -48,9 +48,12 @@ export function onlineSheet(client,setup,ko,courseNames,current,paused,trainer){
     '로컬 서버 · 이 컴퓨터에서만 링크가 열립니다. 다른 기기를 초대하려면 비공개 HTTPS 호스트를 사용하세요.')}</small>`:''
   if(!origin&&!setup.native)return `<div class="team-body">
     <div class="team-photo"><img src="${asset('rider/pack-'+scheme+'.webp')}" alt=""></div>
-    <div class="team-config">${meta}<p>${l('Open the invitation in your browser to join a private room. To host on this computer, start Play Pelagic.command from the group package.',
+    <div class="team-config">${meta}<p>${setup.staticSite?l(
+      'This web edition runs solo, pair and group rides. For a live class or a private room, open an invitation from a room host.',
+      '이 웹 버전에서는 혼자, 파트너, 가상 그룹으로 달릴 수 있어요. 실시간 수업과 비공개 방은 운영자가 보낸 초대 링크에서 시작하세요.'):l('Open the invitation in your browser to join a private room. To host on this computer, start Play Pelagic.command from the group package.',
     '비공개 방에 들어가려면 브라우저에서 초대 링크를 여세요. 직접 방을 만들려면 Mac의 그룹 패키지에서 Play Pelagic.command를 실행하세요.')}</p>
-    ${privacy}<button class="secondary" data-action="team-kind-group">${l('Ride with virtual riders','가상 그룹과 달리기')}</button></div></div>`
+    ${setup.staticSite?'<a href="https://github.com/keeneye7/pelagic/blob/main/docs/PACELINE'+(ko?'.ko.md#수업-열기':'.md#lead-a-class')+'" target="_blank" rel="noopener noreferrer">'+l('Host a class','수업 여는 방법')+' ↗</a>':privacy}
+    <button class="secondary" data-action="team-kind-group">${l('Ride with virtual riders','가상 그룹과 달리기')}</button></div></div>`
   const roster=pilots.map(id=>{
     const member=peers.find(p=>p[0]===id)
     const live=member?.[1]==='riding',me=chosen===id

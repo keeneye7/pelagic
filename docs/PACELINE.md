@@ -4,7 +4,7 @@
 
 ![Yuna and San following the curve of the Sumida riverbank](qa/paceline/tokyo.jpg)
 
-Start at Sumida Park. The path pulls away from the water under the cherry trees, then opens up by the railway. On a fresh [Tokyo pair ride](http://127.0.0.1:4952/?route=tokyo&team=pair&as=san&order=follow&renderer=threert), Yuna sets the pace in front of San. Pick **Demo ride** or connect a trainer. When you see the water through the branches, press `Q` and watch the bend again with San in front.
+Start at Sumida Park. The path pulls away from the water under the cherry trees, then opens up by the railway. On a fresh [Tokyo pair ride](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=threert&lang=en), Yuna sets the pace in front of San. Pick **Demo ride** or connect a trainer. When you see the water through the branches, press `Q` and watch the bend again with San in front.
 
 ## Two wheels to follow
 

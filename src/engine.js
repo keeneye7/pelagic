@@ -26,7 +26,7 @@ export class Engine{
   makeRenderer(canvas,context=null){
     const ren=new T.WebGLRenderer({canvas,context,antialias:false,alpha:false,powerPreference:'high-performance'})
     ren.shadowMap.enabled=true
-    ren.shadowMap.type=T.PCFSoftShadowMap
+    ren.shadowMap.type=T.PCFShadowMap
     ren.info.autoReset=false
     installCells(ren)
     return ren

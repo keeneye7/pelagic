@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // SPDX-License-Identifier: MIT
-// A pinned toolchain, kept out of both the r180 node_modules and dist.
+// A pinned toolchain, kept out of both the main node_modules and dist.
 // No games, recordings, checkpoints or example media are required.
 import {execFileSync} from 'node:child_process'
 import {mkdirSync,existsSync,mkdtempSync,renameSync} from 'node:fs'

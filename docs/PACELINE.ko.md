@@ -4,7 +4,7 @@
 
 ![스미다강 따라 앞뒤로 달리는 유나와 김산](qa/paceline/tokyo.jpg)
 
-스미다 공원에서 출발합니다. 벚나무 사이로 길이 잠시 강에서 멀어졌다가 철교에 가까워지면 다시 물가가 보입니다. [도쿄 커플 라이딩](http://127.0.0.1:4952/?route=tokyo&team=pair&as=san&order=follow&lang=ko&renderer=threert)에서 **장비 없이 체험**을 누르거나 트레이너를 연결해 보세요. 처음에는 유나가 김산을 이끕니다. 강이 다시 보일 때 `Q`를 누르면 김산이 앞장섭니다.
+스미다 공원에서 출발합니다. 벚나무 사이로 길이 잠시 강에서 멀어졌다가 철교에 가까워지면 다시 물가가 보입니다. [도쿄 커플 라이딩](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=threert&lang=ko)에서 **장비 없이 체험**을 누르거나 트레이너를 연결해 보세요. 처음에는 유나가 김산을 이끕니다. 강이 다시 보일 때 `Q`를 누르면 김산이 앞장섭니다.
 
 ## 두 사람이 한 줄로
 

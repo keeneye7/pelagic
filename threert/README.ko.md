@@ -17,7 +17,7 @@ npm run build:tokyo
 npm run tokyo:play
 ```
 
-1. 설치 명령이 [ThreeRT ef37e1b](https://github.com/meshy-dev/ThreeRT/tree/ef37e1b73975e2f86ffa4ed3725b2a88318b4283)를 `.threert-sdk`에 받고 고정한 의존성을 설치합니다. 같은 버전을 이미 받았다면 SDK 폴더에서 `npm ci`를 실행하고 `THREERT_ROOT`에 그 절대 경로를 지정해도 됩니다. ThreeRT의 three.js r188과 기존 게임의 r180은 별도로 빌드합니다.
+1. 설치 명령이 [ThreeRT ef37e1b](https://github.com/meshy-dev/ThreeRT/tree/ef37e1b73975e2f86ffa4ed3725b2a88318b4283)를 `.threert-sdk`에 받고 고정한 의존성을 설치합니다. 같은 버전을 이미 받았다면 SDK 폴더에서 `npm ci`를 실행하고 `THREERT_ROOT`에 그 절대 경로를 지정해도 됩니다. ThreeRT와 기본 WebGL 게임은 모두 Three.js r188을 사용합니다. 두 렌더러는 별도로 빌드하며 주행 데이터만 주고받습니다.
 2. `tokyo:pack`이 PLATEAU의 건물 구획 등 저장소의 데이터를 읽어 `threert/assets`에 약 234MiB의 지형과 라이더 데이터를 생성합니다. `tokyo:check`로 파일 범위, 인덱스, 배치와 체크섬을 검사합니다. SDK 캐시와 생성한 대용량 파일은 로컬에만 둡니다.
 3. `build:tokyo`는 두 단계와 기본 게임 빌드를 마치고 `dist/sumida`를 만듭니다. 이후 `npm run build`를 실행하면 `dist`가 교체됩니다. `npm run tokyo:web`으로 렌더러를 다시 추가하세요.
 4. `tokyo:play`로 [도쿄 파트너 모드](http://127.0.0.1:4952/?route=tokyo&team=pair&renderer=threert&lang=ko)를 엽니다. **장비 없이 체험** 또는 **트레이너 연결**을 누르면 스미다 공원에서 출발합니다. 코스 첫 구간에서 타려면 주소에 `&start=origin`을 붙이세요.
@@ -27,6 +27,14 @@ npm run tokyo:play
 기본 서버는 바이너리 파일의 일부만 반환하는 HTTP 206과 두 메시 디코더의 WebAssembly 실행을 지원합니다. 직접 호스팅할 때도 이 조건과 동일 출처 에셋 접근을 허용하세요. 부분 요청에 파일 전체를 돌려주면 브라우저에 버퍼 한 개를 보관합니다. HTML 파일을 직접 여는 형태에서는 ThreeRT가 비활성화됩니다.
 
 소스를 커밋하고 SDK를 설치한 뒤 `npm run release -- --tokyo`를 실행하면 `releases/`에 오프라인판과 브라우저용 압축 파일을 만듭니다. 브라우저 실행 팩에 ThreeRT 확장이 포함됩니다. 단일 HTML과 기본 `npm run release`는 WebGL을 사용합니다. Mac 앱은 따로 빌드합니다.
+
+## 정적 호스팅
+
+[공개 웹판의 도쿄 커플 라이딩](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=threert&lang=ko)에서 바로 확인할 수 있습니다. 주소의 `renderer=threert`를 `renderer=webgl`로 바꾸면 WebGPU용 데이터를 받지 않습니다.
+
+`npm ci`와 `npm run tokyo:setup`을 마친 뒤 `npm run build:pages`를 실행합니다. `dist/` 내용을 같은 경로에 모아 HTTPS로 제공하세요. 하위 경로로 배포하거나 HTTP 부분 요청을 지원하지 않는 서버를 써도 됩니다. 바이너리에 gzip 인코딩 헤더를 따로 붙이지 마세요. 브라우저의 DecompressionStream이 압축을 풉니다.
+
+건물과 나무의 메시를 디테일 단계별로 모아 압축 전 최대 2MiB씩 나눕니다. 복원된 모든 바이트를 원본과 대조합니다. 브라우저는 같은 조각을 동시에 요청하면 한 번만 받고 복원된 조각을 최대 24MiB까지 캐시합니다. ThreeRT가 준비되는 동안에는 WebGL로 달립니다. 정적 웹판에서는 가상 파트너와 그룹을 지원합니다. 실시간 방은 `npm run build:tokyo`로 만든 기본 배포본을 [방 서버](../docs/PACELINE.ko.md#수업-열기)에서 실행하세요.
 
 ## Mac 앱
 

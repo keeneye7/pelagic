@@ -6,7 +6,8 @@ import {paving} from './paving.js'
 import {shippingLane} from '../../src/atlas/sumidaTraffic.js'
 import {openFile} from '@threert/three/streaming'
 
-import {load,path,picture} from './assets.js'
+import {load,path,picture,media} from './assets.js'
+import {atlas,pagedReader} from './static-store.js'
 function data(buf,m){
   const n=m.vertices
   return {position:new Float32Array(buf,m.p,3*n),normal:new Float32Array(buf,m.n,3*n),
@@ -79,6 +80,7 @@ export function still(parent,g,m){
 }
 
 async function readTiles(web,signal,onData){
+  if(web&&atlas)return pagedReader(atlas,media,signal,onData)
   const url=path('sumida.bin')
   if(!web)return openFile(url)
   // A static host may answer every range with a 200. Probe once so the
@@ -101,7 +103,7 @@ async function readTiles(web,signal,onData){
 }
 
 export async function streets(renderer,scene,web,signal,onData){
-  const [book,base,read]=await Promise.all([load('index.json'),load('base.bin','arrayBuffer'),readTiles(web,signal,onData)])
+  const [book,base,read]=await Promise.all([load('index.json','json',signal),load('base.bin','arrayBuffer',signal),readTiles(web,signal,onData)])
   const store=new VirtualStore(renderer,{memoryMiB:web?156:256,pixelError:web?1.12:.84,lookahead:1.75,budgetMs:3})
   renderer.drawingPipeline=store.pipeline
   const {road,bank}=await paving(load)

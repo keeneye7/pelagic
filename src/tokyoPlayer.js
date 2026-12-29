@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Do not load a second three.js version into the ordinary / portable game.
-// A local ThreeRT build installs the marker together with the renderer.
+// Only request the WebGPU bundle when its matching district is installed.
 export function tokyoPack(){
   return !!(globalThis.isSecureContext&&navigator.gpu&&
     document.querySelector('meta[name="pelagic-geometry"][content="sumida"]'))
@@ -32,6 +31,7 @@ export class TokyoPlayer{
     this.player=null
     this.active=false
     this.progress=null
+    this.dropped=false
     this.controller?.abort()
     this.controller=null
     this.arrangement=null
@@ -95,6 +95,16 @@ export class TokyoPlayer{
       }
       return true
     }catch(error){this.fallback(error);return false}
+  }
+  rideDelta(dt,simulator){
+    // A first shader compilation can take over a second. Drop that one
+    // simulation interval without crediting distance or workout time.
+    // Live power and network sessions keep the normal stale-input guard.
+    if(simulator&&this.progress&&!this.active&&!this.dropped&&dt>1&&dt<=3){
+      this.dropped=true
+      return 0
+    }
+    return dt
   }
   label(ko){
     if(this.active)return 'ThreeRT'

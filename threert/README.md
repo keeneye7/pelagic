@@ -17,7 +17,7 @@ npm run build:tokyo
 npm run tokyo:play
 ```
 
-1. Setup fetches [ThreeRT at ef37e1b](https://github.com/meshy-dev/ThreeRT/tree/ef37e1b73975e2f86ffa4ed3725b2a88318b4283) into `.threert-sdk`, then installs its locked packages. An existing checkout at this revision can be used by setting `THREERT_ROOT` to its absolute path after running `npm ci` there. Keep the SDK’s three.js r188 separate from the base game’s r180.
+1. Setup fetches [ThreeRT at ef37e1b](https://github.com/meshy-dev/ThreeRT/tree/ef37e1b73975e2f86ffa4ed3725b2a88318b4283) into `.threert-sdk`, then installs its locked packages. An existing checkout at this revision can be used by setting `THREERT_ROOT` to its absolute path after running `npm ci` there. The SDK and the main WebGL player both use Three.js r188. They keep separate dependency trees and exchange plain ride data.
 2. `tokyo:pack` builds `threert/assets` from Pelagic’s data, including the PLATEAU building plots. `tokyo:check` checks byte ranges, indices, placement and checksums. The generated files total about 234 MiB. Source, tools and notices are tracked in Git. The cache and generated binaries stay local.
 3. `build:tokyo` includes both steps, builds the normal game and adds `dist/sumida`. A later `npm run build` replaces `dist`. After editing only a renderer module, run `npm run tokyo:web` to refresh the extension.
 4. `tokyo:play` opens a [local Tokyo pair](http://127.0.0.1:4952/?route=tokyo&team=pair&renderer=threert). Choose **Demo ride** or connect your trainer. A fresh pair starts at the park. Use `&start=origin` to begin at the first terrace.
@@ -27,6 +27,14 @@ Use a WebGPU-capable browser on loopback or HTTPS. A compatible build adds the *
 For a clean committed source tree with the SDK installed, `npm run release -- --tokyo` builds the offline and browser archives under `releases/`. The browser archive includes the extension. The single HTML and ordinary `npm run release` use WebGL only. The native Mac app builds separately.
 
 Use the supplied server for byte ranges and WebAssembly support. A custom static host should serve `.bin` as binary, support HTTP 206 for single ranges, allow same-origin assets and allow WebAssembly compilation for the two mesh decoders. If it returns the whole file, the browser keeps one buffer. A file opened directly from disk cannot use the extension.
+
+## Static hosting
+
+[Try the deployed pair](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=threert). Use `&renderer=webgl` in place of `&renderer=threert` to skip the WebGPU download.
+
+After `npm ci` and `npm run tokyo:setup`, run `npm run build:pages`. Publish the contents of `dist/` together over HTTPS. This target works in a subdirectory on a static server without byte ranges. Serve the binary files as ordinary bytes, without an extra gzip content-encoding header. The browser uses DecompressionStream to unpack them.
+
+The packer groups mesh steps by detail level, cuts them into files of up to 2 MiB before compression, and verifies the restored bytes against the original. The browser shares requests in flight and keeps a 24 MiB cache of decoded pages. WebGL keeps drawing until ThreeRT is ready. A static host offers simulated teammates. For live rooms, serve the regular `npm run build:tokyo` build with the [room server](../docs/PACELINE.md#lead-a-class).
 
 ## Mac app
 

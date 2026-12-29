@@ -140,18 +140,29 @@ function patch(rider,transfer,textures){
   console.log('Cyclist',rider.profile.model,count,triangles)
 }
 
-export async function cyclists(scene,ride,cam,renderer,own){
+export async function cyclists(scene,ride,cam,renderer,own,signal){
   const transfer=streams(renderer)
   const portraits=Promise.all([picture('pelagic.png',false),picture('camellia.jpg'),picture('san.jpg')])
   await Promise.all(['heads','body','surface','expressions','forms','cloth'].map(async name=>{
-    const buf=await load(name+'.bin','arrayBuffer')
+    const buf=await load(name+'.bin','arrayBuffer',signal)
     Object.assign(surfaces,unpack(buf))
   }))
   const [label,yuna,san]=await portraits
   const textures={label,yuna,san,team:dyes(ride.formation.config.kit)}
   const {hero,partner}=partners(ride.formation.config,own)
-  let self=new Cyclist(scene,false,{},hero)
-  let other=new Cyclist(scene,false,{},partner)
+  // Construct the two bind poses in separate browser tasks. The WebGL
+  // ride and trainer events must keep getting frames while WebGPU warms up.
+  const breathe=async()=>{
+    if(!signal)return
+    if(globalThis.scheduler?.yield)await globalThis.scheduler.yield()
+    else await new Promise(done=>setTimeout(done,0))
+    signal.throwIfAborted()
+  }
+  await breathe()
+  let self=new Cyclist(scene,false,{},hero,ride.r)
+  await breathe()
+  let other=new Cyclist(scene,false,{},partner,ride.r)
+  await breathe()
   const cue=response(),reply=response()
   function pose(state=ride,reduced=false,view=0){
     textures.team.choose(state.formation.config.kit)
@@ -167,6 +178,7 @@ export async function cyclists(scene,ride,cam,renderer,own){
   }
   pose()
   patch(self,transfer,textures)
+  await breathe()
   patch(other,transfer,textures)
   if(__CHECK_POSE__){
     for(const dt of [.125,.226,.315]){

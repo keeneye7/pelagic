@@ -1,8 +1,10 @@
 # Pelagic · 페이스라인 이용 가이드
 
-[English](PLAY.md) · [로컬 플레이어](http://127.0.0.1:4952/?lang=ko) · [제작 노트](https://keeneye7.github.io/?lang=ko) · [1.0 보관판](https://keeneye7.github.io/pelagic/v1/?lang=ko)
+[English](PLAY.md) · [웹 플레이어](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=threert&lang=ko) · [로컬 플레이어](http://127.0.0.1:4952/?lang=ko) · [제작 노트](https://keeneye7.github.io/?lang=ko) · [1.0 보관판](https://keeneye7.github.io/pelagic/v1/?lang=ko)
 
-**도쿄**부터 달리려면 실행 팩의 압축을 풀고 Mac에서는 `Ride Tokyo.command`, Windows에서는 `Ride Tokyo.cmd`를 엽니다. Node.js 22.12 이상이 필요합니다. **장비 없이 체험**을 누르세요. ThreeRT 확장이 들어 있는 실행 팩에서는 기기가 지원하면 WebGPU를 사용합니다. [도쿄 설치](threert/README.ko.md) · [제작 노트](docs/PACELINE.ko.md)
+[공개 웹판](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=threert&lang=ko)에서 **장비 없이 체험**이나 **트레이너 연결**을 선택하세요. 실제 동료와 온라인으로 함께 달릴 때는 [서버를 따로 엽니다](docs/PACELINE.ko.md#수업-열기).
+
+**도쿄** 실행 팩을 내려받았다면 압축을 풀고 Mac에서는 `Ride Tokyo.command`, Windows에서는 `Ride Tokyo.cmd`를 엽니다. Node.js 22.12 이상이 필요합니다. **장비 없이 체험**을 누르세요. ThreeRT 확장이 들어 있는 실행 팩에서는 기기가 지원하면 WebGPU를 사용합니다. [도쿄 설치](threert/README.ko.md) · [제작 노트](docs/PACELINE.ko.md)
 
 별도 배포하는 Apple Silicon용 **Pelagic Tokyo.app**에서는 `I`로 조작법을 봅니다. `Open Power Meter.command`에서 연결한 뒤 앱에서 `M`을 누르면 출력과 케이던스가 들어옵니다. 저항 제어, 기록 저장, 온라인 방은 브라우저용 플레이어에서 이용하세요.
 

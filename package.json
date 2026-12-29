@@ -17,6 +17,7 @@
     "start": "node tools/serve.js",
     "rooms": "node tools/rooms.mjs",
     "tokyo:setup": "node tools/threert/setup.mjs",
+    "build:pages": "npm run tokyo:pack && npm run tokyo:check && npm run build && npm run tokyo:web -- --pages",
     "build:tokyo": "npm run tokyo:pack && npm run tokyo:check && npm run build && npm run tokyo:web",
     "tokyo:pack": "node tools/threert/pack.mjs",
     "tokyo:check": "node tools/threert/check.mjs",
@@ -73,7 +74,7 @@
   "dependencies": {
     "@fontsource-variable/space-grotesk": "5.2.9",
     "@fontsource/barlow-condensed": "5.2.8",
-    "three": "0.180.0",
+    "three": "0.188.0",
     "ws": "8.23.4"
   },
   "devDependencies": {

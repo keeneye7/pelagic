@@ -8,6 +8,12 @@
 
 ## 시작하기
 
+[브라우저에서 바로 플레이](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=threert&lang=ko) · [파트너와 출발 지점 선택](https://keeneye7.github.io/?lang=ko#pair) · [WebGL로 시작](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=ko)
+
+**장비 없이 체험**을 누르면 바로 달릴 수 있습니다. 공개 웹판에는 16개 코스와 가상 동료가 포함됩니다. 도쿄 파트너 주행은 WebGL로 시작하고 WebGPU를 지원하는 기기에서는 준비가 끝나면 ThreeRT로 전환합니다. [온라인 수업](docs/PACELINE.ko.md#수업-열기)은 서버를 따로 열어야 합니다.
+
+### 로컬에서 실행하기
+
 기본판은 Node.js 22.12 이상, 도쿄 SDK 도구는 Node.js 24 이상에서 사용하세요. 처음에는 영어로 열립니다. 상단에서 **한국어**를 선택하세요.
 
 ```sh
@@ -102,11 +108,12 @@ npm run tokyo:play
 
 - `npm run verify`로 단위 테스트, 가상 트레이너, 코스 검사, 기본판 빌드를 실행합니다. `dist`를 다시 만들면 `npm run tokyo:web`으로 도쿄 렌더러를 붙여 주세요.
 - `npm run audit:formation -- --long`은 모든 코스에서 그룹, 선두, 후미를 검사합니다. `npm run audit:rooms -- --all`은 온라인 주행을 검사합니다.
+- `npm run tokyo:setup` 다음 `npm run build:pages`를 실행하면 Three.js r188과 도쿄 확장을 포함한 [정적 웹판](threert/README.ko.md#정적-호스팅)을 만듭니다.
 - `npm run tokyo:check`로 생성한 도쿄 데이터를 검사합니다. `npm run audit:tokyo`는 Mac에서 라이더 자세, 조작, 모의 파워미터 연결을 검사합니다.
 
 [검증 기록](docs/VERIFY.md) · [조사 자료](docs/paceline-sources.csv) · [재사용할 스킬](skills/README.ko.md) · [기여 방법](CONTRIBUTING.md)
 
-이전 버전은 [호라이즌 웹판](https://keeneye7.github.io/pelagic/?lang=ko), [호라이즌 다운로드](https://github.com/keeneye7/pelagic/releases/tag/v1.1.0-preview.2), [1.0](https://keeneye7.github.io/pelagic/v1/)에서 볼 수 있습니다. 이번 프리뷰는 저장소에서 실행합니다.
+[호라이즌 제작 노트](https://keeneye7.github.io/pelagic-horizon.html?lang=ko) · [호라이즌 다운로드](https://github.com/keeneye7/pelagic/releases/tag/v1.1.0-preview.2) · [1.0 플레이](https://keeneye7.github.io/pelagic/v1/?lang=ko)
 
 ## 라이선스
 

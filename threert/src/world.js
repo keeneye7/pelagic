@@ -54,7 +54,7 @@ export async function tokyo(renderer,ride,{web=false,own,signal,progress=()=>{}}
   const size=new T.Vector2()
   let queue
   const [water,{store,book,meshes,move},pair]=await Promise.all([
-    river(scene,cam,web),streets(renderer,scene,web,signal,()=>queue?.wake()),cyclists(scene,ride,cam,renderer,own)])
+    river(scene,cam,web),streets(renderer,scene,web,signal,()=>queue?.wake()),cyclists(scene,ride,cam,renderer,own,signal)])
   const fall=bloom(scene,book)
   progress('tiles',0)
   let dusk=0,mist=0,previous,disposed=false

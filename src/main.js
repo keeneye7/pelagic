@@ -97,9 +97,10 @@ let studio=null
 let team,teamDraft,personal=null,mate=null
 const nativeRooms=!!(pad&&globalThis.webkit?.messageHandlers?.rooms)
 const offlineFile=typeof __PELAGIC_PACKED__!=='undefined'&&__PELAGIC_PACKED__
-const client=new RoomClient(offlineFile?'':location.href,roomChanged,nativeRooms?nativeRoomSocket:undefined)
+const staticSite=!!document.querySelector('meta[name="pelagic-host"][content="static"]')
+const client=new RoomClient(offlineFile||staticSite?'':location.href,roomChanged,nativeRooms?nativeRoomSocket:undefined)
 let live=null,leadId='',roomBusy=false,roomRequest=0
-const lobby={teach:false,programme:'spin',native:nativeRooms,host:'',together:true,rider:'san',kit:'tide',code:'',loading:false,notice:''}
+const lobby={staticSite,teach:false,programme:'spin',native:nativeRooms,host:'',together:true,rider:'san',kit:'tide',code:'',loading:false,notice:''}
 const inviteCode=parseInvite(location.href,client.origin)
 if(location.hash.startsWith('#room=')){
   try{history.replaceState(history.state,'',location.pathname+location.search)}catch{}
@@ -1277,7 +1278,7 @@ function draw(now){
     else if(screen==='preview')previewSession.tick(dt)
     else if(screen==='ride'){
       if(pad?.diagnose&&dt>longestTick)longestTick=dt
-      const step=pad?pad.rideDelta(dt,ride.time):dt
+      const step=pad?pad.rideDelta(dt,ride.time):g.tokyo?.rideDelta(dt,!hardware&&!ride.networkRide)??dt
       if(step>1)pause('stale')
       else playing(step)
     }

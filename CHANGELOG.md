@@ -1,11 +1,12 @@
 # Pelagic release notes
 
-[Earlier web build](https://keeneye7.github.io/pelagic/) · [Production notes](https://keeneye7.github.io/) · [한국어 제작 노트](https://keeneye7.github.io/?lang=ko)
+[Web player](https://keeneye7.github.io/pelagic/) · [Production notes](https://keeneye7.github.io/) · [한국어 제작 노트](https://keeneye7.github.io/?lang=ko)
 
 ## 1.1.0-preview.6 · Paceline · 2026-12-29
 
 [Tokyo and pair riding](docs/PACELINE.md) · [한국어](docs/PACELINE.ko.md) · [Build ThreeRT](threert/README.md)
 
+- [Ride on GitHub Pages](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=threert&lang=en) with Three.js r188. The static Tokyo build restores the same geometry from compressed chunks, checks it byte for byte during packaging and links to the room setup guide. The [journal](https://keeneye7.github.io/#pair) shares your pair, kit and renderer selection with the game.
 - Ride Tokyo from Sumida Park. Add optional streaming geometry on WebGPU or build a dedicated ThreeRT player for Apple Silicon with a read-only power meter bridge. The standard 16-course WebGL player remains available.
 - Set the riding order for San and Yuna, match their jerseys and change the lead with the arrows or `Q`. A virtual follower traces your turns by distance. The preview and the chase camera show the same order.
 - Choose four instrument colours and see the distance to the next landmark. The English and Korean controls resize for touch, narrow screens and larger numbers.
@@ -36,7 +37,7 @@
 
 ## 1.1.0-preview.2 · Horizon · 2026-12-28
 
-[Play the public preview](https://keeneye7.github.io/pelagic/) · [Download this build](https://github.com/keeneye7/pelagic/releases/tag/v1.1.0-preview.2) · [Play 1.0](https://keeneye7.github.io/pelagic/v1/) · [0.9 → 1.0 notes](https://keeneye7.github.io/pelagic-1.0.html)
+[Horizon journal](https://keeneye7.github.io/pelagic-horizon.html) · [Download this build](https://github.com/keeneye7/pelagic/releases/tag/v1.1.0-preview.2) · [Play 1.0](https://keeneye7.github.io/pelagic/v1/) · [0.9 → 1.0 notes](https://keeneye7.github.io/pelagic-1.0.html)
 
 - Give DUMBO two open shops, add droplets and mist to Banpo, and follow the Sumida lanterns at sunset. Add fractures and runoff to Yosemite, vary the sandstone beds in Zion and clear shrubs from the Virgin River.
 - Fit a 1,384-parameter detail model on 201 views. Measure the post-processed frame against a supersampled reference at two viewing distances. [See the results](docs/RENDERING.md#after-tone-mapping) including where error increased.

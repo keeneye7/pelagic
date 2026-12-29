@@ -121,3 +121,20 @@ test('four bilingual palettes are shared by the ride and the native player',()=>
     assert.notEqual(colours[theme].label[0],colours[theme].label[1])
   }
 })
+
+test('Tokyo drops one cold compilation interval only in a local demo',()=>{
+  const player=Object.create(TokyoPlayer.prototype)
+  assert.equal(player.rideDelta(1.3,true),1.3)
+  player.progress=['open',0]
+  assert.equal(player.rideDelta(.13,true),.13)
+  assert.equal(player.rideDelta(1.3,false),1.3)
+  assert.equal(player.rideDelta(3.1,true),3.1)
+  assert.equal(player.rideDelta(1.3,true),0)
+  assert.equal(player.rideDelta(1.3,true),1.3)
+  player.release()
+  player.progress=['tiles',.85]
+  player.active=true
+  assert.equal(player.rideDelta(1.3,true),1.3)
+  player.active=false
+  assert.equal(player.rideDelta(1.3,true),0)
+})

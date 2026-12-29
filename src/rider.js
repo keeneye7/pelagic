@@ -301,7 +301,7 @@ function joint(a,b,la,lb,pole){
 }
 const noCue=response()
 export class Cyclist {
-  constructor(scene,guide=false,light,initial=defaults){
+  constructor(scene,guide=false,light,initial=defaults,terrain){
     const root=this.root=group(scene)
     this.guide=guide
     this.dynamics=guide?null:new PedalDynamics()
@@ -319,7 +319,8 @@ export class Cyclist {
     if(!guide)this.display=computer(front,light)
     this.board=foil(root,guide)
     this.sails=[sail(root,-1,guide),sail(root,1,guide)]
-    this.dress(false,false,false)
+    // A renderer that already has a sampled road can skip the unused trail outfit.
+    this.dress(false,terrain?usesRoadBike(terrain,initial):false,false)
   }
   refinish(profile){
     this.trail?.dispose()

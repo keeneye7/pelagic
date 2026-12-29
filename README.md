@@ -8,6 +8,12 @@ Ride the Sumida under cherry trees, swap the lead with your partner and follow t
 
 ## Start riding
 
+[Play in your browser](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=threert&lang=en) · [Choose a pair and a starting point](https://keeneye7.github.io/#pair) · [Play with WebGL only](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=en)
+
+Choose **Demo ride** to ride without equipment. GitHub Pages includes all 16 courses and local teammates. Tokyo pairs start in WebGL and switch to ThreeRT on supported WebGPU devices. [Live rooms](docs/PACELINE.md#lead-a-class) need a separate server.
+
+### Run locally
+
 Use Node.js 22.12 or newer for the standard player. The Tokyo SDK tools use Node.js 24 or newer. English is the default. Choose **한국어** in the top bar to switch languages.
 
 ```sh
@@ -103,11 +109,12 @@ Press `R` to request release before quitting. Pausing or finishing also requests
 
 - `npm run verify` runs the tests, trainer simulation and world checks, then builds the standard player. Run `npm run tokyo:web` again after rebuilding `dist` to include the Tokyo extension.
 - `npm run audit:formation -- --long` checks the pack and both pair positions across the route library. `npm run audit:rooms -- --all` checks online rides.
+- `npm run build:pages` after `npm run tokyo:setup` builds the [static player](threert/README.md#static-hosting) with Three.js r188 and the Tokyo extension.
 - `npm run tokyo:check` verifies the generated district. `npm run audit:tokyo` exercises the Mac host, poses, controls and a simulated local power meter.
 
 [Verification](docs/VERIFY.md) · [Research](docs/RESEARCH.en.md) · [Sources](docs/paceline-sources.csv) · [Reusable workflows](skills/README.md) · [Contributing](CONTRIBUTING.md)
 
-Earlier builds remain available as [Horizon on the web](https://keeneye7.github.io/pelagic/), [Horizon downloads](https://github.com/keeneye7/pelagic/releases/tag/v1.1.0-preview.2) and [version 1.0](https://keeneye7.github.io/pelagic/v1/). This preview runs from the checkout.
+[Horizon journal](https://keeneye7.github.io/pelagic-horizon.html) · [Horizon downloads](https://github.com/keeneye7/pelagic/releases/tag/v1.1.0-preview.2) · [Play version 1.0](https://keeneye7.github.io/pelagic/v1/)
 
 ## Credits and licence
 
