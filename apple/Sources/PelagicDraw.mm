@@ -35,6 +35,7 @@ struct Texture {
     id<MTLTexture> data=nil;
     U s=GL_CLAMP_TO_EDGE,t=GL_CLAMP_TO_EDGE,r=GL_CLAMP_TO_EDGE;
     U min=GL_LINEAR,mag=GL_LINEAR,aniso=1;
+    U comparison=0,reference=GL_LEQUAL;
     id<MTLSamplerState> sampler=nil;
     bool drawn=false;
 };
@@ -297,13 +298,19 @@ struct Renderer {
 
     id<MTLSamplerState> sample(Texture &t){
         if(t.sampler)return t.sampler;
-        Key key=0;for(U value:{t.min,t.mag,t.s,t.t,t.r,std::min(maxAnisotropy,t.aniso)})mix(key,value);
+        // PCF shadow textures use sample_compare. A regular sampler defaults
+        // to Never on Metal, making the entire shadow frustum appear dark.
+        const auto compare=t.comparison==GL_COMPARE_REF_TO_TEXTURE?
+            static_cast<MTLCompareFunction>(t.reference-GL_NEVER):MTLCompareFunctionNever;
+        Key key=0;
+        for(U value:{t.min,t.mag,t.s,t.t,t.r,std::min(maxAnisotropy,t.aniso),U(compare)})mix(key,value);
         auto &known=samplers[key];
         if(!known){
             auto *desc=[MTLSamplerDescriptor new];
             desc.minFilter=filter(t.min);desc.magFilter=filter(t.mag);desc.mipFilter=mip(t.min);
             desc.sAddressMode=wrap(t.s);desc.tAddressMode=wrap(t.t);desc.rAddressMode=wrap(t.r);
             desc.maxAnisotropy=std::clamp(t.aniso,1u,maxAnisotropy);
+            desc.compareFunction=compare;
             known=[device newSamplerStateWithDescriptor:desc];
         }
         return t.sampler=known;
@@ -627,6 +634,12 @@ struct Renderer {
                     auto &t=bound();
                     t.sampler=nil;
                     switch(u[1]){
+                        case GL_TEXTURE_COMPARE_MODE:
+                            check(u[2]==0||u[2]==GL_COMPARE_REF_TO_TEXTURE);
+                            t.comparison=u[2];break;
+                        case GL_TEXTURE_COMPARE_FUNC:
+                            check(u[2]>=GL_NEVER&&u[2]<=GL_ALWAYS);
+                            t.reference=u[2];break;
                         case GL_TEXTURE_MIN_FILTER:t.min=u[2];break;
                         case GL_TEXTURE_MAG_FILTER:t.mag=u[2];break;
                         case GL_TEXTURE_WRAP_S:t.s=u[2];break;

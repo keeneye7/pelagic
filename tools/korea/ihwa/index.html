@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101b1a">
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" href="/logo.svg">
+  <title>이화령 내리막 · Pelagic</title>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute" width="0" height="0" aria-hidden="true">
+  <symbol id="play" viewBox="0 0 24 24"><path d="M7 4.6 20 12 7 19.4Z" fill="currentColor"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+  <symbol id="replay" viewBox="0 0 24 24"><path d="M3.8 10.5A8.4 8.4 0 1 1 5 17M3 5v6h6"/></symbol>
+  <symbol id="loop" viewBox="0 0 24 24"><path d="M3 12v-1a5 5 0 0 1 5-5h12l-3-3m0 6 3-3M21 12v1a5 5 0 0 1-5 5H4l3 3m0-6-3 3"/></symbol>
+  <symbol id="split" viewBox="0 0 24 24"><path d="M12 2v20M8 5H3v14h5M16 5h5v14h-5"/></symbol>
+  <symbol id="camera" viewBox="0 0 24 24"><path d="M3 7h3l2-3h8l2 3h3v13H3Z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="expand" viewBox="0 0 24 24"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></symbol>
+  <symbol id="reduce" viewBox="0 0 24 24"><path d="M9 3v6H3M21 9h-6V3M15 21v-6h6M3 15h6v6"/></symbol>
+  <symbol id="information" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M11 11.5h1v5h1M11.8 7.5h.4" stroke-width="2"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+  <symbol id="handle" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></symbol>
+  <symbol id="hide" viewBox="0 0 24 24"><path d="M2 12q10-16 20 0-10 16-20 0Z"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+<main>
+  <canvas id="scene" aria-label="이화령 12초 실시간 3D 내리막"></canvas>
+  <canvas id="before" aria-hidden="true" hidden></canvas>
+  <div id="divider" hidden>
+    <label class="thumb"><svg><use href="#handle"/></svg>
+      <input type="range" aria-label="비교 경계선 위치" id="wipe" min="0" max="100" step=".1" value="50">
+    </label>
+  </div>
+  <div id="hud" hidden>
+    <div id="sides" hidden aria-hidden="true"><span>A 기존</span><span>B 개선</span></div>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path fill="currentColor" d="M7 44 25 18h8L15 44zm11 0 18-26h8L26 44zm11 0 18-26h8L41 39l17 1-5 7H31Z"/></svg>
+        <div><span>PELAGIC</span><h1>이화령 내리막</h1></div>
+      </div>
+      <nav aria-label="렌더링 버전">
+        <button data-mode="a" aria-pressed="false"><b>A</b> 기존</button>
+        <button data-mode="b" aria-pressed="true"><b>B</b> 개선</button>
+        <button data-mode="split" aria-pressed="false"><svg><use href="#split"/></svg>비교</button>
+      </nav>
+      <div class="topTools">
+        <button id="info" title="비교 안내와 출처" aria-label="비교 안내와 출처"><svg><use href="#information"/></svg></button>
+        <button id="clean" title="화면만 보기 (H)" aria-label="화면만 보기"><svg><use href="#hide"/></svg></button>
+      </div>
+    </header>
+    <footer>
+      <div class="readout">
+        <span><strong>36</strong> km/h</span><i></i>
+        <span id="distance">1,375 m</span><i></i>
+        <span id="grade"></span>
+      </div>
+      <div class="timeline">
+        <input type="range" id="time" aria-label="재생 시점" min="0" max="12" step=".01" value="0">
+        <span class="ticks" aria-hidden="true"></span>
+      </div>
+      <div class="transport">
+        <div class="timeButtons">
+          <button id="toggle" aria-label="재생" title="재생 (스페이스)"><svg><use href="#play"/></svg></button>
+          <output id="clock" for="time">00.00</output><span class="total">/ 12초</span>
+          <button id="repeat" title="반복 재생" aria-label="반복 재생" aria-pressed="false"><svg><use href="#loop"/></svg></button>
+        </div>
+        <div class="bookmarks" aria-label="주요 지점으로 이동">
+          <button data-second="0">진입 <span>0초</span></button>
+          <button data-second="3">시안 위치 <span>3초</span></button>
+          <button data-second="6">굽이 <span>6초</span></button>
+          <button data-second="9">출구 <span>9초</span></button>
+        </div>
+        <div class="lens">
+          <label><svg><use href="#camera"/></svg>
+            <select id="view" aria-label="카메라">
+              <option value="wide">시안 시점</option>
+              <option value="chase">추적뷰</option>
+              <option value="pilot">1인칭</option>
+            </select>
+          </label>
+          <button id="full" title="전체 화면 (F)" aria-label="전체 화면"><svg><use href="#expand"/></svg></button>
+        </div>
+      </div>
+    </footer>
+  </div>
+  <div id="cover">
+    <div class="loading">
+      <p class="eyebrow">PELAGIC &nbsp; / &nbsp; 국토종주 14</p>
+      <h2>이화령 내리막</h2>
+      <p id="status" role="status">3D 장면을 준비하고 있습니다.</p>
+      <progress max="5" value="0" aria-label="장면 준비"></progress>
+      <button id="reload" hidden>다시 열기</button>
+    </div>
+  </div>
+  <button id="restore" hidden>조작부 보기</button>
+  <dialog aria-labelledby="guide-title">
+    <form method="dialog"><button aria-label="닫기"><svg><use href="#close"/></svg></button></form>
+    <p class="eyebrow">PELAGIC &nbsp; / &nbsp; 국토종주 14</p>
+    <h2 id="guide-title">이화령 내리막</h2>
+    <p>1,375~1,495m를 12초 동안 내려갑니다. 유나의 자세와 페달 회전, 주행선과 카메라는 두 화면이 공유합니다. 속도는 시속 36km로 고정했습니다.</p>
+    <p><b>A 기존</b>은 한국판의 원래 장면입니다. <b>B 개선</b>은 같은 주행선에 활엽수림, 목재 난간, 낙석 방지망과 오래된 아스팔트를 새로 그립니다. 실제 지형에 맞춘 연출로, 나무와 구조물 위치는 추정했습니다.</p>
+    <p><b>시안 위치 3초</b>를 눌러 멈춘 뒤 <b>비교</b>를 누르세요. 왼쪽은 A, 오른쪽은 B입니다. 흰 경계선을 끌어 한 지점의 차이를 보세요.</p>
+    <p>화면을 누르면 재생하거나 멈춥니다. 화면만 볼 때는 화면을 한 번 눌러 조작부를 다시 엽니다.</p>
+    <p class="keys">스페이스　재생·정지　 /　 A · B · C　버전 선택<br>방향키　0.1초 이동　 /　 H　화면만 보기</p>
+    <div class="sources">
+      <a id="credits" target="_blank" rel="noopener">재질·인물·코드 출처</a>
+      <a id="maps" target="_blank" rel="noopener">지도·고도 출처</a>
+      <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+    </div>
+    <details><summary>사용한 지도 자료 받기 · ODbL 1.0</summary><div class="sources" id="files"></div></details>
+  </dialog>
+</main>
+<script type="module" src="./player.js"></script>
+</body>
+</html>

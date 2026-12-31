@@ -1,0 +1,252 @@
+{
+  "counts": {
+    "fieldSources": 1663,
+    "oppositeBankTowers": 320,
+    "hanNetworkWays": 146,
+    "buildingSources": 8870,
+    "landPolygons": 2302,
+    "walkSources": 367,
+    "roadSources": 2837,
+    "courses": 18,
+    "osmVertices": 59449,
+    "stages": 87,
+    "gridSamples": 2172485,
+    "holes": 872,
+    "lakePolygons": 347,
+    "riverPolygons": 264,
+    "lakeStages": 74,
+    "riverStages": 80,
+    "sights": 1298,
+    "networkConnections": 156,
+    "riverGroundLinks": 35,
+    "riverDeckLinks": 12,
+    "riverJoinLinks": 27,
+    "riverPassages": 18,
+    "riverDecks": 37,
+    "riverPaths": 301,
+    "riverSigns": 147,
+    "seaPolygons": 38,
+    "seaStages": 30,
+    "roadsideBuildings": 8992,
+    "roadsideTaggedHeights": 629,
+    "roadsideStages": 82,
+    "roadsideRuns": 6386,
+    "roadsideSamples": 35149,
+    "seams": 69,
+    "profileLookups": 181216,
+    "terrainLookups": 2172485
+  },
+  "landscape": {
+    "cross": {
+      "metres": 589235.8,
+      "buildings": 1577,
+      "sidewalkMetres": 18084.7,
+      "sideCoveragePct": {
+        "farm": 7.46,
+        "forest": 16.65,
+        "homes": 0.74,
+        "industry": 2.11,
+        "lake": 0.45,
+        "open": 37.45,
+        "park": 12.05,
+        "river": 22.9,
+        "rock": 0.01,
+        "sand": 0.03,
+        "sea": 0.12,
+        "shops": 0.04
+      }
+    },
+    "bukhan": {
+      "metres": 71141.6,
+      "buildings": 374,
+      "sidewalkMetres": 798.6,
+      "sideCoveragePct": {
+        "farm": 0.11,
+        "forest": 23.51,
+        "homes": 1.61,
+        "industry": 0.95,
+        "lake": 22.86,
+        "open": 35.61,
+        "park": 3.44,
+        "river": 11.92
+      }
+    },
+    "geum": {
+      "metres": 141231.8,
+      "buildings": 1151,
+      "sidewalkMetres": 11741.1,
+      "sideCoveragePct": {
+        "farm": 9.34,
+        "forest": 15.46,
+        "homes": 1.56,
+        "industry": 1.34,
+        "lake": 0.05,
+        "open": 35.13,
+        "park": 10.05,
+        "river": 26.81,
+        "shops": 0.27
+      }
+    },
+    "yeongsan": {
+      "metres": 125831.5,
+      "buildings": 815,
+      "sidewalkMetres": 1947.7,
+      "sideCoveragePct": {
+        "farm": 18.84,
+        "forest": 6.43,
+        "homes": 2.06,
+        "industry": 0.87,
+        "lake": 2.42,
+        "open": 29.98,
+        "park": 3.63,
+        "river": 35.73,
+        "shops": 0.02
+      }
+    },
+    "seomjin": {
+      "metres": 139609.1,
+      "buildings": 13,
+      "sidewalkMetres": 2897.5,
+      "sideCoveragePct": {
+        "farm": 2.65,
+        "forest": 24.74,
+        "homes": 0.09,
+        "industry": 0.14,
+        "lake": 1.54,
+        "open": 33.41,
+        "park": 1.81,
+        "river": 34.51,
+        "sea": 1.11
+      }
+    },
+    "ocheon": {
+      "metres": 100105.1,
+      "buildings": 135,
+      "sidewalkMetres": 2496.3,
+      "sideCoveragePct": {
+        "farm": 16.58,
+        "forest": 9.95,
+        "homes": 1.55,
+        "industry": 0.22,
+        "lake": 1.97,
+        "open": 56.59,
+        "park": 1.9,
+        "river": 11.25
+      }
+    },
+    "jeju": {
+      "metres": 229890.2,
+      "buildings": 3011,
+      "sidewalkMetres": 34471.4,
+      "sideCoveragePct": {
+        "farm": 2.9,
+        "forest": 4.06,
+        "homes": 4.2,
+        "industry": 0.35,
+        "lake": 1.18,
+        "open": 57.96,
+        "park": 2.3,
+        "river": 0.25,
+        "sand": 1.16,
+        "sea": 25.11,
+        "shops": 0.51
+      }
+    },
+    "gangwon": {
+      "metres": 213897.2,
+      "buildings": 1781,
+      "sidewalkMetres": 3495.3,
+      "sideCoveragePct": {
+        "farm": 4.61,
+        "forest": 33.2,
+        "homes": 2.4,
+        "industry": 2.15,
+        "lake": 1.44,
+        "open": 29.22,
+        "park": 1.82,
+        "river": 4.06,
+        "rock": 0.22,
+        "sand": 6.0,
+        "sea": 14.51,
+        "shops": 0.36
+      }
+    },
+    "gyeongbuk": {
+      "metres": 81295.7,
+      "buildings": 47,
+      "sidewalkMetres": 849.6,
+      "sideCoveragePct": {
+        "farm": 3.14,
+        "forest": 37.77,
+        "homes": 0.09,
+        "industry": 0.22,
+        "lake": 0.06,
+        "open": 17.18,
+        "park": 3.38,
+        "river": 3.72,
+        "rock": 0.06,
+        "sand": 3.41,
+        "sea": 30.98
+      }
+    },
+    "daegwal": {
+      "metres": 18246.9,
+      "buildings": 42,
+      "sidewalkMetres": 0.0,
+      "sideCoveragePct": {
+        "farm": 1.37,
+        "forest": 69.73,
+        "open": 25.07,
+        "park": 3.84
+      }
+    },
+    "misi": {
+      "metres": 11209.4,
+      "buildings": 4,
+      "sidewalkMetres": 0.0,
+      "sideCoveragePct": {
+        "forest": 94.89,
+        "open": 2.44,
+        "park": 2.67
+      }
+    },
+    "hangye": {
+      "metres": 20805.0,
+      "buildings": 21,
+      "sidewalkMetres": 0.0,
+      "sideCoveragePct": {
+        "forest": 96.52,
+        "homes": 0.12,
+        "open": 3.36
+      }
+    },
+    "jungmi": {
+      "metres": 13025.2,
+      "buildings": 21,
+      "sidewalkMetres": 0.0,
+      "sideCoveragePct": {
+        "forest": 55.56,
+        "homes": 0.96,
+        "industry": 0.19,
+        "open": 39.27,
+        "park": 4.02
+      }
+    }
+  },
+  "lengthsMetres": {
+    "rawMetres": 1811909.53,
+    "conditionedMetres": 1807152.1
+  },
+  "wgs84Bounds": [
+    126.1627367,
+    33.1987027,
+    129.4776998,
+    38.5150083
+  ],
+  "maxError": {
+    "stationMetres": 0.0005,
+    "landmarkMetres": 0.01285075,
+    "endpointMetres": 0.00066355,
+    "previewMetres": 0.06607377
+  }
+}

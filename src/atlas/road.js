@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {bindSeal} from '../landscape/aggregate.js'
 import {repairs,roadUnits} from '../passV1Paving.js'
 import {rng,clamp,smooth} from '../route.js'
 
@@ -118,22 +119,39 @@ const formula=`
     vec2 bulb=vec2(lateral-lampLateral,mod(along+7.,34.)-17.);
     nightPool=dusk*dusk*exp(-dot(bulb,bulb)*.084);
   }
+  #ifdef WAYSIDE_SEAL
+    // Preserve the oxide trail in Utah and Tokyo's coloured paving. A
+    // polished binder instead of a grey overlay on existing decorations.
+    vec4 chipsAtlas=wayPaving(vec2(lateral,along),1.-smoothstep(.03,.28,fs));
+    float strengthAtlas=area<2.5?.48:.84;
+    float stonesAtlas=clamp((chipsAtlas.g-.078)*4.84,-.29,.51);
+    float grainAtlas=strengthAtlas*(.83+.17*shoulder-.41*wet);
+    paving*=1.+stonesAtlas*grainAtlas;
+    chip*=mix(1.,chipsAtlas.w,grainAtlas);
+    wet=clamp(wet*(1.-.327*stonesAtlas*grainAtlas),0.,1.);
+  #endif
   paving*=1.-.13*shoulder-.068*rubber-.141*ageBias;
   paving=mix(paving,paint,clamp(white*chip,0.,1.));
   paving=mix(paving,vec3(.929,.578,.061),yellow*chip);
+  if(wetRoad>.001){
+    float pool=clamp(.6+.24*sin(.63*along+2.17*lateral)+.31*wet,.11,1.);
+    wet=mix(wet,.992,wetRoad*pool);
+  }
   diffuseColor.rgb=paving*(1.-grime)*soot*(1.-.473*wet);
 `
 function asphalt(kit,art,own){
   const mat=new T.MeshStandardMaterial({map:art.pavement,normalMap:art.normal,roughness:.65,
     normalScale:new T.Vector2(.253,.253),side:T.DoubleSide})
   const repairMap=own(repairs()),symbolMap=own(stencil())
+  mat.customProgramCacheKey=()=>art.seal?'atlas-road-stone':'atlas-road'
   mat.onBeforeCompile=shader=>{
+    bindSeal(shader,art.seal)
     Object.assign(shader.uniforms,{repairMap:{value:repairMap},symbolMap:{value:symbolMap},gravel:{value:art.dirt},
-      area:{value:['nyc','seoul','tokyo','zion','yosemite'].indexOf(kit.data.id)},dusk:kit.U.dusk})
+      area:{value:['nyc','seoul','tokyo','zion','yosemite'].indexOf(kit.data.id)},dusk:kit.U.dusk,wetRoad:kit.U.wetRoad})
     shader.vertexShader='attribute vec3 pavingAxis;varying vec3 axisInfo;\n'+shader.vertexShader
       .replace('#include <begin_vertex>','#include <begin_vertex>\naxisInfo=pavingAxis;')
     shader.fragmentShader=roadUnits+`
-      uniform float area,dusk;
+      uniform float area,dusk,wetRoad;
       uniform sampler2D gravel,symbolMap;
       varying vec3 axisInfo;
     `+shader.fragmentShader

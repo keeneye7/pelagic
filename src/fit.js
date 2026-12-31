@@ -1,3 +1,4 @@
+import {copyStudy} from './openStudio/look.js'
 // Dimensions in metres. These numbers describe the avatar and its contact
 // points. They never enter the power, drag or trainer-control calculations.
 export const riderKey='pelagic.rider.v1'
@@ -78,10 +79,12 @@ export function profile(raw){
   for(const [key,allowed] of Object.entries(choices))if(allowed.includes(raw?.[key]))p[key]=raw[key]
   for(const key of formKeys)if(Number.isFinite(raw?.[key]))p[key]=Math.round(Math.max(-100,Math.min(100,raw[key])))||0
   if(Number.isFinite(raw?.height))p.height=Math.min(maxHeight,Math.max(minHeight,Math.round(raw.height)))
+  copyStudy(p,raw)
   return p
 }
 // Studio, snow and transforming routes explicitly select their chassis.
 // A paved road can use either family, independent of its world axes.
+export const cityShell=outfit=>['noir','hardtop','contour'].includes(outfit)
 export const usesRoadBike=(sample,p)=>sample.paved?p?.pavement!=='mtbPaved':!!sample.alpine
 export function storedRider(){
   try{

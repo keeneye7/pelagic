@@ -10,6 +10,7 @@ export class Staging{
     this.ready.clear()
     this.pending=null
     this.build=null
+    this.renderer=null
     this.key=null
     this.wait=0
   }
@@ -41,9 +42,15 @@ export class Staging{
   prepare(key,ren,maps,rows=[],build=null){
     const pending=maps.filter(t=>t?.isTexture&&ren.properties.get(t).__version!==t.version)
     this.plan(key,0,pending.length+rows.length-1,i=>{
-      if(i<pending.length)ren.initTexture(pending[i])
+      if(i<pending.length)this.renderer.initTexture(pending[i])
       else build(rows[i-pending.length])
     })
+    this.renderer=ren
+  }
+  handoff(from,to){
+    // Keep geometry ready for the next leg. Only unsent texture uploads
+    // need a new target after a renderer switch.
+    if(this.renderer===from)this.renderer=to
   }
   step(dt){
     if(!this.pending?.length)return

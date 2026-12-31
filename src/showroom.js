@@ -4,6 +4,7 @@ import {PortraitDown} from './vellus.js'
 import {defocus,focusEyes,meterFor,printResponse} from './portraitLens.js'
 import {skinTransfer} from './skinDiffusion.js'
 import {V} from './models.js'
+import {studioExposure} from './openStudio/lightResponse.js'
 import {portraitLoads} from './portraitMotion.js'
 import {previewSpin,advanceSpin,phaseFraction,scrubSpin,setSpinRate} from './pedalMotion.js'
 import {clamp,sin,cos,PI,TAU} from './route.js'
@@ -171,7 +172,8 @@ export class Showroom {
     this.key=this.lights[0]
     const [marks,ground]=floor(this.scene)
     this.marks=marks;this.ground=ground
-    this.target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,samples:Math.min(4,g.ren.capabilities.maxSamples)})
+    this.target=new T.WebGLRenderTarget(1,1,{type:g.optics?.main.texture.type??T.HalfFloatType,
+      samples:Math.min(4,g.ren.capabilities.maxSamples)})
     const quad=new T.PlaneGeometry(2,2)
     this.bg=new T.Mesh(quad,backdrop())
     this.target.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType)
@@ -239,6 +241,11 @@ export class Showroom {
     this.camera.aspect=width/height
     this.camera.updateProjectionMatrix()
     g.ren.setSize(width,height,false)
+    const type=g.optics?.main.texture.type??T.HalfFloatType
+    if(this.target.texture.type!==type){
+      this.target.dispose()
+      this.target.texture.type=type
+    }
     this.target.setSize(width,height)
     this.dirty=true
   }
@@ -333,6 +340,10 @@ export class Showroom {
     if(this.portrait)key.target.position.copy(subject)
     else key.target.position.set(0,0,0)
     key.position.copy(this.keyOffset).add(key.target.position)
+    if(!this.bikeOnly&&!this.study&&!this.sculpting){
+      hero.facial?.adapt?.(studioExposure(key,this.lights[3]),
+        this.reduced||!this.moving||this.comparing||!!shot||dt<=0,'studio')
+    }
     const full=this.bikeOnly?1.114:(r.alpine?1.64:1.76)+hero.fit.lift*1.52
     const wide=Math.abs(sin(angle))
     const viewH=Math.max(full*1.34,(.83+wide*1.32)/camera.aspect)
@@ -373,8 +384,9 @@ export class Showroom {
     const proof=hero.suit?.proofMode,old=proof?.value
     const face=hero.facial?.study,skinStage=hero.facial?.stage
     const suitStage=hero.suit?.mesh.material.userData.stage
-    if(skinStage)skinStage.value=+(this.portrait&&!this.study)
-    if(suitStage)suitStage.value=+(this.portrait&&!this.study)
+    const tagged=this.portrait&&!this.study&&this.target.texture.type===T.HalfFloatType
+    if(skinStage)skinStage.value=+tagged
+    if(suitStage)suitStage.value=+tagged
     this.screen.userData.study.value=+this.study
     this.screen.userData.meter.value=this.study||this.bikeOnly||this.sculpting?0:(meterFor[hero.profile.skin]??0)
     if(this.study&&proof)proof.value=-1
@@ -430,3 +442,6 @@ export class Showroom {
     g.resize()
   }
 }
+
+// The Korea gallery shares the optical response and compatible lighting rig.
+export {backdrop,studioPrint,lights as studioLights}

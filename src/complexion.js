@@ -41,6 +41,7 @@ export function follicleMap(){
 // colour channel. Keep the direct-light colour (and its shadow) intact.
 // Only the specular reflection sees the full, high-frequency pore field.
 export const skinLight=`
+  uniform vec3 faceDaylight;
   uniform sampler2D follicles;
   uniform sampler2D pinnaMap;
   uniform sampler2D lineProfiles;
@@ -48,6 +49,7 @@ export const skinLight=`
   vec3 broadNormal;
   vec3 scatterWidth;
   float tissueWeight;
+  float directEye=0.;
   float pinna;
   void illuminateSkin(const in IncidentLight source,const in vec3 p,const in vec3 n,
       const in vec3 v,const in vec3 cc,const in PhysicalMaterial surface,inout ReflectedLight light){
@@ -69,7 +71,26 @@ export const skinLight=`
       float occlusion=max(crown,visor)*smoothstep(.04,.52,k.y);
       incident.color*=vec3(1.)-vec3(.822,.873,.894)*occlusion;
     }
+    #if NUM_DIR_LIGHTS == 1 && defined(USE_SHADOWMAP)
+      // The existing light sample includes the actual projected truss
+      // shadow and helmet lip. No second depth lookup or CPU readback.
+      directEye=dot(incident.color,vec3(.265,.647,.088));
+    #endif
+    vec3 previousSpecular=light.directSpecular;
     RE_Direct_Physical(incident,p,n,v,cc,surface,light);
+    // Redistribution into a broader lobe on the layer below the oil film.
+    // The incident colour includes the visor, canopy and actual shadow.
+    if(faceDaylight.z>.5 && tissueWeight>.01){
+      vec3 h=normalize(v+l);
+      float nh=max(0.,dot(broadNormal,h));
+      float nv=clamp(dot(broadNormal,v),0.,1.);
+      float broad=pow(nh,17.)*3.024;
+      float incidence=max(0.,dot(broadNormal,l));
+      float fresnel=.027+.105*pow(1.-nv,4.);
+      vec3 satin=incident.color*(broad*fresnel*incidence);
+      vec3 current=light.directSpecular-previousSpecular;
+      light.directSpecular+=(satin-current)*clamp(.32*tissueWeight,0.,.34);
+    }
     float nl=dot(broadNormal,l);
     float detail=max(0.,dot(n,l));
     vec3 span2=scatterWidth*scatterWidth;
@@ -146,8 +167,12 @@ export const complexion=`
       -pores*vec3(.331,.513,.497)+.04*(reliefMap.g-.5));
   // Under the jaw most of the sky is hidden. Fade at the live collar
   // ring, whose ambient term belongs to the body surface.
-  float mandible=smoothstep(66.,112.,-point.y)*(1.-smoothstep(119.,149.,-point.y));
-  float jawPad=smoothstep(72.,97.,-point.y)*(1.-smoothstep(108.,131.,-point.y));
+  // At a deep riding angle, the stitched points move up to 85 mm toward
+  // the jaw in head-local coordinates. Fade authored occlusion by bind
+  // weight, keeping direction, cloth contact and the live shadow intact.
+  float freeNeck=1.-step(.5,faceDaylight.z)*smoothstep(.045,.976,neckTexture.w);
+  float mandible=freeNeck*smoothstep(66.,112.,-point.y)*(1.-smoothstep(119.,149.,-point.y));
+  float jawPad=freeNeck*smoothstep(72.,97.,-point.y)*(1.-smoothstep(108.,131.,-point.y));
   float underChin=jawPad*(1.-smoothstep(36.,55.,point.x))*(1.-smoothstep(.062,.106,-cheek.z));
   diffuseColor.rgb*=1.-(1.-sculptView)*vec3(.209,.254,.263)*underChin;
   float throat=mandible*(1.-smoothstep(.04,.085,-cheek.z))*(1.-smoothstep(39.,64.,point.x));
@@ -224,9 +249,27 @@ export const skinFinish=`
   float rim=1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.);
   float grazing=rim*rim*rim;
   reflectedLight.directSpecular*=(1.-.972*cavity)*(1.-.986*eye-.29*skinDepth+.11*lip-.51*roots)*(1.-.97*wetSeam);
-  reflectedLight.indirectSpecular+=vec3(1.,.979,.928)*(reflection+.74*rimLight);
+  float keyGain=faceDaylight.x;
+  #if NUM_DIR_LIGHTS == 1 && defined(USE_SHADOWMAP)
+    if(faceDaylight.z>.5){
+      // Daylight can graze a face through an open girder while a broad
+      // section of the sky stays hidden. Leave the tear line on sky fill.
+      keyGain=mix(.087*keyGain,.86+.14*keyGain,smoothstep(.024,2.31,directEye));
+    }
+  #endif
+  reflection+=keyGain*cornealSun*(1.-step(.5,sculptView));
+  reflectedLight.indirectSpecular+=vec3(1.,.979,.928)*(reflection+faceDaylight.y*.74*rimLight);
   vec3 fuzz=mix(vec3(.063,.046,.038),vec3(.073,.055,.044),edgeTone);
-  reflectedLight.indirectSpecular+=grazing*fuzz*skin*(1.-.884*cavity);
+  if(faceDaylight.z>.5){
+    // Gallery and Korean roads have measured sky fill. Below the jaw the
+    // shoulder and collar occlude most of that hemisphere. A white, fixed
+    // fringe there reads as a seam against the neck, especially in shadow.
+    float skyFacing=dot(broadNormal,viewMatrix[1].xyz);
+    float skyView=smoothstep(-.51,.72,skyFacing)*(1.-.79*jawPad);
+    vec3 pigment=sqrt(clamp(diffuseColor.rgb,vec3(.012),vec3(.95)));
+    fuzz*=mix(vec3(.26),pigment,.81)*(.047+.837*skyView)*(1.-.52*edgeTone);
+  }
+  reflectedLight.indirectSpecular+=faceDaylight.y*grazing*fuzz*skin*(1.-.884*cavity);
   reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.118,.081,.073)*(1.-eye)*(1.-.59*intact);
   reflectedLight.indirectDiffuse+=diffuseColor.rgb*vec3(.107,.059,.051)*lip;
   reflectedLight.indirectSpecular+=lip*(1.-wetSeam)*vec3(.031,.021,.017)*(.81+.69*lipDetail+.31*filmLip)*smoothstep(.02,.7,detail.y)

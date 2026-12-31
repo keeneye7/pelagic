@@ -1,0 +1,107 @@
+{
+  "credit": "© OpenStreetMap contributors, ODbL 1.0",
+  "sourceNodes": 1995,
+  "references": 2025,
+  "sections": 77,
+  "tagged": {
+    "bus_stop": 1027,
+    "traffic_signals": 74,
+    "crossing": 413,
+    "subway_entrance": 64,
+    "bicycle_rental": 28,
+    "tree": 260,
+    "street_lamp": 97,
+    "drinking_water": 35,
+    "viewpoint": 25,
+    "bicycle_repair_station": 2
+  },
+  "matchingJunctionReferences": 374,
+  "crossings": 275,
+  "signalSites": 45,
+  "placed": {
+    "subway_entrance": 50,
+    "bus_stop": 550,
+    "street_lamp": 56,
+    "traffic_signals": 89,
+    "tree": 253,
+    "bicycle_rental": 24,
+    "drinking_water": 30,
+    "viewpoint": 12,
+    "bicycle_repair_station": 2
+  },
+  "objects": 1066,
+  "representedNodes": 1256,
+  "replacedLegacyEntries": 34,
+  "minClearRadius": 7.38,
+  "lateralShift": {
+    "count": 977,
+    "median": 2.21,
+    "p95": 8.58,
+    "max": 12.33
+  },
+  "examples": {
+    "subway_entrance": {
+      "stage": "kr-city-01",
+      "node": 5197260361,
+      "station": 1813.56,
+      "sourceLane": 9.04,
+      "lane": 11.39
+    },
+    "bus_stop": {
+      "stage": "kr-city-01",
+      "node": 12152864729,
+      "station": 122.1,
+      "sourceLane": 8.93,
+      "lane": 10.45
+    },
+    "street_lamp": {
+      "stage": "kr-city-01",
+      "node": 14515784875,
+      "station": 129.71,
+      "sourceLane": -8.62,
+      "lane": -8.62
+    },
+    "traffic_signals": {
+      "stage": "kr-city-01",
+      "node": 5161705573,
+      "station": 207.19,
+      "sourceLane": null,
+      "lane": -7.92
+    },
+    "tree": {
+      "stage": "kr-city-01",
+      "node": 13110805888,
+      "station": 2053.9,
+      "sourceLane": 11.89,
+      "lane": 11.89
+    },
+    "bicycle_rental": {
+      "stage": "kr-city-01",
+      "node": 12372984376,
+      "station": 2419.5,
+      "sourceLane": 10.41,
+      "lane": 10.41
+    },
+    "drinking_water": {
+      "stage": "kr-river-01",
+      "node": 1502794900,
+      "station": 2766.96,
+      "sourceLane": 4.93,
+      "lane": 8.52
+    },
+    "viewpoint": {
+      "stage": "kr-bugak-01",
+      "node": 10291586937,
+      "station": 3040.88,
+      "sourceLane": -6.15,
+      "lane": -10.84
+    },
+    "bicycle_repair_station": {
+      "stage": "kr-cross-07",
+      "node": 13070764820,
+      "station": 29.42,
+      "sourceLane": -3.11,
+      "lane": -8.48
+    }
+  }
+}

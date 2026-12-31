@@ -1,0 +1,206 @@
+// SPDX-License-Identifier: MIT
+const englishPoints={
+  '서울역':'Seoul Station',
+  '서울광장 남동쪽':'Seoul Plaza SE',
+  '동작대교 서쪽':'West Dongjak Bridge',
+  '광나루':'Gwangnaru',
+  '강서 한강변':'Gangseo riverbank',
+  '한강대교 일대':'Hangang Bridge',
+  '창의문 부근':'Changuimun',
+  '북악산로 동쪽':'East Bugaksan-ro',
+  '장충단로':'Jangchungdan-ro',
+  '남산도서관 부근':'Namsan Library',
+  '아라서해갑문':'Ara West Sea Lock',
+  '아라한강갑문':'Ara Han Lock',
+  '여의도':'Yeouido',
+  '광나루자전거공원':'Gwangnaru Bike Park',
+  '팔당대교':'Paldang Bridge',
+  '능내역':'Neungnae Station',
+  '양평 쉼터 일대':'Yangpyeong',
+  '이포보':'Ipo Weir',
+  '여주보':'Yeoju Weir',
+  '강천보':'Gangcheon Weir',
+  '비내섬':'Binaeseom',
+  '충주탄금대':'Tangeumdae',
+  '수안보온천':'Suanbo Hot Springs',
+  '이화령휴게소':'Ihwaryeong Rest Area',
+  '문경불정역':'Buljeong Station',
+  '상주상풍교':'Sangpung Bridge',
+  '상주보':'Sangju Weir',
+  '낙단보':'Nakdan Weir',
+  '구미보':'Gumi Weir',
+  '칠곡보':'Chilgok Weir',
+  '강정고령보':'Gangjeong-Goryeong Weir',
+  '달성보':'Dalseong Weir',
+  '합천창녕보':'Hapcheon-Changnyeong Weir',
+  '박진교':'Bakjin Bridge',
+  '창녕함안보':'Changnyeong-Haman Weir',
+  '유등수문':'Yudeung Gate',
+  '양산물문화관':'Yangsan Water Center',
+  '낙동강하굿둑':'Nakdong Estuary Barrage',
+  '밝은광장':'Balgeun Plaza',
+  '샛터삼거리':'Saeteo Junction',
+  '경강교':'Gyeonggang Bridge',
+  '신매대교':'Sinmae Bridge',
+  '대청로 연결점':'Daecheong-ro',
+  '세종보':'Sejong Weir',
+  '공주보':'Gongju Weir',
+  '백제보':'Baekje Weir',
+  '금강 중간점':'Mid-Geum River',
+  '익산성당포구':'Seongdang Port',
+  '금강하굿둑':'Geum Estuary Barrage',
+  '담양댐':'Damyang Dam',
+  '메타세콰이어길':'Metasequoia Road',
+  '담양대나무숲':'Damyang Bamboo Grove',
+  '승촌보':'Seungchon Weir',
+  '죽산보':'Juksan Weir',
+  '느러지':'Neureoji',
+  '영산강하굿둑':'Yeongsan Estuary Barrage',
+  '섬진강 생활체육공원 일대':'Seomjin Sports Park',
+  '장군목':'Janggunmok',
+  '향가유원지':'Hyangga Park',
+  '횡탄정':'Hoengtan Pavilion',
+  '사성암':'Saseongam',
+  '남도대교':'Namdo Bridge',
+  '매화마을':'Maehwa Village',
+  '배알도수변공원':'Baealdo Park',
+  '행촌교차로':'Haengchon Junction',
+  '괴강교':'Goegang Bridge',
+  '백로공원':'Baengno Park',
+  '무심천교':'Musimcheon Bridge',
+  '합강공원':'Hapgang Park',
+  '용두암':'Yongduam',
+  '다락쉼터':'Darak Rest Area',
+  '해거름마을공원':'Haegeoreum Park',
+  '송악산':'Songaksan',
+  '법환바당':'Beophwan Badang',
+  '쇠소깍':'Soesokkak',
+  '표선해변':'Pyoseon Beach',
+  '성산일출봉':'Seongsan Ilchulbong',
+  '김녕성세기해변':'Gimnyeong Beach',
+  '함덕서우봉해변':'Hamdeok Beach',
+  '고성 출입신고소 일대':'Goseong Checkpoint',
+  '북천철교':'Bukcheon Rail Bridge',
+  '봉포해변':'Bongpo Beach',
+  '영금정':'Yeonggeumjeong',
+  '동호해변':'Dongho Beach',
+  '지경공원':'Jigyeong Park',
+  '경포해변':'Gyeongpo Beach',
+  '정동진':'Jeongdongjin',
+  '망상해변':'Mangsang Beach',
+  '추암촛대바위':'Chuam Chotdaebawi',
+  '한재공원':'Hanjae Park',
+  '임원':'Imwon',
+  '울진은어다리':'Uljin Euneo Bridge',
+  '망양휴게소':'Mangyang Rest Area',
+  '월송정':'Wolsongjeong',
+  '고래불해변':'Goraebul Beach',
+  '해맞이공원':'Sunrise Park',
+  '강릉 쪽 기점':'Gangneung',
+  '평창 쪽 기점':'Pyeongchang',
+  '고성 쪽 기점':'Goseong',
+  '인제 쪽 기점':'Inje',
+  '양양 쪽 기점':'Yangyang',
+  '중미산로 서쪽':'West Jungmisan-ro',
+  '중미산로 동쪽':'East Jungmisan-ro'
+}
+const englishSites={
+  '문화역서울284':'Culture Station Seoul 284',
+  '숭례문':'Sungnyemun Gate',
+  '대한문':'Daehanmun Gate',
+  '서울광장':'Seoul Plaza',
+  '서울시청':'Seoul City Hall',
+  '세종대왕 동상':'King Sejong Statue',
+  '광화문':'Gwanghwamun Gate',
+  '흥례문':'Heungnyemun Gate',
+  '근정전':'Geunjeongjeon Hall',
+  '보신각':'Bosingak Belfry',
+  '흥인지문':'Heunginjimun Gate',
+  '동대문디자인플라자':'Dongdaemun Design Plaza',
+  '반포대교':'Banpo Bridge',
+  '한남대교':'Hannam Bridge',
+  '동호대교':'Dongho Bridge',
+  '성수대교':'Seongsu Bridge',
+  '영동대교':'Yeongdong Bridge',
+  '청담대교':'Cheongdam Bridge',
+  '잠실종합운동장':'Jamsil Sports Complex',
+  '잠실대교':'Jamsil Bridge',
+  '롯데월드타워':'Lotte World Tower',
+  '잠실철교':'Jamsil Railway Bridge',
+  '올림픽대교':'Olympic Bridge',
+  '천호대교':'Cheonho Bridge',
+  '국회의사당':'National Assembly',
+  '더현대 서울':'The Hyundai Seoul',
+  '63빌딩':'63 Building',
+  '창의문':'Changuimun Gate',
+  '북악 팔각정':'Bugak Pavilion',
+  '국립극장':'National Theater of Korea',
+  'N서울타워':'N Seoul Tower',
+  '남산팔각정':'Namsan Pavilion'
+}
+
+const courseNames={
+  city:'Old Seoul',river:'Han River East · Jamsil',seoulwest:'Han River West · Yeouido',
+  bugak:'Bugak Skyway',namsan:'Namsan South Loop',cross:'Incheon to Busan',
+  bukhan:'Bukhan River',geum:'Geum River',yeongsan:'Yeongsan River',seomjin:'Seomjin River',
+  ocheon:'Five Streams',jeju:'Jeju Island Circuit',gangwon:'East Coast · Gangwon',
+  gyeongbuk:'East Coast · Gyeongbuk',daegwal:'Old Daegwallyeong',misi:'Old Misiryeong',
+  hangye:'Hangyeryeong',jungmi:'Jungmisan'
+}
+const courseKo={cross:'국토종주 · 인천에서 부산까지',jeju:'제주환상자전거길',ocheon:'오천자전거길'}
+export const courseName=(group,ko)=>ko?courseKo[group.id]??group.name:courseNames[group.id]
+export const locationName=(site,ko)=>ko?site.name:englishSites[site.name]??site.name
+export const stageTitle=(stage,ko)=>ko?stage.title:stage.title.split(' → ').map(p=>englishPoints[p]??p).join(' → ')
+export const areas={
+  seoul:['Seoul','서울'],through:['Cross-country','국토종주'],rivers:['River paths','강과 하천'],
+  coast:['By the sea','섬과 해안'],passes:['Mountain passes','산악 고개']
+}
+export const roles={road:['Road','로드'],city:['City','공공자전거'],low:['Recumbent','리컴번트'],
+  walk:['Pedestrian','보행자'],fan:['Spectator','관중']}
+export const views=[['Chase','추적'],['Side','측면'],['Aerial','상공'],['Front','정면'],['First person','1인칭'],['Drone','드론뷰'],["Bird’s eye",'버드뷰']]
+export const levels=[['Off','없음'],['Light','한적'],['Regular','보통'],['Busy','붐빔']]
+export const km=m=>(m/1000).toFixed(m<100000?2:1)+' km'
+export const serial=n=>String(n).padStart(2,'0')
+export const percent=n=>(n>.05?'+':'')+n.toFixed(1)+'%'
+export const pick=(ko,pair)=>pair[Number(ko)]
+export const chooser=ko=>(en,kr)=>ko?kr:en
+export const stageMark=(stage,total,ko)=>`${ko?'구간':'Stage'} ${serial(stage.n)} / ${serial(total)}`
+
+// The signs and landmarks keep their Korean names. A short caption in
+// each language draws attention to a feature visible from the bike.
+export const placeNotes={
+  station:'Look for the green dome and brick arches of the old Seoul Station.',
+  sung:'Two tiled roofs rise above the stone arch in the city wall.',
+  daehan:'Across Seoul Plaza, follow the palace wall to the eaves of Deoksugung’s main gate.',
+  plaza:'The route passes the oval lawn in front of City Hall twice.',
+  cityhall:'The glass front curves out over the plaza like a roof.',
+  king:'The seated figure at the centre of the square holds a book.',
+  gwang:'Look through the three arches towards Heungnyemun and the palace hall beyond.',
+  heung:'The second gate stands on the palace axis just inside Gwanghwamun.',
+  palace:'The roof extends over two tiers of stone terraces.',
+  bell:'Look between the columns of the Jongno pavilion to see the bronze bell.',
+  east:'A crescent of stone wraps around the outer entrance to the east gate.',
+  ddp:'Follow the silver curves of Dongdaemun Design Plaza around the bend.',
+  changu:'This small gate marks the approach to Bugaksan-ro.',
+  oct:'Eight posts hold up the roof of the roadside pavilion at the pass.',
+  pavilion:'The octagonal pavilion sits beside N Seoul Tower at the summit.',
+  tower:'Look up past the observation deck to the red and white aerial.',
+  theatre:'A row of tall columns marks the theatre on the hillside below Namsan.',
+  assembly:'Look for the green dome above a colonnade at the end of Yeouido.',
+  mall:'Red supports flank the roof of this Yeouido department store.',
+  gold:'The glass face catches the afternoon sun above Yeouido.',
+  lotte:'The curved sides taper to a split crown high above Jamsil.',
+  stadium:'Look down into the oval bowl of seats surrounding the track.',
+  banpo:'Look below Banpo Bridge for the lower crossing at Jamsugyo.',
+  olympic:'Cables fan across the river from a tower of four columns.',
+  truss:'Follow the steel spans from one pier to the next.',
+  rail:'The tracks and road share this crossing of the Han.',
+  bridge:'Follow the line of piers across the river to the opposite bank.'
+}
+
+export function rideAs(name,ko){
+  if(!ko)return 'Ride as '+name
+  // Jongseong ㄹ takes 로, just like a vowel.
+  const tail=(name.charCodeAt(name.length-1)-0xac00)%28
+  return name+(tail&&tail!==8?'으로':'로')+' 주행'
+}

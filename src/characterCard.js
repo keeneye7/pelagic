@@ -191,6 +191,14 @@ export function capture(room,render){
       })
       const print=paper(w,h),ctx=print.getContext('2d',{alpha:false})
       ctx.imageSmoothingQuality='high'
+      // An atlas saves multiple views synchronously, before the normal
+      // presentation microtask. Submit this view before the canvas is
+      // copied and resized for the next camera. No mapAsync or GL flush.
+      const context=ren.getContext?.()
+      if(context?.pelagicGPU){
+        if(context.lost)throw context.error??Error('WebGPU unavailable')
+        context.flush()
+      }
       ctx.drawImage(canvas,0,0,w,h)
       return print
     }finally{

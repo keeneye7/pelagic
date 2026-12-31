@@ -1,3 +1,4 @@
+import AVFAudio
 import SwiftUI
 import WebKit
 
@@ -47,7 +48,8 @@ enum Run {
         guard qa else { return BundlePath.main }
         var url = URLComponents(url:BundlePath.main,resolvingAgainstBaseURL:false)!
         var options = [URLQueryItem]()
-        for flag in ["course","lang","demo","studio","view","model","rider","outfit","hair","helmet","bike","mtb","pavement","paint","visor","snowWear","travel","expression","start","team","as","kit","size","pace","order","theme"] {
+        for flag in ["course","lang","demo","studio","view","model","rider","outfit","hair","helmet","bike","mtb","pavement","paint","visor","snowWear","travel","expression","start","team","as","kit","size","pace","order","theme",
+                     "korea","person","look","camera","bridge","m","weather","stop"] {
             if let v = option(flag) { options.append(URLQueryItem(name:flag=="course" ? "route":flag,value:v)) }
         }
         url.queryItems = options.isEmpty ? nil : options
@@ -76,6 +78,8 @@ final class RideController: UIViewController, WKNavigationDelegate, WKUIDelegate
 
     override func viewDidLoad() {
         super.viewDidLoad()
+        // A broadcaster can keep its own player active when returning to the ride.
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default)
         view.backgroundColor = UIColor(named:"DeepSea")
         let config = WKWebViewConfiguration()
         output = ScaledSurface(frame:view.bounds)
@@ -177,6 +181,10 @@ final class RideController: UIViewController, WKNavigationDelegate, WKUIDelegate
         output.ride.pressure(level)
         output.ride.pause()
         var report: [String:Any] = ["fps":output.ride.fps ?? 0, "heat":output.ride.peak]
+        if output.ride.fps != nil {
+            report["longestMS"] = output.ride.longestIntervalMS.rounded()
+            report["over50"] = output.ride.over50MS
+        }
         if output.ride.generated > 0 { report["rendered"] = output.ride.renderedFPS ?? 0 }
         if let trend = output.ride.trend {
             report["first"] = trend.first; report["recent"] = trend.recent
@@ -199,6 +207,7 @@ final class RideController: UIViewController, WKNavigationDelegate, WKUIDelegate
 
     @objc private func suspend() {
         power.suspend()
+        output.invalidateDrawables()
         browser.evaluateJavaScript("window.pelagicSuspend?.(); window.dispatchEvent(new Event('blur'))")
     }
 

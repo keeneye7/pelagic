@@ -1,3 +1,4 @@
+import {roadPlate} from './landscape/pack.js'
 import {PlantWindow} from './plantWindow.js'
 import * as T from 'three'
 import {binaryAsset} from './binary.js'
@@ -14,7 +15,7 @@ import {reefDistance} from './seabed.js'
 const CHUNK=72,WAKE=11
 const identity=r=>r.mode+":"+r.seed+":"+r.offset
 const tile=(m,n=4)=>{m.wrapS=m.wrapT=T.RepeatWrapping;m.anisotropy=n;return m}
-export async function loadArt(){
+export async function loadArt(detail=false){
   const loader=new T.TextureLoader()
   const files=['asphalt_01_Diffuse','asphalt_01_nor_gl','grass_path_3_Diffuse','rock_face_03_Diffuse','grass_ground_Diffuse','palm_bark_Diffuse','coast_sand_01_Diffuse']
   const root=f=>asset('art/'+f)
@@ -23,12 +24,12 @@ export async function loadArt(){
     if(!f.includes('nor_gl'))m.colorSpace=T.SRGBColorSpace
     return m
   })
-  const [maps,fir,canopy,groves,relief,sky,topography,coverField,paving,flora,basalt]=await Promise.all([
+  const [maps,fir,canopy,groves,relief,sky,topography,coverField,paving,flora,basalt,seal]=await Promise.all([
     Promise.all([...surfaces,binaryAsset('art/air.bin')]),
     loader.loadAsync(root('fir.png')),loader.loadAsync(root('canopy.png')),
     loader.loadAsync(root('groves.png')),binaryAsset('art/tropic.bin'),loadSky(),
     loader.loadAsync(root('wind-slope.jpg')),loader.loadAsync(root('wind-field.jpg')),
-    loader.loadAsync(root('paving.jpg')),loadPlants(loader),loadBasalt(loader)
+    loader.loadAsync(root('paving.jpg')),loadPlants(loader),loadBasalt(loader),detail?roadPlate(loader):null
   ])
   if(maps.at(-1).byteLength!==128**3*4)throw Error('Invalid atmosphere volume')
   if(relief.byteLength!==1024*2048)throw Error('Invalid tropical relief')
@@ -39,7 +40,7 @@ export async function loadArt(){
     m.flipY=false;m.colorSpace=T.NoColorSpace;tile(m,4)
   }
   paving.flipY=false
-  return {sky,flora,basalt,topography,coverField,paving:tile(paving,8),fir,canopy,groves:tile(groves),tropic:new Uint8Array(relief),...Object.fromEntries(['pavement','normal','dirt','rock','grass','bark','sand','air'].map((key,i)=>[key,maps[i]]))}
+  return {sky,seal,flora,basalt,topography,coverField,paving:tile(paving,8),fir,canopy,groves:tile(groves),tropic:new Uint8Array(relief),...Object.fromEntries(['pavement','normal','dirt','rock','grass','bark','sand','air'].map((key,i)=>[key,maps[i]]))}
 }
 export class World {
   constructor(scene,light,art){

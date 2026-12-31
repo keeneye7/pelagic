@@ -2,6 +2,7 @@
 // millimetres. The lens is convex. The iris sits *behind* that highlight.
 // The wet edge, sclera and corner stay put when the gaze moves.
 export const cornea=`
+  float cornealSun=0.;
   vec2 lidMM=lidSpace.xy;
   // Keep the lid shadow and wet line registered with the sliding edges.
   lidMM-=eye*lidClosure*(lidMM.x+lidMM.y)*vec2(.798,.213);
@@ -76,6 +77,14 @@ export const cornea=`
     float duct=smoothstep(.708,.943,-lateral+.023*sin(3.1*lidMM.y));
     white=mix(white,vec3(.365,.137,.116),.32*inner+.66*duct);
     float rim=smoothstep(limbus-aa*.9,limbus+.173+aa,r);
+    if(faceDaylight.z>.5){
+      // The convex sclera rolls away from the light at the canthi. Use
+      // the moving lid space so that this also follows a partial blink.
+      float lidFalloff=smoothstep(.09,2.78,min(lidMM.x,lidMM.y+.54));
+      float bulge=1.-smoothstep(.24,1.,abs(lateral));
+      white*=.667+.129*lidFalloff+.104*bulge;
+      iris*=1.-.072*(1.-lidFalloff);
+    }
     diffuseColor.rgb=mix(iris,white,rim);
     float arc=exp(-88.*(r-1.07)*(r-1.07));
     diffuseColor.rgb+=vec3(.122,.116,.106)*arc*cone*(1.-.69*boundary);
@@ -99,9 +108,9 @@ export const cornea=`
     float lowLight=length(shell.xy-vec2(.182,-.033)-.52*eyeRay.xy);
     float salt=1.-smoothstep(.022-aa*.36,.043+aa*.36,lowLight);
     float softPin=1.-smoothstep(.017-aa*.42,.047+aa*.61,fillDot);
-    reflection=(3.32*glint+.56*pin+.13*exp(-dist*dist*31.))*(.67+.33*frontal)
-      +1.13*softPin+.181*salt+.064*exp(-box*box*27.)+.021*horizon+.028*strip+.376*meniscus;
-    reflection*=(1.-smoothstep(.134,.41,aa))*(1.-.64*boundary)*smoothstep(-.44,.51,lidMM.x);
+    float apertureAA=(1.-smoothstep(.134,.41,aa))*(1.-.64*boundary)*smoothstep(-.44,.51,lidMM.x);
+    cornealSun=(3.32*glint+.56*pin+.13*exp(-dist*dist*31.))*(.67+.33*frontal)*apertureAA;
+    reflection=apertureAA*faceDaylight.y*(1.13*softPin+.181*salt+.064*exp(-box*box*27.)+.021*horizon+.028*strip+.376*meniscus);
     diffuseColor.rgb+=vec3(.022,.017,.013)*smoothstep(.1,.81,-d.y)*edge;
   }else{
     float span=(1.-smoothstep(.79,1.19,corner))*smoothstep(.074,.09,-cheek.z)
@@ -114,6 +123,6 @@ export const cornea=`
     float upperZone=smoothstep(-6.,-3.8,lidMM.x)*(1.-smoothstep(-.6,0.,lidMM.x));
     diffuseColor.rgb*=1.+span*(-.316*fold+.092*lower-.084*upperShadow-.068*upperZone);
     diffuseColor.rgb*=1.-span*pink*vec3(.031,.157,.13);
-    reflection=.176*span*lowerEdge*(.66+.34*cos(cheek.x*1631.));
+    reflection=faceDaylight.y*.176*span*lowerEdge*(.66+.34*cos(cheek.x*1631.));
   }
 `

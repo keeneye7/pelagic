@@ -1,0 +1,17 @@
+{
+  "course": "kr-river-01",
+  "overlap": "kr-cross-03",
+  "video": "https://www.youtube.com/watch?v=H-yIy8rNl0s",
+  "title": "[4K] Autumn in Seoul | Han River Hanger Loop · 37 km Cycling POV",
+  "author": "RealRide 리얼라이드 | Indoor Cycling Korea",
+  "method": "영상은 관찰팀이 육안으로 읽은 시각이다. 각 위치는 별도로 계산한 한강 남단의 OSM 통과점이며 영상 GPS나 촬영 시각으로 역산한 좌표가 아니다.",
+  "observations": [
+    {"time": "00:57:18", "at": ["반포대교"], "match": "vicinity", "detail": "잠수교 남단을 횡단 방향으로 보는 장면이다. 게임의 자전거길은 한강을 따라 동쪽으로 이어진다."},
+    {"time": "01:02:15", "at": ["한남대교"], "match": "crossing", "detail": "녹색 강재 하부가 보인다."},
+    {"time": "01:04:40", "at": ["동호대교"], "match": "crossing", "detail": "청색 램프가 보인다."},
+    {"time": "01:06:10", "until": "01:07:30", "at": ["성수대교"], "match": "approach", "detail": "적색 고가와 천천히 노면 표시가 이어진다."},
+    {"time": "01:09:00", "at": ["성수대교", "영동대교"], "match": "between", "detail": "갈색 보행로와 수변 철선이 보인다. OSM way 359930771은 보행과 자전거를 같은 선에 기록하므로 보도 경계의 정확한 위치는 미확인이다."},
+    {"time": "01:11:00", "at": ["영동대교"], "match": "crossing", "detail": "청색 보가 보인다."},
+    {"time": "01:14:00", "at": ["탄천2고가교", "청담2교", "청담1교"], "match": "vicinity", "detail": "탄천 합수부의 겹친 고가가 보인다. 이 장면에서 개별 교량과 통과 차례를 특정하지 않았다."}
+  ]
+}

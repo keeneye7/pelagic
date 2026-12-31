@@ -3,8 +3,9 @@ import {Model,V,paint} from './models.js'
 import {rideHair,rideFringe,chignon} from './groom.js'
 import {drops} from './jewellery.js'
 import {shellGeometry,shellMaterial} from './helmetShell.js'
-import {gnmFace} from './face.js'
-import {tints,kits,helmetStyle} from './fit.js'
+import {faceSteps} from './face.js'
+import {assemble} from './assembly.js'
+import {tints,kits,helmetStyle,cityShell} from './fit.js'
 import {shieldPoint,shieldMaterial} from './shield.js'
 import {PI,TAU,sin,cos} from './route.js'
 
@@ -136,17 +137,23 @@ function helmet(head,signal,base,hair,powder,trail,shield,city,face){
 }
 
 export function portrait(kit,torso,p,powder,trail,pack){
+  return assemble(portraitSteps(kit,torso,p,powder,trail,pack))
+}
+export function* portraitSteps(kit,torso,p,powder,trail,pack){
   const head=new T.Group();kit.add(head)
   const hair=tints[p.tint],style=helmetStyle(p),[base,,signal]=kits[p.jersey]
-  const facial=gnmFace(head,p)
+  const facial=yield* faceSteps(head,p)
+  yield
   const gear=new T.Group(),hairdo=new T.Group()
   head.add(gear,hairdo)
   head.userData.gear=gear;head.userData.hairdo=hairdo
   hairdo.visible=false
   facial.jewel=drops(head,facial.face,p)
-  const urban=['noir','hardtop','contour'].includes(p.outfit)
+  const urban=cityShell(p.outfit)
   helmet(gear,signal,base,hair,powder,trail,p.visor==='shade'||(p.visor==='autoLens'&&!urban),urban,facial.face)
+  yield
   rideFringe(gear,p,style)
+  yield
   if(style==='knot'){
     // Tuck the coil below the rear adjuster so it follows the skull.
     const wrap=new T.Group()

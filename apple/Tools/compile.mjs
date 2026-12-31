@@ -109,7 +109,9 @@ async function convert(key){
   for(const stage of ['vert','frag'])await compile(stage)
 }
 const work=keys.slice()
-await Promise.all(Array.from({length:Math.min(10,Math.max(1,availableParallelism()-2))},async()=>{
+const jobs=Number(process.env.PELAGIC_SHADER_JOBS??10)
+if(!Number.isInteger(jobs)||jobs<1||jobs>10)throw Error('Expected PELAGIC_SHADER_JOBS between 1 and 10')
+await Promise.all(Array.from({length:Math.min(jobs,Math.max(1,availableParallelism()-2))},async()=>{
   while(work.length){
     const k=work.shift()
     try{await convert(k)}

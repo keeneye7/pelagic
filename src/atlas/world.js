@@ -30,7 +30,7 @@ function streetLight(atlas,g,ride,dt,menu){
   const mode=ride.skyMode||0
   environment(l,key,fill,g.scene,cam,{...r,liftFade:menu?0:ride.lift},g.clock,0)
   const twilight=mode?Number(mode===1):kr?.87:jp?sumidaLight(ride.s,ride.route.length):d.park?.037:.625
-  const mist=mode===2?1:0
+  const mist=mode===4?.6:mode===2?1:0
   const jump=dt<=0||g.optics.cut||atlas.sunset==null
   atlas.sunset=jump?twilight:damp(atlas.sunset,twilight,1.84,dt)
   atlas.mist=jump?mist:damp(atlas.mist,mist,2.3,dt)
@@ -73,7 +73,7 @@ export class AtlasWorld{
   constructor(g,data){
     this.root=new T.Group();this.data=data
     this.route=new AtlasRoute(data)
-    this.U={sun:g.light.sun,now:g.light.now,lightTint:g.light.lightTint,dusk:{value:0}}
+    this.U={sun:g.light.sun,now:g.light.now,wetRoad:g.light.wetRoad,lightTint:g.light.lightTint,dusk:{value:0}}
     this.own=new Set()
   }
   async build(g){

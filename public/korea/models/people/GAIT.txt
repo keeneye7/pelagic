@@ -1,0 +1,32 @@
+Open Studio · retargeted locomotion data
+The data used in this project was obtained from mocap.cs.cmu.edu.
+The database was created with funding from NSF EIA-0196217.
+
+Carnegie Mellon University Graphics Lab Motion Capture Database
+https://mocap.cs.cmu.edu/
+BVH conversion by Bruce Hahne, cgspeed.com
+https://github.com/una-dinosauria/cmu-mocap/blob/master/READMEFIRST.txt
+https://github.com/una-dinosauria/cmu-mocap
+
+Applications may include the data. Do not resell the motion data directly,
+including converted files. The source BVH files are not distributed here.
+Derived/gait.mjs contains short normalized, periodic joint trajectories.
+prepare_gait.py removes the initial reference pose, fits a moving ground
+heading and two heel contacts, filters and fits harmonic coefficients.
+Locomotion in the studio combines these captures with local animation,
+actor-specific foot contacts and new poses. It does not reproduce the
+appearance or shape of any person in the capture database.
+
+BVH source paths in the conversion repository and SHA-256 checksums
+data/007/07_01.bvh   f8d82ea6ed1aab0cb7d9ee680f476b65471e2322e1da84add8a8527a2cb0b9a2
+data/007/07_04.bvh   320fceb9f8269b8d44f5142385e98e236eccc24cee3728d8227a4933abb82564
+data/137/137_24.bvh  e3aef112bdd635b478904bd8146d7e3c24a0e83a5d20bad26806d13795c88d6f
+data/137/137_29.bvh  8888d4e7d60ddea63a595ca7e54ac9c3f71772d70d6cec8237f0451695024bfa
+data/016/16_35.bvh   d20d54a9ccebd7aaf4aa6c4d7662c4905d47009401895de216a914edecf287be
+
+Pelagic Korea
+  The normalized coefficients are included in src/korea/people/gait.mjs.
+  The game derives distance-driven steps and running motion using its own
+  shoe shape, contact constraints, club profiles and arm/gesture blending.
+  The GLB walk clips animate these game characters. The motion data itself
+  may not be sold directly, including in converted form.

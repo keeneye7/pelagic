@@ -266,3 +266,5 @@ export function mountFormEditor(root,room,korean,read,write,update){
   })
   return {start,leave,refresh,get active(){return active},dispose(){leave();listen.abort()}}
 }
+
+export const formLabels=korean=>korean?ko:en

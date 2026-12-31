@@ -5,7 +5,7 @@ import {sin,cos,clamp,mix,smooth} from './route.js'
 // Keep the optical axis ahead of the rider. Work in the same local metre
 // frame as the bike so map rebases, water and jumps cancel exactly. A
 // controlled amount of roll lets the rider lean through the frame.
-export const cameraCount=6,frontView=3,followView=4,driveView=5,rideNear=.085
+export const cameraCount=8,frontView=3,followView=4,driveView=5,droneView=6,birdView=7,rideNear=.085
 const focus=new Vector3(),lens=new Vector3(),attitude=new Quaternion(),euler=new Euler()
 export function riderCamera(camera,rider,time,reduced){
   const {root,head,fit}=rider

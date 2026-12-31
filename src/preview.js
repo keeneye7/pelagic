@@ -5,7 +5,7 @@ import {Route} from './route.js'
 import {marker} from './places.js'
 import {films} from './atlas/films.js'
 import {places} from './atlas/route.js'
-import {tour,setupTake,titles} from './takes.js'
+import {tour,setupTake,titles,shot} from './takes.js'
 import {btn,ko} from './ui.js'
 
 const stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
@@ -13,10 +13,15 @@ const stamp=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 // This view is intentionally separate from play and its device controller.
 // Only the selected route, location, sky and camera may cross into a new ride.
 export class Preview{
-  constructor({g,aud,t,ui,course,done,budget,auto,atlas=null}){
+  constructor({g,aud,t,ui,course,done,budget,auto,atlas=null,focus=null,depart=false}){
     Object.assign(this,{g,aud,t,ui,course,done,budget,auto})
     this.atlas=atlas
-    const film=atlas?films[atlas]:{shots:tour,titles}
+    this.depart=depart
+    this.focus=focus
+    const film=atlas?films[atlas]:focus?{
+      shots:[shot(focus.route,focus.s,0,8,16),shot(focus.route,focus.s+128,1,8,16),shot(focus.route,focus.s+256,2,8,16)],
+      titles:[focus.title,focus.title,focus.title]
+    }:{shots:tour,titles}
     this.shots=film.shots
     this.names=film.titles.map(v=>v[Number(t!==ko)])
     this.duration=this.shots.reduce((n,c)=>n+c.seconds,0)
@@ -35,13 +40,14 @@ export class Preview{
     const next=this.shots[index+1]
     // Only procedural worlds need streaming. Do not change the season of
     // the currently visible shared Swiss route while preparing a cut.
-    if(this.atlas||!next||['bernard','winter','powder'].includes(next.route))g.preload?.(null)
+    if(this.focus||this.atlas||!next||['bernard','winter','powder'].includes(next.route))g.preload?.(null)
     else g.preload?.(course(next.route)??new Route(next.route),next.s)
     this.drawControls()
     this.budget.restart()
   }
   drawControls(){
     const {ui,t,aud,index,paused}=this
+    const launch=this.depart?(t===ko?'여기서 출발':'Ride from here'):t.fromHere
     const names=this.names
     const skip=btn('cutPrev',t.prevCut,'prev')
       +btn('cutPause',paused?t.previewResume:t.pause,paused?'play':'pause')
@@ -50,12 +56,12 @@ export class Preview{
     ui.innerHTML=`<section id="preview" class="${this.hidden?'invisible':''}">
       <nav>${btn('cutSound',aud.active?t.soundOff:t.soundOn,aud.active?'sound':'mute')+btn('fullscreen',t.full,'full')+btn('cutClose',t.close,'close')}</nav>
       <footer>
-        <div class="cut-info"><small>${this.atlas?t.shortPreview:t.preview} · ${String(index+1).padStart(2,0)} / ${this.shots.length}</small><b>${names[index]}</b></div>
+        <div class="cut-info"><small>${this.atlas||this.focus?t.shortPreview:t.preview} · ${String(index+1).padStart(2,0)} / ${this.shots.length}</small><b>${names[index]}</b></div>
         <div class="cut-controls">${skip}</div>
-        <div class="cut-pick"><time></time>${btn('cutPick',t.fromHere,'right','primary',t.fromHere)}</div>
+        <div class="cut-pick"><time></time>${btn('cutPick',launch,'right','primary',launch)}</div>
         <div class="cuts">${cuts.join('')}</div>
       </footer>
-      <span class="cut-credit">${this.atlas?places[this.atlas].credit:'Derived from © swisstopo'}</span>
+      <span class="cut-credit">${this.atlas?places[this.atlas].credit:this.focus&&!['bernard','winter','powder'].includes(this.focus.route)?'':'Derived from © swisstopo'}</span>
     </section>`
     this.bar=ui.querySelector('.cuts .active i')
     this.display=ui.querySelector('time')
@@ -86,7 +92,7 @@ export class Preview{
     if(id==='cutClose')return this.done(null)
     if(id==='cutPick'){
       const point=marker(this.ride,this.g.pov,this.g.clock)
-      point.index=this.index
+      if(!this.focus)point.index=this.index
       return this.done(point)
     }
     this.hidden=false

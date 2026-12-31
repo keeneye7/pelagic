@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {woodlandPrint,settleShadow} from './landscape/daylight.js'
+import {supportsHDR} from './graphics.js'
 import {flightLight} from './weather.js'
 import {upperSky} from './skylight.js'
 import {Meter,response} from './photometry.js'
@@ -402,9 +404,11 @@ uniform sampler2D sceneTex,opaqueTex;
 uniform sampler2D cloudsTex;
 uniform vec2 sunScreen;
 uniform vec2 focal;
+uniform float rain;
 uniform float flare;
 uniform float boost;
 uniform float grain;
+uniform vec2 landLight;
 uniform float velo;
 uniform float optics;
 uniform float motion;
@@ -515,6 +519,15 @@ void main(){
     color=mix(color,haze,marine*column*bank*.582*(1.-air));
     color=mix(color,color*vec3(.725,.828,.888),marine*(1.-air)*.68);
   }
+  if(rain>.001){
+    float rangeRain=min(520.,depth);
+    float rainFog=1.-exp(-.0054*max(0.,rangeRain-8.));
+    vec3 leaden=vec3(.31,.39,.47);
+    float wash=dot(color,vec3(.2126,.7152,.0722));
+    vec3 clouds=leaden*(.61+.51*min(1.3,wash));
+    float skyMask=smoothstep(260.,510.,rangeRain);
+    color=mix(color,mix(color*vec3(.887,.952,1.014),clouds,rainFog*(.56+.42*skyMask)),rain);
+  }
   color=expose(color,uv);
   color*=1.-.382*edge;
   color=film(color*1.024);
@@ -526,6 +539,7 @@ void main(){
     float luma=dot(color,vec3(.2126,.7152,.0722));
     color=mix(color,vec3(luma),marine*(.274-.146*air));
   }
+  ${woodlandPrint}
   color=mix(color,vec3(.814,.851,.902),liftFade);
   color+=grain*(hash12(gl_FragCoord.xy+fract(now))-.5)/214.;
   gl_FragColor=vec4(color,1.);
@@ -572,8 +586,8 @@ function erosionVolume(){
 const uniform=v=>({value:v})
 export function lighting(){
   return {sun:uniform(new T.Vector3(.44,.46,-.83).normalize()),lightTint:uniform(new T.Color(1,.84,.65)),
-    windEast:uniform(new T.Vector2()),shelter:uniform(0),roof:uniform(new T.Vector3()),gold:uniform(0),marine:uniform(0),alps:uniform(0),frost:uniform(0),storm:uniform(0),liftFade:uniform(0),evening:uniform(.22),air:uniform(0),now:uniform(0),zTravel:uniform(0),
-    tangent:uniform(new T.Vector3()),fieldY:uniform(200),fieldSize:uniform(1),inland:uniform(0),hazeVisibility:uniform(1),drift:uniform(new T.Vector2())}
+    rain:uniform(0),wetRoad:uniform(0),windEast:uniform(new T.Vector2()),shelter:uniform(0),roof:uniform(new T.Vector3()),gold:uniform(0),marine:uniform(0),alps:uniform(0),frost:uniform(0),storm:uniform(0),liftFade:uniform(0),evening:uniform(.22),air:uniform(0),now:uniform(0),zTravel:uniform(0),
+    tangent:uniform(new T.Vector3()),fieldY:uniform(200),fieldSize:uniform(1),inland:uniform(0),hazeVisibility:uniform(1),clearReach:uniform(0),drift:uniform(new T.Vector2())}
 }
 
 export function environment(l,key,fill,world,cam,r,time,base,snow=0){
@@ -584,7 +598,7 @@ export function environment(l,key,fill,world,cam,r,time,base,snow=0){
   l.shelter.value=.737*(r.cover||0)+.221*(r.bore||0)
   l.roof.value.set(r.cover||0,r.bore||0,r.opening||0)
   l.now.value=time;l.zTravel.value=mountain?0:-(base%92160)
-  l.inland.value=0;l.hazeVisibility.value=1.
+  l.inland.value=0;l.hazeVisibility.value=1.;l.clearReach.value=0
   l.storm.value=r.storm??0;l.liftFade.value=r.liftFade??0
   l.tangent.value.set(r.dx||0,r.dy||0,-(r.dn??1))
   if(mountain){
@@ -640,7 +654,7 @@ export class Optics {
     this.tyres=[new TyreContact(),new TyreContact()]
     this.cameraFlow=new CameraFlow()
     this.motion=1;this.forward=new T.Vector3();this.ren=renderer;this.cam=cam;this.world=world;this.light=light
-    const half=renderer.extensions.has('EXT_color_buffer_float')||renderer.extensions.has('EXT_color_buffer_half_float')
+    const half=supportsHDR(renderer)
     const type=half?T.HalfFloatType:T.UnsignedByteType
     this.main=new T.WebGLRenderTarget(4,4,{type,depthTexture:new T.DepthTexture(4,4,T.UnsignedIntType)})
     this.ambient=new T.WebGLRenderTarget(4,4,{depthBuffer:false,magFilter:T.NearestFilter,minFilter:T.NearestFilter})
@@ -660,11 +674,22 @@ export class Optics {
       tread:uniform(this.tyres.flatMap(t=>[t.rear,t.front])),
       riderSpeed:uniform(new T.Vector2()),riderUp:uniform([new T.Vector3(),new T.Vector3()]),
       angularRate:uniform(this.cameraFlow.angle),travelRate:uniform(this.cameraFlow.travel),measured:uniform(0),
+      landLight:uniform(new T.Vector2()),
       focal:uniform(new T.Vector2(.5,.5)),motion:uniform(1),grain:uniform(1),velo:uniform(0),fidelity:uniform(37),optics:uniform(1)}
     const sky=new T.Mesh(new T.SphereGeometry(2600,24,20),new T.ShaderMaterial({
       uniforms:light,side:T.BackSide,depthWrite:false,vertexShader:`varying vec3 dir;
         void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader:skyGLSL+`varying vec3 dir;void main(){gl_FragColor=vec4(skyColor(normalize(dir)),1.);}`}))
+      fragmentShader:skyGLSL+`varying vec3 dir;uniform float clearReach;
+        void main(){
+          vec3 d=normalize(dir),c=skyColor(d);
+          if(clearReach>.001){
+            float up=smoothstep(.0,.64,d.y),mu=max(0.,dot(d,sun));
+            vec3 dry=mix(vec3(.481,.982,1.821),vec3(.071,.259,.619),pow(up,.347));
+            dry+=lightTint*(.235*pow(mu,11.)+.524*pow(mu,323.)+42.*smoothstep(.999978,.999994,mu));
+            c=mix(c,dry,.972*clearReach);
+          }
+          gl_FragColor=vec4(c,1.);
+        }`}))
     sky.renderOrder=-999;sky.frustumCulled=false;world.add(sky);this.sky=sky
     this.camera=new T.OrthographicCamera(-1,1,1,-1,0,1)
     const pass=(source)=>{
@@ -685,8 +710,10 @@ export class Optics {
   resize(w,h,level,profile) {
     const target=[680000,1260000,2310000,8300000][level]
     const scale=min(Math.sqrt(target/(w*h)),window.devicePixelRatio||1)
-    const a=max(2,Math.round(w*scale)),b=max(2,Math.round(h*scale))
-    this.ren.setSize(a,b,false);this.main.setSize(a,b)
+    const width=max(2,Math.round(w*scale)),height=max(2,Math.round(h*scale))
+    this.ren.setSize(width,height,false)
+    const [a,b]=this.ren.getContext?.().detail?.resize(width,height,level)??[width,height]
+    this.main.setSize(a,b)
     this.meter.resize(a,b,level)
     const down=profile?.cloud||[3.7,3,2.6,2.48][level]
     const light=profile?.light||.5
@@ -708,6 +735,7 @@ export class Optics {
     }
   }
   finalPass(cityRide,optics){
+    if(cityRide?.korea?.film&&this.koreaFinish)return this.koreaFinish
     if(!optics||cityRide?.route.mode!=='tokyo')return this.finish
     const {riderSpeed,riderUp}=this.U
     riderSpeed.value.set(cityRide.speed,cityRide.guide.speed)
@@ -717,6 +745,8 @@ export class Optics {
   }
   render(speed,boost,optics,origin=0,cityRide=null){
     const {ren,main,haze,cam,U,light,world}=this
+    this.shower?.apply()
+    if(this.landKey)settleShadow(this.landKey,origin)
     cam.updateMatrixWorld()
     this.tyres[0].set(this.hero)
     this.tyres[1].set(this.friend)
@@ -735,7 +765,7 @@ export class Optics {
     const sun=new T.Vector3().copy(cam.position).addScaledVector(light.sun.value,500).project(cam)
     U.sunScreen.value.set(.5+.5*sun.x,.5+.5*sun.y)
     U.flare.value=sun.z<1?1-smooth(.84,1.08,max(Math.abs(sun.x),Math.abs(sun.y))):0
-    U.flare.value*=1.-light.storm.value
+    U.flare.value*=(1.-light.storm.value)*(1.-light.rain.value)
     U.boost.value=boost;U.velo.value=clamp(speed/17,0,1.55);U.optics.value=optics?1:0
     this.probe.update()
     const fresh=this.cut||this.lastShadowOrigin!==origin||this.lastView!==this.view
@@ -766,7 +796,10 @@ export class Optics {
     if(this.cut)this.meter.previousTime=undefined
     this.meter.run(ren,this.camera,this.view,light.now.value)
     if(U.useRelight.value&&this.surfaces.enabled)this.surfaces.draw(this)
-    ren.setRenderTarget(null);ren.render(this.finalPass(cityRide,optics),this.camera)
+    const gpu=ren.getContext?.()
+    if(gpu?.detail?.high)gpu.compose=main
+    try{ren.setRenderTarget(null);ren.render(this.finalPass(cityRide,optics),this.camera)}
+    finally{if(gpu?.pelagicGPU)gpu.compose=null}
     this.present?.(ren,this,origin)
   }
 }

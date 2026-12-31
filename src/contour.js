@@ -6,6 +6,14 @@ export const contourPattern=`
     float strap=ax-(.074-.013*smoothstep(.434,.535,y));
     float outer=.181-.074*smoothstep(.352,.431,y)-.012*smoothstep(.434,.535,y)-ax;
     float frontCut=min(outer,mix(v-y,strap,smoothstep(.433,.462,y)));
+    #ifdef YUNA_SCOOP
+      float q=ax*ax;
+      float scoop=.370+4.1*q+619.*q*q;
+      float strapIn=.088-.011*smoothstep(.433,.529,y);
+      float strapOut=.18-.069*smoothstep(.346,.440,y)-.013*smoothstep(.44,.53,y);
+      float frontPanel=mix((scoop-y)/(1.+ax*19.),ax-strapIn,smoothstep(.426,.451,y));
+      frontCut=min(strapOut-ax,frontPanel);
+    #endif
     float spineX=.038+.043*smoothstep(.397,.526,y);
     float racerBack=max(.327+.038*smoothstep(.018,.144,ax)-y,
       .017-abs(ax-spineX));
@@ -69,6 +77,14 @@ export const contourDye=`
     float tab=outer*piping(z+.004,.016)*(piping(y-hem-.032,.0017)+piping(y-hem-.038,.0009));
     float tag=printName(vec2(.5+x/.068,.5-(depth-.022)/.014))*backPanel;
     shorts=mix(shorts,inkFlash,clamp(.91*tab+(proofMode<.5?.78*tag:0.),0.,1.));
+    #ifdef YUNA_MARL
+      vec2 threadP=vec2(x+.34*z,y-.021*x);
+      float marl=yarn(threadP*vec2(183.,527.))*(1.-smoothstep(.55,1.95,length(fwidth(threadP*300.))));
+      float tuft=yarn(threadP*vec2(70.,190.));
+      float heather=.98+.11*marl+.056*tuft+.013*rib+.028*slack*ripple;
+      cloth=inkMain*(.92*heather-.157*piping(topEdge-.006,.00091)-.066*neckline);
+      shorts=base*(.942*heather-.099*seams-.048*grip-.06*belt-.051*edgeAA(panel));
+    #endif
     foldHeight=.00051*lowMask*(seams+slack*ripple)+.00048*topMask*(neckline+bevel+armFold*relief);
   }
 `

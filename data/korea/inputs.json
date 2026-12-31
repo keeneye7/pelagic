@@ -1,0 +1,201 @@
+[
+  {
+    "file": "N33E126.hgt.gz",
+    "origin": "Mapzen Terrain Tiles Skadi via AWS",
+    "notice": "USGS SRTM, GMTED2010 · NOAA ETOPO1",
+    "license": "Public domain",
+    "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N33/N33E126.hgt.gz",
+    "retrievedUTC": "2026-12-29T23:03:18Z",
+    "size": 2676291,
+    "sha256": "f2afdf1a7a09baa8c1c3f9e6adb7b3694c074324f96a828eeb2004fa9e65f8ed",
+    "lastModifiedUTC": "2016-04-23T10:40:18Z"
+  },
+  {
+    "file": "N34E126.hgt.gz",
+    "origin": "Mapzen Terrain Tiles Skadi via AWS",
+    "notice": "USGS SRTM, GMTED2010 · NOAA ETOPO1",
+    "license": "Public domain",
+    "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N34/N34E126.hgt.gz",
+    "retrievedUTC": "2026-12-29T23:03:31Z",
+    "size": 6280448,
+    "sha256": "c7edfbac8202bc00fcb24856299fae72b19928eccec1e5f61e085aae0b313c55",
+    "lastModifiedUTC": "2016-04-28T08:28:19Z"
+  },
+  {
+    "file": "N34E127.hgt.gz",
+    "origin": "Mapzen Terrain Tiles Skadi via AWS",
+    "notice": "USGS SRTM, GMTED2010 · NOAA ETOPO1",
+    "license": "Public domain",
+    "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N34/N34E127.hgt.gz",
+    "retrievedUTC": "2026-12-29T23:03:08Z",
+    "size": 5149488,
+    "sha256": "cdca1854bfa7a9e5277251278c49e26287edae2813d4ee77ac1e2321ba136518",
+    "lastModifiedUTC": "2016-04-23T22:27:50Z"
+  },
+  {
+    "file": "N35E126.hgt.gz",
+    "origin": "Mapzen Terrain Tiles Skadi via AWS",
+    "notice": "USGS SRTM, GMTED2010 · NOAA ETOPO1",
+    "license": "Public domain",
+    "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N35/N35E126.hgt.gz",
+    "retrievedUTC": "2026-12-29T23:03:29Z",
+    "size": 6006622,
+    "sha256": "36eb579b681e8da822084f764b73c04049b7e3fad5e9394a01b38fab9a72b7e0",
+    "lastModifiedUTC": "2016-04-27T03:49:06Z"
+  },
+  {
+    "file": "N35E127.hgt.gz",
+    "origin": "Mapzen Terrain Tiles Skadi via AWS",
+    "notice": "USGS SRTM, GMTED2010 · NOAA ETOPO1",
+    "license": "Public domain",
+    "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N35/N35E127.hgt.gz",
+    "retrievedUTC": "2026-12-29T23:03:05Z",
+    "size": 14668974,
+    "sha256": "f0c35f35561f62a65cebb6cb216f7903411accd076e3e60b7d53406a4daf6640",
+    "lastModifiedUTC": "2016-04-27T20:12:23Z"
+  },
+  {
+    "file": "N35E128.hgt.gz",
+    "origin": "Mapzen Terrain Tiles Skadi via AWS",
+    "notice": "USGS SRTM, GMTED2010 · NOAA ETOPO1",
+    "license": "Public domain",
+    "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N35/N35E128.hgt.gz",
+    "retrievedUTC": "2026-12-29T23:03:00Z",
+    "size": 12836160,
+    "sha256": "b13f3596bb594058a33eea1d0e9bfa646896eb8b20dd7d15d79d6216e5cca270",
+    "lastModifiedUTC": "2016-04-29T11:04:20Z"
+  },
+  {
+    "file": "N35E129.hgt.gz",
+    "origin": "Mapzen Terrain Tiles Skadi via AWS",
+    "notice": "USGS SRTM, GMTED2010 · NOAA ETOPO1",
+    "license": "Public domain",
+    "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N35/N35E129.hgt.gz",
+    "retrievedUTC": "2026-12-29T23:03:03Z",
+    "size": 6095710,
+    "sha256": "b8b03c1406bbdb432f848c8952e3d352958fb0dc7efab8e441c3df88e3dd324d",
+    "lastModifiedUTC": "2016-04-27T01:15:39Z"
+  },
+  {
+    "file": "N36E126.hgt.gz",
+    "origin": "Mapzen Terrain Tiles Skadi via AWS",
+    "notice": "USGS SRTM, GMTED2010 · NOAA ETOPO1",
+    "license": "Public domain",
+    "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N36/N36E126.hgt.gz",
+    "retrievedUTC": "2026-12-29T23:03:34Z",
+    "size": 6810923,
+    "sha256": "cc3ba98fc39b1c41ae78756165e3c18eb8afddc3003bc74dd4d2fdf057efe444",
+    "lastModifiedUTC": "2016-04-26T21:27:43Z"
+  },
+  {
+    "file": "N36E127.hgt.gz",
+    "origin": "Mapzen Terrain Tiles Skadi via AWS",
+    "notice": "USGS SRTM, GMTED2010 · NOAA ETOPO1",
+    "license": "Public domain",
+    "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N36/N36E127.hgt.gz",
+    "retrievedUTC": "2026-12-29T23:02:54Z",
+    "size": 13093831,
+    "sha256": "2c319768aa062b613d4195655fdbd20b8b61729f4c7a7b1cc0b27e46a6589676",
+    "lastModifiedUTC": "2016-04-27T10:16:06Z"
+  },
+  {
+    "file": "N36E128.hgt.gz",
+    "origin": "Mapzen Terrain Tiles Skadi via AWS",
+    "notice": "USGS SRTM, GMTED2010 · NOAA ETOPO1",
+    "license": "Public domain",
+    "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N36/N36E128.hgt.gz",
+    "retrievedUTC": "2026-12-29T23:02:57Z",
+    "size": 13521169,
+    "sha256": "6d38ba8e9dd7737c4c48bf2e348e96857315076cc39b21439ffbe104b1cc80d0",
+    "lastModifiedUTC": "2016-04-23T10:48:04Z"
+  },
+  {
+    "file": "N36E129.hgt.gz",
+    "origin": "Mapzen Terrain Tiles Skadi via AWS",
+    "notice": "USGS SRTM, GMTED2010 · NOAA ETOPO1",
+    "license": "Public domain",
+    "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N36/N36E129.hgt.gz",
+    "retrievedUTC": "2026-12-29T23:03:20Z",
+    "size": 8473868,
+    "sha256": "d643bf2de4344e6972fbe8c30c11f8b3f51b432e150553d6a90241b056fc76f2",
+    "lastModifiedUTC": "2016-04-23T10:28:09Z"
+  },
+  {
+    "file": "N37E126.hgt.gz",
+    "origin": "Mapzen Terrain Tiles Skadi via AWS",
+    "notice": "USGS SRTM, GMTED2010 · NOAA ETOPO1",
+    "license": "Public domain",
+    "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N37/N37E126.hgt.gz",
+    "retrievedUTC": "2026-12-29T23:02:49Z",
+    "size": 5990516,
+    "sha256": "50823f56c5b9574cd61d52ea1122a1377b922eb4ea568aff6da93b4e57dc59c8",
+    "lastModifiedUTC": "2016-04-26T21:00:30Z"
+  },
+  {
+    "file": "N37E127.hgt.gz",
+    "origin": "Mapzen Terrain Tiles Skadi via AWS",
+    "notice": "USGS SRTM, GMTED2010 · NOAA ETOPO1",
+    "license": "Public domain",
+    "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N37/N37E127.hgt.gz",
+    "retrievedUTC": "2026-12-29T23:02:52Z",
+    "size": 13027283,
+    "sha256": "ef253d549196ce2239cb8c8c85f912b7f660855dc2cdf969dd174d2689b44a11",
+    "lastModifiedUTC": "2016-04-27T00:53:57Z"
+  },
+  {
+    "file": "N37E128.hgt.gz",
+    "origin": "Mapzen Terrain Tiles Skadi via AWS",
+    "notice": "USGS SRTM, GMTED2010 · NOAA ETOPO1",
+    "license": "Public domain",
+    "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N37/N37E128.hgt.gz",
+    "retrievedUTC": "2026-12-29T23:03:11Z",
+    "size": 15221758,
+    "sha256": "9761db5f9d2b3f3fdc85e0c8d50e254e91369e7b5af657544a241db7f0c1a2e7",
+    "lastModifiedUTC": "2016-04-28T11:38:00Z"
+  },
+  {
+    "file": "N37E129.hgt.gz",
+    "origin": "Mapzen Terrain Tiles Skadi via AWS",
+    "notice": "USGS SRTM, GMTED2010 · NOAA ETOPO1",
+    "license": "Public domain",
+    "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N37/N37E129.hgt.gz",
+    "retrievedUTC": "2026-12-29T23:03:13Z",
+    "size": 5312050,
+    "sha256": "d82a05b8b18f2f49d4f209fdd65ba81a3fd153d2f2580f1201d62f3143c5bb6e",
+    "lastModifiedUTC": "2016-04-28T16:09:05Z"
+  },
+  {
+    "file": "N38E128.hgt.gz",
+    "origin": "Mapzen Terrain Tiles Skadi via AWS",
+    "notice": "USGS SRTM, GMTED2010 · NOAA ETOPO1",
+    "license": "Public domain",
+    "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi/N38/N38E128.hgt.gz",
+    "retrievedUTC": "2026-12-29T23:03:16Z",
+    "size": 8899199,
+    "sha256": "b211604c92e61f4e8b6bf66f43fa8d32fbaec0f88ed91a4bc5584b858e0364c5",
+    "lastModifiedUTC": "2016-04-26T04:57:14Z"
+  },
+  {
+    "file": "korea.osm.pbf",
+    "origin": "Geofabrik South Korea",
+    "notice": "© OpenStreetMap contributors",
+    "license": "ODbL-1.0",
+    "snapshotUTC": "2026-12-28T21:21:02Z",
+    "url": "https://download.geofabrik.de/asia/south-korea/south-korea-261228.osm.pbf",
+    "retrievedUTC": "2026-12-29T23:02:25Z",
+    "size": 296655412,
+    "sha256": "8fdb51465503006c5c310494a107546eb44480d866f96309a5a40e794dd9a365",
+    "lastModifiedUTC": "2026-12-28T23:45:39Z"
+  },
+  {
+    "file": "naturalearth.zip",
+    "origin": "Natural Earth 1:10m Admin 0 – Countries",
+    "version": "5.1.1",
+    "license": "Public domain",
+    "url": "https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_admin_0_countries.zip",
+    "retrievedUTC": "2026-12-29T23:03:28Z",
+    "size": 4930492,
+    "sha256": "ce1ac7036499a0edd641fbc093cd209a98f96a49d2eca8480aaacad35138a7f6",
+    "lastModifiedUTC": "2022-05-13T05:36:40Z"
+  }
+]

@@ -101,11 +101,11 @@ export function rideSurface(g,profile){
   const live=new BufferAttribute(new Float32Array(attr.count*4),4).setUsage(DynamicDrawUsage)
   g.setAttribute('living',live)
   attr.setUsage(DynamicDrawUsage)
-  let rest,patch,panels,serial=-1,drawn=false,surface
-  if(import.meta.env?.MODE==='ipad'){
-    surface={arrays:[point,live.array],revision:0}
-    for(const a of surface.arrays)a.pelagicPose=surface
-  }
+  let rest,patch,panels,serial=-1,drawn=false
+  // Opt-in dense reconstruction for the native drawing bridge and WebGPU.
+  // With no owner the JavaScript path below remains the only writer.
+  const surface={arrays:[point,live.array],revision:0,restore(d){unpose();apply(d)}}
+  for(const a of surface.arrays)Object.defineProperty(a,'pelagicPose',{value:surface})
   function unpose(){
     if(!drawn)return
     if(surface)surface.sent=false

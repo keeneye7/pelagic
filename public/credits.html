@@ -29,6 +29,8 @@
   <h2 lang="ko">코드와 그래픽</h2>
   <p lang="en">The original Pelagic code, procedural models, shaders and build tools are distributed under the <a href="./licenses/pelagic.txt">MIT licence</a>. The data and assets below retain their own terms.</p>
   <p lang="ko">Pelagic의 원본 소스 코드, 절차 생성 모델, 셰이더와 제작 도구는 <a href="./licenses/pelagic.txt">MIT 라이선스</a>로 배포합니다. 아래 자료에는 각각의 이용 조건이 적용됩니다.</p>
+  <p lang="en">WebGPU shaders · <a href="./licenses/gpu.txt">ShaderFrog, glslang, Naga and component notices</a></p>
+  <p lang="ko">WebGPU 셰이더 · <a href="./licenses/gpu.txt">ShaderFrog, glslang, Naga 및 구성 요소별 이용 조건</a></p>
   <p lang="en">3D engine <a href="./licenses/three.txt">Three.js r188 · MIT</a> · <a href="./licenses/fflate.txt">fflate 0.8.2 · MIT</a><br>
   Fonts <a href="./licenses/barlow.txt">Barlow Condensed</a> · <a href="./licenses/space-grotesk.txt">Space Grotesk</a> · <a href="./licenses/fontsource-space.txt">Fontsource notice</a> · SIL OFL 1.1</p>
   <p lang="ko">3D 엔진 <a href="./licenses/three.txt">Three.js r188 · MIT</a> · <a href="./licenses/fflate.txt">fflate 0.8.2 · MIT</a><br>
@@ -46,6 +48,14 @@
     Copyright 2026 Google LLC. <a href="./licenses/gnm.txt">Apache 2.0 및 구성 요소 고지</a>.
     얼굴과 몸의 형태와 관절 구성을 수정하고 가시성과 몸통 단면, 부위별 형상, 호흡과 운동 강도에 따른 세 가지 표정 변화를 계산해
     <code>heads.bin</code>, <code>surface.bin</code>, <code>body.bin</code>, <code>forms.bin</code>, <code>expressions.bin</code>에 압축했습니다.</p>
+  <p lang="en">Yuna’s facial shading uses spectral coefficients and a two-layer skin model adapted from
+    <a href="https://github.com/EddizEge/nobody/blob/285b40c7970913da2d9d978711de83ea645ffe45/src/cizici/renk.ts">Nobody</a>,
+    Copyright (c) 2026 Ediz Ege Mercan (<a href="./licenses/nobody.txt">MIT license</a>).
+    Pelagic computes a relative colour table for the existing character.</p>
+  <p lang="ko">유나의 피부색을 조절하는 표는
+    <a href="https://github.com/EddizEge/nobody/blob/285b40c7970913da2d9d978711de83ea645ffe45/src/cizici/renk.ts">Nobody</a>의
+    분광 계수와 두 층의 피부 모형을 기존 얼굴에 맞게 변형해 계산했습니다.
+    Copyright (c) 2026 Ediz Ege Mercan (<a href="./licenses/nobody.txt">MIT 라이선스</a>).</p>
   <p lang="en">Jingyu Zhou, Chenyang Zhou, Junjie Cao, Miles Macklin and Anka He Chen,
     <a href="https://ankachan.github.io/Projects/NeDO/">Neural Deformable Optimizer</a>
     (<a href="https://github.com/zhojyu/nedo">NeDO</a>, <a href="./licenses/nedo.txt">Apache 2.0</a>).
@@ -124,6 +134,11 @@
   <p lang="ko"><a href="https://polyhaven.com/license">Poly Haven · CC0</a>의 표면 사진과 노멀 맵을 사용했습니다.</p>
   <ul>
     <li><a href="https://polyhaven.com/a/asphalt_01">Asphalt 01</a> Dario Barresi, Charlotte Baglioni</li>
+    <li><a href="https://polyhaven.com/a/asphalt_02">Asphalt 02</a> Rob Tuytel</li>
+    <li><a href="https://polyhaven.com/a/concrete_moss">Concrete Moss</a> Rob Tuytel</li>
+    <li><a href="https://polyhaven.com/a/forest_leaves_03">Forest Leaves 03</a> Dimitrios Savva, Rob Tuytel</li>
+    <li><a href="https://polyhaven.com/a/jolcham_oak_bark_01">Jolcham Oak Bark 01</a> Charlotte Baglioni</li>
+    <li><a href="https://polyhaven.com/a/wet_mossy_concrete_wall">Wet Mossy Concrete Wall</a> Dario Barresi</li>
     <li><a href="https://polyhaven.com/a/coast_sand_01">Coast Sand 01</a> Rob Tuytel</li>
     <li><a href="https://polyhaven.com/a/concrete_wall_004">Concrete Wall 004</a> Dario Barresi, Charlotte Baglioni</li>
     <li><a href="https://polyhaven.com/a/grass_ground">Grass Ground</a> Charlotte Baglioni</li>
@@ -135,6 +150,8 @@
     <li><a href="https://polyhaven.com/a/rock_face_03">Rock Face 03</a> Dario Barresi, Rico Cilliers</li>
     <li><a href="https://polyhaven.com/a/snow_02">Snow 02</a> Rob Tuytel</li>
   </ul>
+  <p lang="en">The road textures above were resized and encoded locally. The oak leaf atlas was made for Pelagic with OpenAI ImageGen.</p>
+  <p lang="ko">주행용 표면 자료는 해상도와 압축 방식을 조정했습니다. 참나무 잎 묶음은 OpenAI ImageGen으로 제작했습니다.</p>
   <h2 lang="en">Coastal vegetation and geology</h2>
   <h2 lang="ko">해안의 식생과 지층</h2>
   <p lang="en">We clustered stems and leaves from <a href="https://polyhaven.com/license">Poly Haven · CC0</a> models and rebuilt the cliffs using colour, normals and depth from three rock scans.</p>

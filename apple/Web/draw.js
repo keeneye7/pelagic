@@ -146,7 +146,17 @@ export class DrawStream{
     if(!this.failed)try{
       const fault=window.pelagicSurface.qa&&window.pelagicSurface.tweak?.fault
       if(!fault||this.stats.renders<fault)link=this.catalog.get(key)
-      if(!link)throw Error('Missing Metal shader '+key)
+      if(!link){
+        // Keep the production fallback small. A QA run records the exact
+        // permutation needed to reproduce an omission in the offline pass.
+        if(window.pelagicSurface.qa&&!fault){
+          const head=s=>s.split('\n').filter(line=>/^#define (?:SHADER_|USE_|NUM_|DOUBLE_SIDED|FLIP_SIDED)/.test(line))
+          const vs=p[this.VERTEX_SHADER],fs=p[this.FRAGMENT_SHADER]
+          window.webkit?.messageHandlers.probe?.postMessage({missingProgram:{key,defines:[...new Set([...head(vs),...head(fs)])],
+            vertex:shaderKey(vs,''),fragment:shaderKey('',fs)}})
+        }
+        throw Error('Missing Metal shader '+key)
+      }
       p.name=++this.index
       this.linkShaderPair(p.name,link.slot)
     }catch(err){

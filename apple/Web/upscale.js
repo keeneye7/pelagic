@@ -1,4 +1,5 @@
 import {padTrainer} from './power.js'
+import {powerLifetime} from '../../src/trainer.js'
 import {FrameMotion} from './motion.js'
 import {DrawStream} from './draw.js'
 import {Pacing,balanced,quality,endurance,displayModes,displayLine} from './pacing.js'
@@ -22,14 +23,17 @@ export function createUpscaler(config){
   let mode=scales[4]?4:3
   try{const saved=localStorage.getItem(storage);if(saved!==null&&scales[Number(saved)])mode=Number(saved)}catch{}
   if(qa&&scales[config.mode])mode=config.mode
-  let stream=null,studioRenderer=null,rideRenderer=null
+  let stream=null,studioRenderer=null,rideRenderer=null,link=null
+  let queuedTime=0,blockedTime=0,completed=-1
   let active=false,gl,w=0,h=0,slots=[],bytes,inflight=0,timer=0,generation=0,drops=0
   let onError=()=>{},onRecovery=()=>{},probe
   const motion=new FrameMotion()
-  let inRide=false,localLaunch=false
+  let inRide=false,localLaunch=false,newDeparture=false
   const flowing=()=>!!(mode===4&&active&&stream&&inRide&&heat<2)
   let tick=0,work=0,report=null
-  const visibility=visible=>document.body.classList.toggle('pelagic-fx',visible)
+  // A final Metal command may finish after the canvas has moved to the
+  // rider or course editor. It must not obscure the embedded preview.
+  const visibility=visible=>document.body.classList.toggle('pelagic-fx',visible&&!stream?.editing)
   function reset(){
     motion.reset()
     clearTimeout(timer);timer=0
@@ -158,15 +162,47 @@ export function createUpscaler(config){
     }
   }
   return {
-    trainer:qa&&!config.simulated?()=>null:padTrainer,
+    trainer:qa&&!config.simulated?()=>null:change=>(link=padTrainer(change)),
     riding(active,fresh=false,local=false){
       inRide=active
+      if(active&&newDeparture){fresh=true;newDeparture=false}
+      // Pausing must preserve a newly detected outage until fresh samples
+      // arrive and the user explicitly elects to start or resume.
+      if(active&&link)link.signalGap=false
+      queuedTime=blockedTime=0
+      completed=-1
       localLaunch=!!(active&&fresh&&local&&stream?.backlog)
       motion.reset()
       if(fresh)report=null
       webkit.messageHandlers.power.postMessage({op:'ride',active,fresh})
     },
-    rideDelta(dt,elapsed){
+    // The worker owns ordered resource updates. Do not submit a third
+    // frame to a full queue, even when the 250 ms UI timeout has passed.
+    // Physics, power checks and the HUD still tick. Only the next picture
+    // consumes the accumulated display delta.
+    presentation(dt,raw=dt){
+      if(stream&&!stream.failed&&stream.backlog>=2){
+        const done=stats.accepted+stats.missed
+        if(completed!==done){blockedTime=0;completed=done}
+        blockedTime+=raw
+        queuedTime+=dt
+        if(qa)stats.queueSkips=(stats.queueSkips||0)+1
+        return {draw:false,dt:0,stalled:blockedTime*1000>=powerLifetime}
+      }
+      const span=queuedTime+dt
+      queuedTime=blockedTime=0
+      if(span>=.08)motion.reset()
+      return {draw:true,dt:span,stalled:false}
+    },
+    rideDelta(dt,elapsed,trainer=null){
+      // Display silence is not a lost power meter. Drop a bounded visual
+      // gap without billing the last wattage to the entire skipped interval.
+      // A real input gap, suspension or the native watchdog still stops us.
+      if(inRide&&trainer&&dt>1&&dt*1000<powerLifetime&&!trainer.signalGap&&trainer.read().valid){
+        motion.reset()
+        if(qa)stats.gapResets=(stats.gapResets||0)+1
+        return 0
+      }
       // WebKit may block while the first moving Metal scene uploads,
       // even after the menu drawable is ready. Discard at most one cold
       // gap during the first 250 ms of an offline, trainer-free start.
@@ -179,7 +215,9 @@ export function createUpscaler(config){
       if(qa)stats.marks.coldGap=Math.round(dt*1000)
       return 0
     },
-    report(ko){return '<small class="ride-display" id="ride-display">'+displayLine(report,ko)+'</small>'},
+    report(ko,summary=false){
+      return '<small class="ride-display" id="ride-display"'+(summary?' data-summary':'')+'>'+displayLine(report,ko,summary)+'</small>'
+    },
     createContext(canvas){
       if(!config.native)return null
       try{
@@ -219,7 +257,8 @@ export function createUpscaler(config){
         if(qa)stats.marks.firstScene=Math.round(performance.now())
       }finally{clearTimeout(timer)}
     },
-    home(){menuStart=performance.now()},
+    // Korea also departs via resume(), sometimes after the pairing sheet.
+    home(){menuStart=performance.now();newDeparture=true;report=null},
     menuInterval(now){
       const elapsed=now-menuStart
       return heat>=2||elapsed>35000?Infinity:heat||elapsed>9500?240:79
@@ -301,7 +340,7 @@ export function createUpscaler(config){
       globalThis.pelagicRideReport=summary=>{
         report=summary
         const node=document.getElementById('ride-display')
-        if(node)node.textContent=displayLine(report,document.documentElement.lang==='ko')
+        if(node)node.textContent=displayLine(report,document.documentElement.lang==='ko',node.hasAttribute('data-summary'))
       }
       globalThis.pelagicDisableFlow=disableFlow
       globalThis.pelagicSuspend=suspend

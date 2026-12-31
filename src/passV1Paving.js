@@ -123,6 +123,13 @@ export const pave=`
   float chips=max(.0,.891-.329*abrasion+.414*(stone-.131));
   chips*=1.-.33*roadAge*abrasion-.41*repair.g*repairs;
   vec3 paint=vec3(.777,.771,.704)*clamp(.846+1.45*luminance+.46*(dust-.16),.34,1.32);
+  #ifdef WAYSIDE_SEAL
+    vec4 gradedPass=wayPaving(vec2(lateral,along),1.-smoothstep(.04,.27,fwidth(along)));
+    float stonePass=clamp((gradedPass.g-.077)*5.3,-.247,.418);
+    float showPass=(1.-.93*snow)*(.88-.51*freshSeal)*(1.-.43*vCover);
+    pavement*=1.+stonePass*showPass;
+    chips*=mix(1.,gradedPass.w,showPass);
+  #endif
   pavement=mix(pavement,paint,marking*min(1.,chips));
   pavement*=1.-seam;
   // Chipped, uneven finish. The outer aggregate continues into the

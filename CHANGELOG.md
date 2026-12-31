@@ -1,6 +1,13 @@
 # Pelagic release notes
 
-[Web player](https://keeneye7.github.io/pelagic/) · [Production notes](https://keeneye7.github.io/) · [한국어 제작 노트](https://keeneye7.github.io/?lang=ko)
+[Web player](https://pelagic-ride.vercel.app/) · [Production notes](https://keeneye7.github.io/) · [한국어 제작 노트](https://keeneye7.github.io/?lang=ko)
+
+## Across Korea · 2026-12-31
+
+- Ride Incheon to Busan in 27 consecutive stages. The Korea browser includes 18 courses, 87 stages, 32 Seoul landmarks and a club of 24 people across five roles.
+- Compare the [Ihwaryeong descent, Jeju coast and Bukhan reservoir](docs/korea/wayside.ko.md). The original cycling worlds use selected parts of the road and lighting work. Wave and cloud looks are preserved.
+- Use WebGPU on supported devices or WebGL 2. The home screen, trainer controls, bookmarks, rain and aerial cameras are included. See [the iPad guide](apple/README.md).
+- [Render checks and limitations](docs/korea/landscape.ko.md) · [Map data and credits](docs/KOREA-DATA.ko.md)
 
 ## 1.1.0-preview.6 · Paceline · 2026-12-29
 

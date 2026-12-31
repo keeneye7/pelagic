@@ -1,23 +1,39 @@
 # Pelagic
 
-**1.1.0-preview.6 · 페이스라인**　[English](README.md) · [조작법](PLAY.ko.md) · [도쿄 빌드](threert/README.ko.md) · [변경 기록](CHANGELOG.md)
+[English](README.md) · [조작법](PLAY.ko.md) · [변경 기록](CHANGELOG.md)
 
-스미다 공원 벚꽃 아래에서 출발해 파트너와 번갈아 선두를 맡아 보세요. 아사쿠사 쪽으로 이어지는 선로 아래에서 유람선을 만날 수 있습니다. Pelagic은 실내 자전거로 16개 코스를 달리는 오픈소스 게임입니다. 블루투스 파워미터와 스마트 트레이너를 지원하며 키보드로도 체험할 수 있습니다.
+**[게임 시작](https://pelagic-ride.vercel.app/?lang=ko) · [국토종주 열기](https://pelagic-ride.vercel.app/?lang=ko&korea=cross) · [이화령 내리막 출발](https://pelagic-ride.vercel.app/?lang=ko&korea=kr-cross-14&m=1405&camera=chase&person=yuna&bike=road)**
 
-<a href="https://keeneye7.github.io/pelagic/?route=tokyo&amp;team=pair&amp;as=san&amp;order=follow&amp;kit=tide&amp;renderer=webgl&amp;lang=ko"><img width="49%" src="docs/qa/paceline/sumida-webgl.jpg" alt="스미다강 노을 속에서 유나를 따라가는 김산"></a>
-<a href="https://keeneye7.github.io/pelagic/?route=surf&amp;team=pair&amp;as=san&amp;order=follow&amp;kit=tide&amp;renderer=webgl&amp;lang=ko"><img width="49%" src="docs/qa/paceline/surf-webgl.jpg" alt="두 사람이 파도 안쪽을 달리며 남긴 물자국"></a>
+인천에서 부산까지 27구간을 이어 달리거나, 성수대교 아래 강변과 유나가 달리는 이화령 숲길을 둘러보세요. Pelagic은 기존 도쿄·알프스·파도·구름 등을 포함한 16개 모드와 한국 18코스 87구간을 담은 오픈소스 실내 자전거 게임입니다. 지원하는 블루투스 파워미터, 스마트 트레이너 또는 키보드로 달릴 수 있습니다.
+
+[![유나가 문경 쪽으로 내려가는 이화령 숲길](docs/korea/wayside/ihwa-after.webp)](https://pelagic-ride.vercel.app/?lang=ko&korea=kr-cross-14&m=1405&camera=chase&person=yuna&bike=road)
+
+## 국토종주와 한국 코스
+
+구간과 인물, 카메라를 고른 뒤 **라이딩 시작**을 누르세요. 다음 구간으로 넘어가도 누적 거리와 시간, 에너지가 이어집니다. 중간에 멈출 때는 책갈피를 저장하세요. 같은 브라우저의 같은 사이트에서 이어 달릴 수 있습니다.
+
+- **고갯길**　[기존 풍경으로 같은 굽이 열기](https://pelagic-ride.vercel.app/?lang=ko&korea=kr-cross-14&m=1405&camera=chase&person=yuna&bike=road&scenery=classic)에서 난간과 낙석 방지망, 햇빛 아래의 포장과 숲의 깊이를 비교해 보세요.
+- **물가**　[북한강](https://pelagic-ride.vercel.app/?lang=ko&korea=kr-bukhan-02&m=10803&camera=chase&person=yuna&bike=road), [제주](https://pelagic-ride.vercel.app/?lang=ko&korea=kr-jeju-01&m=14800&camera=chase&person=yuna&bike=road), [성수대교](https://pelagic-ride.vercel.app/?lang=ko&korea=seongsu)에서 출발할 수 있습니다.
+- **인물과 명소**　[인물 도감](https://pelagic-ride.vercel.app/?lang=ko&korea=people)에서 회원 24명의 다섯 가지 역할을 살펴보세요. 서울 코스에는 명소 32곳이 있습니다.
+
+[전후 비교](docs/korea/wayside.ko.md) · [그리기 비용과 검증](docs/korea/landscape.ko.md) · [지도 데이터와 출처](docs/KOREA-DATA.ko.md) · [iPad 사용법](apple/PLAY.ko.md)
+
+## 도쿄와 파도
+
+<a href="https://pelagic-ride.vercel.app/?route=tokyo&amp;team=pair&amp;as=san&amp;order=follow&amp;kit=tide&amp;renderer=webgl&amp;lang=ko"><img width="49%" src="docs/qa/paceline/sumida-webgl.jpg" alt="스미다강 노을 속에서 유나를 따라가는 김산"></a>
+<a href="https://pelagic-ride.vercel.app/?route=surf&amp;team=pair&amp;as=san&amp;order=follow&amp;kit=tide&amp;renderer=webgl&amp;lang=ko"><img width="49%" src="docs/qa/paceline/surf-webgl.jpg" alt="두 사람이 파도 안쪽을 달리며 남긴 물자국"></a>
 
 ## 시작하기
 
-[도쿄에서 출발](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=ko) · [파도에서 출발](https://keeneye7.github.io/pelagic/?route=surf&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=ko) · [파트너와 출발 지점 선택](https://keeneye7.github.io/?lang=ko#pair)
+[도쿄에서 출발](https://pelagic-ride.vercel.app/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=ko) · [파도에서 출발](https://pelagic-ride.vercel.app/?route=surf&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=ko) · [파트너와 출발 지점 선택](https://keeneye7.github.io/?lang=ko#pair)
 
-**장비 없이 체험**을 누르면 바로 달릴 수 있습니다. 공개 웹판에는 16개 코스와 가상 동료가 포함됩니다. 도쿄 파트너 주행을 포함한 모든 코스에서 Three.js r188의 WebGL 2 렌더러를 사용합니다. [온라인 수업](docs/PACELINE.ko.md#수업-열기)은 서버를 따로 열어야 합니다.
+**장비 없이 체험**을 누르면 바로 달릴 수 있습니다. 웹에서 가상 동료와 함께 달릴 수 있습니다. 지원 기기에서는 WebGPU를 쓰며, 호환이 필요할 때는 WebGL 2를 사용합니다. [온라인 수업](docs/PACELINE.ko.md#수업-열기)은 서버를 따로 열어야 합니다.
 
 도쿄에서는 `C`로 옆 시점을 골라 바퀴살과 난간이 스쳐 지나가는 모습을 보세요. 파도에서는 체험 중에 `0`을 누르거나 파워 숫자를 누르면 페달을 멈춥니다. 두 보드가 각자의 속도로 남긴 거품이 흩어집니다. 한 번 더 누르면 다시 페달을 밟습니다.
 
 ### 로컬에서 실행하기
 
-기본판은 Node.js 22.12 이상, 도쿄 SDK 도구는 Node.js 24 이상에서 사용하세요. 처음에는 영어로 열립니다. 상단에서 **한국어**를 선택하세요.
+아래 명령은 Node.js 24에서 실행하세요. 처음에는 영어로 열립니다. 상단에서 **한국어**를 선택하세요.
 
 ```sh
 git clone https://github.com/keeneye7/pelagic.git
@@ -27,7 +43,7 @@ npm run build
 npm run play
 ```
 
-**장비 없이 체험** 또는 **트레이너 연결**을 선택합니다. 아래 링크는 [기본 로컬 플레이어](http://127.0.0.1:4952/?lang=ko)에서 열립니다. 자동 조향이 켜져 있습니다. 브라우저에서 화살표로 체험 출력과 방향을 조절합니다. `C`는 6가지 시점, `V`는 빛, `H`는 계기판 표시, `Esc`는 일시정지입니다.
+**장비 없이 체험** 또는 **트레이너 연결**을 선택합니다. 아래 링크는 [기본 로컬 플레이어](http://127.0.0.1:4952/?lang=ko)에서 열립니다. 자동 조향이 켜져 있습니다. 브라우저에서 화살표로 체험 출력과 방향을 조절합니다. `C`는 시점 전환, `V`는 빛, `H`는 계기판 표시, `Esc`는 일시정지입니다.
 
 | 주행 방식 | 먼저 해 볼 일 |
 | --- | --- |
@@ -38,9 +54,11 @@ npm run play
 
 [![커플 라이딩의 주행 순서와 의상을 고르는 화면](docs/qa/paceline/pair-ko.jpg)](docs/PACELINE.ko.md)
 
+한국 코스가 들어 있는 단일 파일은 `npm run portable:korea`로 만듭니다. 로컬에서 한국 코스를 바로 열려면 `npm run build` 후 `npm run korea -- --ko`를 실행합니다. 포트가 바뀌면 저장한 책갈피가 보이지 않을 수 있습니다.
+
 ## 별도 실험 빌드에서 ThreeRT로 달리기
 
-공개 웹판은 WebGL 2로 달립니다. 아래 명령으로 [ThreeRT](https://github.com/meshy-dev/ThreeRT/tree/ef37e1b73975e2f86ffa4ed3725b2a88318b4283)의 지형 스트리밍 기능을 더합니다. 같은 폴더에서 Node 24 이상과 Git으로 실행하세요. 첫 실행 때 SDK를 받고 저장소에 있는 자료로 도쿄를 만듭니다.
+기본 게임에서 별도 SDK 없이 도쿄를 달릴 수 있습니다. 아래 명령으로 [ThreeRT](https://github.com/meshy-dev/ThreeRT/tree/ef37e1b73975e2f86ffa4ed3725b2a88318b4283)의 지형 스트리밍 기능을 더합니다. 같은 폴더에서 Node 24 이상과 Git으로 실행하세요. 첫 실행 때 SDK를 받고 저장소에 있는 자료로 도쿄를 만듭니다.
 
 ```sh
 npm run tokyo:setup
@@ -53,7 +71,7 @@ npm run tokyo:play
 | 브라우저 | 로컬 파트너 주행 중 WebGPU로 지형을 읽습니다. 다른 모드나 지원하지 않는 환경에서는 WebGL로 이어집니다. | [스미다 공원](http://127.0.0.1:4952/?route=tokyo&team=pair&renderer=threert&lang=ko)에서 **장비 없이 체험**을 선택합니다. |
 | Apple Silicon Mac | 지원 GPU에서 Metal 레이 쿼리를 쓰는 ThreeRT 하이브리드 앱입니다. 도쿄 전용이며 키보드나 읽기 전용 파워미터로 달립니다. | [Mac 앱 만들기](threert/README.ko.md#mac-앱). `I`로 설정을 열고 `L`로 언어를 바꿉니다. |
 | [iPad와 iPhone](apple/PLAY.ko.md) | 기존 오프라인 Metal 렌더러와 기기별 MetalFX를 사용합니다. | 빌드 8은 커플 시점, 테마, 강사 수업을 지원합니다. |
-| 단일 HTML | WebGL로 16개 코스에서 오프라인 주행과 가상 동료를 지원합니다. | `npm run portable`로 `releases/Pelagic.html`을 만듭니다. 온라인 방에는 서버가 필요합니다. |
+| 단일 HTML | 기존 16개 모드에서 오프라인 주행과 가상 동료를 지원합니다. | `npm run portable`로 `releases/Pelagic.html`을 만듭니다. 온라인 방에는 서버가 필요합니다. |
 
 [![석양에 물든 스미다강과 다가오는 유람선](docs/qa/paceline/river.jpg)](docs/PACELINE.ko.md)
 
@@ -109,6 +127,8 @@ npm run tokyo:play
 
 ## 검증과 재사용
 
+- `npm run build:vercel`은 가공 지도 다운로드와 출처를 포함한 정적 파일을 만듭니다. 배포는 별도입니다.
+- `node tools/korea/audit-wayside.mjs`로 87구간에서 두 품질 단계로 도로의 경계를 검사할 수 있습니다.
 - `npm run verify`로 단위 테스트, 가상 트레이너, 코스 검사, 기본판 빌드를 실행합니다. `dist`를 다시 만들면 `npm run tokyo:web`으로 도쿄 렌더러를 붙여 주세요.
 - `npm run audit:formation -- --long`은 모든 코스에서 그룹, 선두, 후미를 검사합니다. `npm run audit:rooms -- --all`은 온라인 주행을 검사합니다.
 - `npm run build:pages`로 [공개 웹판](threert/README.ko.md#정적-호스팅)을 만듭니다. 기본 빌드에는 도쿄 실험용 SDK가 필요 없습니다.
@@ -116,9 +136,11 @@ npm run tokyo:play
 
 [검증 기록](docs/VERIFY.md) · [조사 자료](docs/paceline-sources.csv) · [재사용할 스킬](skills/README.ko.md) · [기여 방법](CONTRIBUTING.md)
 
-[호라이즌 제작 노트](https://keeneye7.github.io/pelagic-horizon.html?lang=ko) · [호라이즌 다운로드](https://github.com/keeneye7/pelagic/releases/tag/v1.1.0-preview.2) · [1.0 플레이](https://keeneye7.github.io/pelagic/v1/?lang=ko)
+[호라이즌 제작 노트](https://keeneye7.github.io/pelagic-horizon.html?lang=ko) · [호라이즌 다운로드](https://github.com/keeneye7/pelagic/releases/tag/v1.1.0-preview.2) · [1.0 플레이](https://pelagic-ride.vercel.app/v1/?lang=ko)
 
 ## 라이선스
+
+한국 지도 데이터베이스는 [© OpenStreetMap 기여자](https://www.openstreetmap.org/copyright)의 자료로 만들었으며 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)으로 제공합니다. [가공 데이터 내려받기](https://pelagic-ride.vercel.app/korea/database.zip) · [출처](public/korea/db/CREDITS.txt) · [CMU 보행 자료와 조건](public/korea/models/people/GAIT.txt) · [외부 자산 고지](public/credits.html)
 
 라이더 데이터에는 [GNM v4](public/licenses/gnm.txt)에서 가공한 형상과 [NeDO](public/licenses/nedo.txt)로 계산한 옷의 변위가 들어갑니다. ZIP 파일은 [fflate](public/licenses/fflate.txt)로 처리합니다.
 

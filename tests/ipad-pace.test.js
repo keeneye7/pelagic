@@ -98,3 +98,12 @@ test('Pause and finish report real frame timing only when enough drawables were 
   assert.equal(displayLine({heat:'0',fps:60},true),'')
   assert.equal(displayLine({heat:2,fps:'<script>'},false),'Peak thermal state Serious')
 })
+
+test('only the finished ride adds measured long intervals without shifting Resume',()=>{
+  const report={heat:1,fps:58.6,over50:4,longestMS:112}
+  assert.match(displayLine(report,true,true),/50ms 초과 4회 · 최장 112ms/)
+  assert.match(displayLine(report,false,true),/Over 50 ms × 4 · Longest 112 ms/)
+  assert.doesNotMatch(displayLine(report,true),/최장/)
+  assert.doesNotMatch(displayLine({...report,fps:0},false,true),/Longest/)
+  assert.doesNotMatch(displayLine({...report,over50:'<b>'},false,true),/Longest|<b>/)
+})

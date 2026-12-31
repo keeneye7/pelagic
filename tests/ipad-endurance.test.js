@@ -1,10 +1,11 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {createUpscaler} from '../apple/Web/upscale.js'
+import {coursePreview} from '../apple/Web/coursePreview.js'
 
 function environment(t,stored='4'){
   const names=['document','localStorage','prompt','WebGLRenderingContext','WebGL2RenderingContext',
-    'webkit','pelagicRideReport','pelagicDisableFlow','pelagicSuspend','pelagicThermal','pelagicProbe']
+    'webkit','pelagicRideReport','pelagicDisableFlow','pelagicSuspend','pelagicThermal','pelagicProbe','pelagicPower']
   const old=names.map(name=>Object.getOwnPropertyDescriptor(globalThis,name))
   t.after(()=>names.forEach((name,i)=>{
     if(old[i])Object.defineProperty(globalThis,name,old[i])
@@ -159,4 +160,140 @@ test('a cold Metal upload is never a fake second of movement or an automatic pau
   app.riding(true,true,true)
   app.riding(false)
   assert.equal(app.rideDelta(1.037,0),1.037)
+})
+
+test('Korean preview borrows the studio canvas and restores Metal on close, including delayed presents',t=>{
+  environment(t)
+  const visible=[]
+  document.body.classList.toggle=(_,v)=>visible.push(v)
+  const pad=createUpscaler({supported:true,native:true,flow:true,tweak:{}})
+  const stream=pad.createContext({})
+  const metal={name:'metal'},web={name:'web'}
+  const sky={name:'ride texture'}
+  const probe={last:[1],filter:null,filtered:sky}
+  const optics={ren:metal,present:pad.present,probe,meter:{previousTime:1},indirect:{valid:true}}
+  let sizes=0
+  const g={ren:metal,optics,pixelScale:.35,lastRoute:{},scene:{environment:sky},
+    makeRenderer:()=>web,resize:()=>sizes++}
+  const leave=coursePreview(pad,g)
+  assert.equal(g.ren,web)
+  assert.equal(optics.ren,web)
+  assert.equal(optics.present,null)
+  assert.equal(g.pixelScale,1)
+  assert.ok(stream.editing)
+  stream.notify()
+  assert.equal(visible.at(-1),false)
+  assert.equal(g.scene.environment,null)
+  let disposed=0
+  probe.filtered={dispose:()=>disposed++}
+  leave();leave()
+  assert.equal(g.ren,metal)
+  assert.equal(optics.ren,metal)
+  assert.equal(optics.present,pad.present)
+  assert.equal(g.pixelScale,.35)
+  assert.equal(g.scene.environment,sky)
+  assert.equal(probe.filtered,sky)
+  assert.equal(g.lastRoute,null)
+  assert.equal(optics.meter.previousTime,undefined)
+  assert.equal(optics.indirect.valid,false)
+  assert.equal(sizes,1)
+  assert.equal(disposed,1)
+  assert.equal(stream.editing,false)
+  stream.notify()
+  assert.equal(visible.at(-1),true)
+})
+
+test('Korea window also suspends full-screen presentation in WebGL compatibility mode',t=>{
+  environment(t)
+  const pad=createUpscaler({supported:true,native:false,flow:false,tweak:{}})
+  const ren={},sky={}
+  const optics={ren,present:pad.present,probe:{filtered:sky},meter:{},indirect:{}}
+  const g={ren,optics,pixelScale:.56,scene:{environment:sky},resize(){}}
+  const leave=coursePreview(pad,g)
+  assert.equal(optics.present,null)
+  assert.equal(g.ren,ren)
+  assert.equal(g.scene.environment,sky)
+  leave()
+  assert.equal(optics.present,pad.present)
+  assert.equal(optics.probe.filtered,sky)
+  assert.equal(g.pixelScale,.56)
+})
+
+test('bounded display gaps are skipped only on a live iPad ride with continuous, fresh power',t=>{
+  const {events}=environment(t)
+  const pad=createUpscaler({supported:true,native:true,tweak:{},qa:true})
+  pad.createContext({})
+  pad.bind(()=>{},()=>({}),()=>{},()=>{})
+  const trainer={read:()=>({valid:true,watts:0})}
+  assert.equal(pad.rideDelta(1.2,30,trainer),1.2)
+  pad.riding(true,true)
+  for(const dt of [.08,1,1.001,1.21,2.499,2.5,4]){
+    assert.equal(pad.rideDelta(dt,30,trainer),dt>1&&dt<2.5?0:dt)
+    assert.equal(pad.rideDelta(dt,30),dt)
+    assert.equal(pad.rideDelta(dt,30,{...trainer,signalGap:true}),dt)
+    assert.equal(pad.rideDelta(dt,30,{read:()=>({valid:false})}),dt)
+  }
+  assert.equal(globalThis.pelagicProbe().gapResets,3)
+  pad.riding(false)
+  assert.equal(pad.rideDelta(1.2,30,trainer),1.2)
+  assert.deepEqual(events.map(x=>x.active),[true,false])
+})
+
+test('a saturated Metal queue stops submissions while the controller clock continues',t=>{
+  environment(t)
+  const pad=createUpscaler({supported:true,native:true,tweak:{},qa:true})
+  const stream=pad.createContext({})
+  pad.bind(()=>{},()=>({}),()=>{},()=>{})
+  pad.riding(true)
+  stream.backlog=2
+  for(let i=0;i<9;i++)assert.deepEqual(pad.presentation(.25),{draw:false,dt:0,stalled:false})
+  stream.stats.accepted++
+  assert.equal(pad.presentation(.25).stalled,false)
+  stream.backlog=1
+  assert.deepEqual(pad.presentation(.125),{draw:true,dt:2.625,stalled:false})
+  assert.equal(pad.presentation(.25).dt,.25)
+  stream.backlog=2
+  for(let i=0;i<9;i++)assert.equal(pad.presentation(.25).stalled,false)
+  assert.equal(pad.presentation(.25).stalled,true)
+  assert.equal(globalThis.pelagicProbe().queueSkips,20)
+  pad.riding(false);pad.riding(true)
+  stream.backlog=0
+  assert.deepEqual(pad.presentation(.03),{draw:true,dt:.03,stalled:false})
+})
+
+test('pausing preserves a detected sensor outage even when the first returning packet arrived before the delayed frame',t=>{
+  environment(t)
+  const pad=createUpscaler({supported:true,native:true,tweak:{},qa:true,simulated:true})
+  const link=pad.trainer(()=>{})
+  let now=1200
+  link.clock=link.wall=()=>now
+  link.set('waiting')
+  const power=()=>link.measurement({at:now,source:'CPS',bytes:[0,0,177,0]})
+  power()
+  pad.riding(true,true)
+  now+=2510
+  power()
+  assert(link.signalGap&&link.recovering&&link.read().valid)
+  pad.riding(false)
+  assert(link.signalGap&&link.recovering)
+  now+=250
+  power()
+  assert(!link.recovering&&link.signalGap)
+  pad.riding(true)
+  assert.equal(link.signalGap,false)
+})
+
+test('home to a Korean departure resets display history once, a manual resume keeps it',t=>{
+  const {events}=environment(t)
+  const pad=createUpscaler({supported:true,native:true,tweak:{}})
+  pad.home()
+  pad.riding(true)
+  pad.riding(false)
+  pad.riding(true)
+  pad.riding(false)
+  pad.home()
+  pad.riding(true)
+  assert.deepEqual(events.map(x=>[x.active,x.fresh]),[
+    [true,true],[false,false],[true,false],[false,false],[true,true]
+  ])
 })

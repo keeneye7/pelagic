@@ -1,4 +1,4 @@
-import {Trainer} from '../../src/trainer.js'
+import {Trainer,powerLifetime} from '../../src/trainer.js'
 import {loadingFor} from '../../src/ftms.js'
 
 // CoreBluetooth owns the link and the control-point state machine. The game
@@ -69,6 +69,38 @@ export class PadTrainer extends Trainer {
     super(change,sender,clock)
     this.wall=wall
   }
+  reset(){
+    super.reset()
+    this.capture={CPS:-Infinity,FTMS:-Infinity}
+    this.lastPower=-Infinity
+    this.signalGap=false
+    this.since=-Infinity
+  }
+  measurement({source,bytes,at}){
+    if(!this.connected||!(source==='CPS'||source==='FTMS')||!Number.isFinite(at))return
+    // CoreBluetooth and WebKit run on different queues. Age the reading
+    // from capture, never from delivery. A late CPS packet must not undo a
+    // newer crank reading, nor suppress a separate FTMS cadence packet.
+    const age=this.wall()-at
+    if(age< -250||age>=powerLifetime)return
+    const stamp=this.clock()-Math.max(0,age)
+    if(stamp<this.capture[source])return
+    this.capture[source]=stamp
+    const before=this.received
+    this.feed(source,new Uint8Array(bytes),stamp)
+    if(this.received===before)return
+    if(Number.isFinite(this.lastPower)&&stamp-this.lastPower>=powerLifetime){
+      this.signalGap=true
+      this.since=stamp
+    }
+    this.lastPower=Math.max(this.lastPower,stamp)
+  }
+  // After an outage, one isolated notification (including a CPS/FTMS pair)
+  // should not make the resume button flash back on. A new link and a
+  // manual pause with uninterrupted power need no additional confirmation.
+  get recovering(){
+    return this.signalGap&&this.lastPower-this.since<150
+  }
   post(op,body={}){
     this.bt.postMessage({op,session:this.version,...body})
   }
@@ -108,12 +140,7 @@ export class PadTrainer extends Trainer {
           this.change?.(this)
         }
         break
-      case 'measurement':{
-        const age=this.wall()-event.at
-        if(this.connected&&age>=-250&&age<500&&['CPS','FTMS'].includes(event.source))
-          this.feed(event.source,new Uint8Array(event.bytes))
-        break
-      }
+      case 'measurement':this.measurement(event);break
       case 'control':this.control?.notice(event);break
       case 'failed':
         this.releaseIssue||=!!event.uncertain
@@ -128,4 +155,35 @@ export function padTrainer(change){
   const link=new PadTrainer(change,webkit.messageHandlers.power)
   globalThis.pelagicPower=event=>link.receive(event)
   return link
+}
+
+// Keep the two tap targets in place across signal and FTMS transitions.
+// A finger already on the device button must never land on Resume.
+export function updatePowerPanel(host,trainer,t,ko,sourceError,locked=false){
+  const row=host.querySelector('[data-power-panel]')
+  if(!row)return false
+  const {valid}=trainer.read()
+  const blocked=!valid||trainer.recovering
+  const status=!trainer.connected?'disconnected':!valid?'stale':blocked?'waiting':
+    sourceError==='stale'||trainer.signalGap?'recovered':'ready'
+  const key=status+':'+locked+':'+ko
+  if(row.dataset.state===key)return true
+  row.dataset.state=key
+  const play=row.querySelector('[data-action="resume"]')
+  const device=row.querySelector('[data-action="device"]')
+  const label=(button,text)=>{
+    button.title=text
+    button.setAttribute('aria-label',text)
+    button.lastChild.textContent=text
+  }
+  label(play,blocked?(ko?'신호 대기':'Waiting'):t.play)
+  label(device,blocked?t.again:t.source)
+  play.disabled=!!(blocked||locked)
+  play.className=blocked?'secondary':'primary'
+  device.className=blocked?'primary':'secondary'
+  row.querySelector('[role="status"]').textContent=status==='recovered'?
+    (ko?'파워 신호가 돌아왔습니다. 출력을 확인한 뒤 직접 재개하세요.':
+      'Power readings have returned. Check the power before resuming.'):
+    status==='ready'?(ko?'파워 신호 정상':'Power signal ready'):t[status]
+  return true
 }

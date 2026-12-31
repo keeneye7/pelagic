@@ -1,3 +1,4 @@
+import {skyModes} from './weather.js'
 import {cameraCount} from './riderCamera.js'
 import {atlasNames} from './atlas/route.js'
 // A single explicit local bookmark. Keep only information needed to find
@@ -35,7 +36,7 @@ export function readPlace(storage){
   try{
     const p=JSON.parse((storage??localStorage).getItem(key))
     if(!p||p.v!==1||!modes.includes(p.mode)||!valid(p.s,1e9)||!valid(p.clock,1e8)
-      ||!index(p.light,3)||!index(p.pov,cameraCount-1))return null
+      ||!index(p.light,skyModes.length-1)||!index(p.pov,cameraCount-1))return null
     const point={v:1,mode:p.mode,s:p.s,clock:p.clock,light:p.light,pov:p.pov}
     if(p.mode==='tour'){
       if(!index(p.leg,6)||!index(p.lap,25000))return null

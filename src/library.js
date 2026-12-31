@@ -12,7 +12,7 @@ const en={
   proportions:'Body tuning',features:'Face tuning',
   hint:'Borrow one set of adjustments and keep the rest of your rider.',input:'Rider name',enter:'Choose a name for this rider.',
   transfer:'Applied',sheet:'Character sheet',desc:'Compare angles and export individual items',
-  json:'Save settings',load:'Open settings',error:'Choose a Pelagic rider JSON or ZIP file.',bad:'Could not render this view. Try opening it again.',
+  json:'Save settings',load:'Open settings',error:'Choose Open Studio JSON or a Pelagic rider JSON or ZIP file.',bad:'Could not render this view. Try opening it again.',
   close:'Close',studio:'Studio',lineup:'Lineup',pieces:'Items',bikes:'Bikes',view:'Scene',png:'Save PNG',zip:'Export ZIP',
   contents:'ZIP includes the sheet, three reference views, four items, both bikes, a scene and the rider settings.',
   defaultName:'Rider',device:'Only in this browser',mine:'Saved',preset:'Starter',ready:'Preparing the file…'
@@ -24,7 +24,7 @@ const ko={
   proportions:'체형 조절값',features:'얼굴 조절값',
   hint:'선택한 항목만 가져오고 다른 설정은 유지합니다.',input:'라이더 이름',enter:'라이더 이름을 입력해 주세요.',
   transfer:'적용 완료',sheet:'캐릭터 시트',desc:'여러 각도로 보고 아이템별 이미지 저장',
-  json:'설정 저장',load:'설정 열기',error:'Pelagic 라이더 JSON 또는 ZIP 파일을 선택해 주세요.',bad:'이미지를 만들지 못했어요. 다시 열어 주세요.',
+  json:'설정 저장',load:'설정 열기',error:'Open Studio JSON 또는 Pelagic 라이더 JSON·ZIP 파일을 선택해 주세요.',bad:'이미지를 만들지 못했어요. 다시 열어 주세요.',
   close:'닫기',studio:'스튜디오',lineup:'라인업',pieces:'아이템',bikes:'자전거',view:'장면',png:'PNG 저장',zip:'ZIP 내보내기',
   contents:'ZIP에 시트, 기준 사진 3장, 아이템 4종, 로드와 MTB, 현재 장면과 라이더 설정이 들어갑니다.',
   defaultName:'라이더',device:'이 브라우저에만 보관',mine:'보관함',preset:'기본',ready:'파일 만드는 중…'

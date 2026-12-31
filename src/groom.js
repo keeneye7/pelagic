@@ -1,11 +1,49 @@
+import {assemble} from './assembly.js'
 import {compactLocks} from './sceneCells.js'
 import * as T from 'three'
 import {V,paint} from './models.js'
 import {waves,sable,slipstream,tiedWave,looseBangs,wisps} from './waves.js'
 import {RideStrands} from './rideStrands.js'
+import {isYuna} from './openStudio/look.js'
 import {tailMotion} from './portraitMotion.js'
 import {tones,tints,kits,haircut} from './fit.js'
 import {TAU,PI,cos,sin,mix,smooth,rng} from './route.js'
+
+// Indexed ribbons can contain several hundred thousand faces. Accumulate
+// their area vectors in the same index order and Float32 precision as
+// BufferGeometry.computeVertexNormals, giving the display a chance to
+// update between blocks. The mesh stays off-screen until its seam is fit.
+export function* ribbonNormals(g){
+  const block=3*16384
+  if(!g.index||g.index.count<block){g.computeVertexNormals();return}
+  const p=g.attributes.position.array,faces=g.index.array
+  const n=new Float32Array(p.length)
+  for(let start=0;start<faces.length;start+=block){
+    const end=Math.min(faces.length,start+block)
+    for(let i=start;i<end;i+=3){
+      const a=3*faces[i],b=3*faces[i+1],c=3*faces[i+2]
+      const ux=p[c]-p[b],uy=p[c+1]-p[b+1],uz=p[c+2]-p[b+2]
+      const vx=p[a]-p[b],vy=p[a+1]-p[b+1],vz=p[a+2]-p[b+2]
+      const x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx
+      n[a]+=x;n[a+1]+=y;n[a+2]+=z
+      n[b]+=x;n[b+1]+=y;n[b+2]+=z
+      n[c]+=x;n[c+1]+=y;n[c+2]+=z
+    }
+    yield
+  }
+  for(let start=0;start<n.length;start+=block){
+    const end=Math.min(n.length,start+block)
+    for(let i=start;i<end;i+=3){
+      const x=n[i],y=n[i+1],z=n[i+2]
+      const scale=1/(Math.sqrt(x*x+y*y+z*z)||1)
+      n[i]=x*scale;n[i+1]=y*scale;n[i+2]=z*scale
+    }
+    if(end<n.length)yield
+  }
+  const normals=new T.BufferAttribute(n,3)
+  normals.needsUpdate=true
+  g.setAttribute('normal',normals)
+}
 
 // An elliptic ribbon with parallel-transport frames. Tip taper, parting,
 // flyaways and dye variation survive a full turn, including backlighting.
@@ -45,11 +83,17 @@ class Locks {
       }
     }
   }
-  build(root,material=sable){
+  build(root,material=sable){return assemble(this.meshSteps(root,material))}
+  *meshSteps(root,material=sable){
     const g=new T.BufferGeometry()
-    for(const [field,values,dim] of [['position',this.pos,3],['color',this.rgb,3],['uv',this.uv,2],['tangentHair',this.tangent,3]])
+    for(const [field,values,dim] of [['position',this.pos,3],['color',this.rgb,3],['uv',this.uv,2],['tangentHair',this.tangent,3]]){
       g.setAttribute(field,new T.Float32BufferAttribute(values,dim))
-    g.setIndex(this.index);g.computeVertexNormals()
+      if(this.pos.length>100000)yield
+    }
+    g.setIndex(this.index)
+    yield
+    yield* ribbonNormals(g)
+    yield
     const normals=g.attributes.normal,norm=V(),other=V()
     for(let k=0;k<this.edges.length;k+=2){
       const i=this.edges[k],j=i+this.edges[k+1]
@@ -65,7 +109,7 @@ const dye=new T.MeshStandardMaterial({vertexColors:true,roughness:.527})
 // Follow geodesics over a fitted cranium. The roots meet the hairline,
 // and each ribbon turns in the direction of the fastening at the nape.
 // A shared base mesh prevents gaps even when the camera looks up.
-function sweptHair(root,locks,low,female,crop=false,roots=null){
+function* sweptHair(root,locks,low,female,crop=false,roots=null){
   const nx=192,ny=36
   const pole=crop?V(-.081,.883,.462).normalize():low?V(0,-.163,.987).normalize():V(0,.792,.611).normalize()
   const color=locks.color
@@ -98,6 +142,7 @@ function sweptHair(root,locks,low,female,crop=false,roots=null){
   }
   const base=new Locks(0)
   for(let i=0;i<=nx;i++){
+    if(i%12===0)yield
     const a=(i/nx-.5)*TAU,point=curve(a)
     for(let j=0;j<=ny;j++){
       const t=j/ny
@@ -116,9 +161,10 @@ function sweptHair(root,locks,low,female,crop=false,roots=null){
     }
   }
   for(let j=0;j<=ny;j++)base.edges.push(j,nx*(ny+1))
-  base.build(root)
+  yield* base.meshSteps(root)
   if(roots)return
   for(let i=0;i<267;i++){
+    if(i%16===0)yield
     const a=((i+.18*sin(i*2.3))/267-.5)*TAU
     const point=curve(a)
     const airy=i%7===2
@@ -178,14 +224,15 @@ export function chignon(root,color){
 }
 
 
-function shortCut(root,locks,female){
-  sweptHair(root,locks,false,female,true)
+function* shortCut(root,locks,female){
+  yield* sweptHair(root,locks,false,female,true)
   // Two banks part off-centre. The hair follows the dome from the
   // crown, then each lock bends independently over the forehead.
   for(const side of [-1,1]){
     const main=side===1
     const count=main?118:74
     for(let j=0;j<count;j++){
+      if(j%16===0)yield
       const v=(j+.27*sin(3.71*j))/count
       const x=main?-.026+.081*v:-.029-.033*v
       const fold=sin(3.1*v),t=sin(71.29*j)
@@ -211,7 +258,7 @@ function shortCut(root,locks,female){
 // A side part grows from the scalp, arcs up and out of the forehead,
 // then turns behind each temple. The three layers deliberately terminate
 // at different depths. Short flyaways cross the edges of the denser hair.
-function ripple(locks,fringe,female,helmet=false){
+function* ripple(locks,fringe,female,helmet=false){
   const swept=fringe==='swept',slick=fringe==='slick'
   const part=swept?-33:slick?-18:-9
   const scale=female?.000954:.001
@@ -248,6 +295,7 @@ function ripple(locks,fringe,female,helmet=false){
     // the moving nape so it never forms a second, rigid lower hairline.
     const clip=rng(s>0?23170:9471)
     for(let j=0;j<231;j++){
+      if(j%20===0)yield
       const a=(j+clip())/231*1.29
       const curl=.07*(clip()-.5),spread=clip(),u=clip()
       const end=84+13*u-42*smooth(.46,1.23,a)+3.4*sin(a*16)
@@ -266,6 +314,7 @@ function ripple(locks,fringe,female,helmet=false){
     // the same guide, so there is no hard join at the crown.
     const guides=109
     for(let i=0;i<guides*4;i++){
+      if(i%20===0)yield
       const group=Math.floor(i/guides)
       const wisp=group>1,main=group===0
       const f=(i%guides+.16+.63*random())/guides
@@ -314,6 +363,7 @@ function ripple(locks,fringe,female,helmet=false){
     }
     // A second, fine section extends the sideburns into the temple.
     for(let i=0;i<63;i++){
+      if(i%20===0)yield
       const u=(i+random())/63,j=jitter()*2,k=jitter()
       const x=74+6*u+j,z=-53+31*u+1.8*k
       const end=-5-13*u-6*sin(3.1*u)+5*jitter()
@@ -325,6 +375,7 @@ function ripple(locks,fringe,female,helmet=false){
     // locks. Their lighter tips break up the edge above the forehead.
     const comb=rng(s>0?878651:219448)
     for(let i=0;i<143;i++){
+      if(i%20===0)yield
       const f=(i+comb())/143,j=2*comb()-1,d=2*comb()-1,w=comb()
       const peak=19+15*f+7*j,depth=6.9*d-34*f
       const xo=part+s*(1.3+5.6*f+1.4*j)
@@ -343,6 +394,7 @@ function ripple(locks,fringe,female,helmet=false){
     // Light, uneven curtains in front of the main sweep. Their ends curl
     // back inwards so the hair has a visible thickness in profile.
     if(!slick)for(let i=0;i<137;i++){
+      if(i%20===0)yield
       const thick=i<24,fine=i>=59
       const u=((i%24)+random())/24
       const j=jitter(),k=jitter(),v=jitter()
@@ -423,7 +475,7 @@ function helmetLocks(locks,style){
 export function rideFringe(gear,p,style){
   const locks=new Locks(tints[p.tint])
   helmetLocks(locks,style)
-  if(style==='swell')ripple(locks,p.fringe,p.model==='female',true)
+  if(style==='swell')assemble(ripple(locks,p.fringe,p.model==='female',true))
   if(style==='bob')curtain(locks,style,true)
   if(style==='wave')for(const side of [-1,1])for(let i=0;i<22;i++){
     const k=i/22,a=side*Math.PI*.47*k,x=sin(a),z=cos(a)
@@ -535,26 +587,35 @@ function pony(root,color,style,accent,side=0){
     if(end)end.position.set(flex(-.249)*x,-.249+.241*flex(-.249)*z,.056+flex(-.249)*z)
   }
 }
-export function groom(root,p){
+export function groom(root,p,layered=false,frontPanel=null){
+  return assemble(groomSteps(root,p,layered,frontPanel))
+}
+// Keep the same geometry and strand ordering for a synchronous portrait
+// and a distant pedestrian fitted over multiple ride frames.
+export function* groomSteps(root,p,layered=false,frontPanel=null){
   const style=haircut(p),female=p.model==='female',color=tints[p.tint]
   const locks=new Locks(color)
   if(style==='wave'){
     const skin=paint(tones[p.skin])
-    sweptHair(root,locks,false,female,false,skin)
-    return waves(root,locks,p.fringe,female,skin)
+    yield* sweptHair(root,locks,false,female,false,skin)
+    return yield* waves(root,locks,p.fringe,female,skin,layered,frontPanel)
   }
   if(style==='swell'){
-    sweptHair(root,locks,false,female,true,paint(tones[p.skin]))
-    ripple(locks,p.fringe,female)
-    wisps(locks,p.fringe,female,true)
+    yield* sweptHair(root,locks,false,female,true,paint(tones[p.skin]))
+    yield* ripple(locks,p.fringe,female)
+    yield* wisps(locks,p.fringe,female,true)
   }else if(style==='crop'){
-    shortCut(root,locks,female)
+    yield* shortCut(root,locks,female)
   }else{
-    sweptHair(root,locks,style==='knot',female)
+    yield* sweptHair(root,locks,style==='knot',female)
     if(['bob','half','long'].includes(style))curtain(locks,style)
-    looseBangs(locks,p.fringe,female,style==='cascade')
+    const studio=isYuna(p)&&style==='cascade'
+    looseBangs(locks,p.fringe,female,style==='cascade',studio?paint(tones[p.skin]):null,layered)
+    if(studio&&p.fringe!=='slick')yield* wisps(locks,p.fringe,female)
   }
-  locks.build(root,sable)
+  yield
+  yield* locks.meshSteps(root,sable)
+  yield
   if(style==='knot'){chignon(root,color);return null}
   if(['crop','swell','bob','long'].includes(style))return null
   const ties=new T.Group();root.add(ties)

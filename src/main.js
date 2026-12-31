@@ -20,12 +20,15 @@ import './instrument.css'
 import {plan,readPlan,savePlan,partners,equipment,replaceMember,Formation,teamKits} from './formation.js'
 import {teamSheet,togetherButton,hudTeam,teamReadings,groupSummary,riderName} from './groupMenu.js'
 import {catalog,starterByName} from './wardrobe.js'
-import {cameraCount,frontView,followView,driveView} from './riderCamera.js'
+import {rainMode,readSky,skyModes} from './weather.js'
+import {cameraCount,frontView,followView,driveView,droneView,birdView} from './riderCamera.js'
 import {readRider,storedRider,styling,choices} from './fit.js'
 import {openStudio} from './studio.js'
 import {DefaultLoadingManager as loading} from 'three'
 import {asset} from './assets.js'
+import {entrance,firstWorld} from './launchState.js'
 import {Engine} from './engine.js'
+import {selection,swapSurface,detailChoice,detailModes,detailLabels,detailHint} from './graphics.js'
 import {FrameBudget} from './quality.js'
 import {Ride} from './ride.js'
 import {stepForDisplay} from './displayPose.js'
@@ -37,18 +40,25 @@ import {Freeride,prepareFreeride} from './freeride.js'
 import {Route,chapters,clamp} from './route.js'
 import {Trainer} from './trainer.js'
 import {RideSound} from './audio.js'
+import './radio.css'
+import {openRadio,fmName} from './radio.js'
 import {ko,en,btn,modal,menuHTML,hudHTML,icon,routeGallery} from './ui.js'
 
 import {nativeRoomSocket} from '../apple/Web/roomSocket.js'
 import {createUpscaler} from '../apple/Web/upscale.js'
+import {updatePowerPanel} from '../apple/Web/power.js'
+import {padHome,savedMode,rememberMode,revealRoute,preset} from '../apple/Web/departure.js'
+import '../apple/Web/departure.css'
+import {coursePreview} from '../apple/Web/coursePreview.js'
 const pad=import.meta.env.MODE==='ipad'&&globalThis.pelagicSurface?createUpscaler(globalThis.pelagicSurface):null
 
 const byId=id=>document.getElementById(id)
-const canvas=byId('ride'),ui=byId('ui')
+let canvas=byId('ride')
+const ui=byId('ui')
 const style=document.createElement('div')
 ui.after(style)
-const opts={language:'en',theme:'lagoon',guidance:true,tokyoRT:false,quality:4,relight:true,pov:0,alpinePov:1,sound:true,
-  reference:165,assist:true,companion:true,collect:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}
+const opts={language:'en',theme:'lagoon',guidance:true,tokyoRT:false,quality:4,detail:0,relight:true,pov:0,alpinePov:1,weather:0,sound:true,
+  reference:165,assist:true,crossSpeed:true,companion:true,collect:false,reduced:matchMedia('(prefers-reduced-motion: reduce)').matches}
 try{
   const v=JSON.parse(localStorage.getItem('pelagic.settings.v1')||'{}')
   for(const key of Object.keys(opts))if(typeof v[key]===typeof opts[key])opts[key]=v[key]
@@ -58,6 +68,11 @@ opts.quality=clamp(Math.round(opts.quality),0,4)
 opts.alpinePov=clamp(Math.round(opts.alpinePov),0,cameraCount-1)
 opts.pov=clamp(Math.round(opts.pov),0,cameraCount-1)
 const query=new URLSearchParams(location.search)
+opts.weather=readSky(query.get('weather'),clamp(Math.round(opts.weather),0,skyModes.length-1))
+opts.detail=detailChoice(opts.detail)
+const detailRequest=detailModes.indexOf(query.get('detail'))
+const koreaFile=typeof __PELAGIC_KOREA_FILE__!=='undefined'&&__PELAGIC_KOREA_FILE__
+const koreaLink=query.has('korea')||query.get('route')==='korea'||(koreaFile&&!query.has('route')&&!query.has('studio'))
 // The public page never installs the research bundle. Do not let a
 // stored preview preference or an old link trigger a renderer hand-off.
 opts.tokyoRT=tokyoPack()&&query.get('renderer')==='threert'
@@ -90,11 +105,16 @@ function switchLanguage(lang){
 }
 localizePage()
 const preview=[146,406,765,17340,24638,518,518,81,476,7214,17340,...atlasNames.map(id=>places[id].entry)]
-let mode=Math.max(0,modes.indexOf(query.get('route')||'tour'))
+const lastRoute=pad&&!query.has('route')&&!koreaLink?savedMode(modes):null
+let mode=entrance.mode??lastRoute??Math.max(0,modes.indexOf(query.get('route')||(koreaLink?'voyage':'tour')))
 const g=new Engine(),aud=new RideSound()
+// Opt-in baseline for matched review links. Do not write this to settings
+// or a ride bookmark, and never touch trainer, clock or camera inputs.
+g.wayside=query.get('scenery')!=='classic'
 if(!pad&&tokyoPack()&&!(typeof __PELAGIC_PACKED__!=='undefined'&&__PELAGIC_PACKED__))g.tokyo=new TokyoPlayer(canvas)
 let ride,hardware=false,stats,screen='loading',panel='',panelFrom='',uiTime=0,lastUi=-.2
 let studio=null
+let korea=null,hubRequest=0,standby=null
 let team,teamDraft,personal=null,mate=null
 const nativeRooms=!!(pad&&globalThis.webkit?.messageHandlers?.rooms)
 const offlineFile=typeof __PELAGIC_PACKED__!=='undefined'&&__PELAGIC_PACKED__
@@ -457,6 +477,16 @@ function trainerChanged(x){
       if(x.control.reason==='release'){pause('unconfirmed');return}
     }
   }
+  if(pad&&panel==='pause'&&hardware){
+    // Stop/disarm acknowledgements can arrive between touch-down and
+    // touch-up. Leave the controls in place while only the warning changes.
+    const slot=style.querySelector('[data-release-note]')
+    if(slot){
+      slot.innerHTML=releaseWarning()
+      updatePowerPanel(style,x,t,t===ko,sourceError,pad.critical||switchingGraphics)
+      return
+    }
+  }
   if(panel==='device'||panel==='pause'||panel==='summary'||panel==='team')show(panel)
   else if(isStart()&&!panel)homeControls()
 }
@@ -467,7 +497,7 @@ function options(){
   g.tokyo?.sync(opts.tokyoRT,personal??g.hero.profile)
   g.optics.relight=opts.relight
   g.reduced=opts.reduced;g.companion=!!ride.networkRide||!ride.alone&&opts.companion;g.effects.collect=opts.collect
-  g.pov=ride.startView??(ride.alpine||ride.powder?opts.alpinePov:opts.pov);ride.assist=opts.assist;ride.reference=opts.reference
+  g.pov=ride.korea?.view??ride.startView??(ride.alpine||ride.powder?opts.alpinePov:opts.pov);ride.assist=opts.assist;ride.reference=opts.reference
   ride.collect=opts.collect;ride.companion=!ride.networkRide&&g.companion
   aud.active=opts.sound&&!silentTrial
   if(!aud.active)aud.stop()
@@ -493,6 +523,7 @@ function menuRide(){
   const start=place?.s??preview[mode]
   ride=place&&mode===10?newRide():atMarker(new Ride({mode:modes[mode],reference:opts.reference,start,route:routeForMode()}),place)
   if(place)g.clock=place.clock
+  else ride.skyMode=opts.weather
   ride.crank=1.21;ride.guide.s=start+17
   options()
   g.render(ride,0,true)
@@ -508,8 +539,23 @@ function pointName(p){
   return t.modes[modes.indexOf(p.mode)]+(p.mode==='tour'?'  ·  '+(p.leg+1)+'/7':'')
 }
 function homeControls(){
-  ui.innerHTML=menuHTML(t,mode,trainer.connected,soundBtn()+btn('fullscreen',t.full,'full')+btn('options',t.settings,'tuning'),
+  if(pad){
+    ui.innerHTML=padHome({t,mode,ride,paired:trainer.connected,opts,pad,pov:g.pov,
+      top:btn('fm',fmName(t===ko),'','round','FM')+soundBtn(),team:togetherButton(team,t===ko),
+      place:place?pointName(place):'',korea:standby?korea.departure(ride,t===ko):null})+releaseWarning()
+    revealRoute(ui)
+    return
+  }
+  if(entrance.refresh&&!panel&&isStart())entrance.refresh({opts,gpu:!!g.gpu,fit:g.hero.profile,connected:trainer.connected,notice:releaseWarning(),
+    marker:place?{mode,title:pointName(place)}:null})
+  ui.innerHTML=menuHTML(t,mode,trainer.connected,btn('fm',fmName(t===ko),'','round','FM')+soundBtn()+btn('fullscreen',t.full,'full')+btn('options',t.settings,'tuning'),
     place?pointName(place):'',togetherButton(team,t===ko))+releaseWarning()
+  if(!offlineFile||koreaFile){
+    const label=t===ko?'한국 라이딩':'Ride Korea'
+    const traverse=t===ko?'국토종주':'Incheon–Busan'
+    ui.querySelector('.lead-links').insertAdjacentHTML('beforeend',btn('korea',label,'journey','kr-entry',label)+
+      btn('cross',traverse,'','kr-entry kr-cross',traverse))
+  }
   if(modes[mode]==='tokyo'&&g.tokyo?.available){
     const label=opts.tokyoRT?'ThreeRT':'WebGL'
     const chip=btn('tokyo',t===ko?'도쿄 렌더러 선택':'Choose Tokyo renderer','','renderer-tag',label)
@@ -517,6 +563,8 @@ function homeControls(){
   }
 }
 function home(staged=false){
+  standby=null
+  korea?.leave()
   silentTrial=false
   releasePair()
   if(place&&place.mode!==modes[mode])place=null
@@ -527,14 +575,14 @@ function home(staged=false){
 }
 function controls(){
   ui.innerHTML=hudHTML(t,hardware,
-    btn('camera',t.view+' (C)','view')+(ride.mountain&&!ride.route.atlas?btn('season',(ride.powder?t.skyChange:t.weather)+' (V)',(ride.powder?ride.route.storm:ride.route.snow)?'sun':'snow'):btn('season',t.lightMode+' (V)',ride.skyMode===1?'sky':'sun'))+
-    (!ride.networkRide&&(mode===0||ride.tour||ride.mountain)?btn('skip',t.next+' (N)','nextLeg'):'')+
-    btn('sound',aud.active?t.soundOff:t.soundOn,aud.active?'sound':'mute')+btn('pause',t.pause+' (Esc)','pause'),ride.mountain,ride.route.atlas?ride.route.mode:null)
+    btn('camera',t.view+' (C)','view')+(ride.skyMode===rainMode?btn('season',t.lightMode+' (V)','rain'):ride.mountain&&!ride.route.atlas?btn('season',(ride.powder?t.skyChange:t.weather)+' (V)',(ride.powder?ride.route.storm:ride.route.snow)?'sun':'snow'):btn('season',t.lightMode+' (V)',ride.skyMode===1?'sky':'sun'))+
+    (ride.korea?btn('korea-map',t===ko?'한국 코스 (N)':'Korea routes (N)','journey'):!ride.networkRide&&(mode===0||ride.tour||ride.mountain)?btn('skip',t.next+' (N)','nextLeg'):'')+
+    btn('sound',aud.active?t.soundOff:t.soundOn,aud.active?'sound':'mute')+btn('pause',t.pause+' (Esc)','pause'),ride.mountain,ride.route.atlas&&!ride.korea?ride.route.mode:null)
   if(ride.mountain){
     let line=''
     let hi=ride.route.axis(0,2),lo=ride.route.axis(ride.route.length,2)
     if(ride.route.atlas){
-      if(!ride.route.park)byId('alt').title=t.waterLevel
+      if(!ride.route.park&&!ride.korea)byId('alt').title=t.waterLevel
       lo=hi
       for(let s=0;s<=ride.route.length;s+=4){
         const h=ride.route.axis(s,2)
@@ -551,6 +599,7 @@ function controls(){
   }
   byId('hud').querySelector('.gauges').insertAdjacentHTML('beforeend',hudTeam(ride,t===ko))
   if(ride.route.atlas&&opts.guidance)byId('hud').querySelector('.stage').insertAdjacentHTML('beforeend','<div id="ahead-place"></div>')
+  if(ride.korea)korea.hud(byId('hud'),t===ko)
   byId('hud').classList.toggle('hidden',hidden)
   byId('hud').classList.toggle('minimal',!opts.collect||ride.mountain)
   byId('hints').style.opacity=0
@@ -574,16 +623,20 @@ function begin(trial=false,online=false){
   hardware=trainer.connected
   if(hardware&&!trainer.read().valid){show('device');return}
   if(trainer.state==='connecting'||trainer.state==='scanning'){show('device');return}
+  if(standby&&!online){startKorea(standby.next);return}
   resetInput()
   hidePanel();screen='ride';poster=false;hidden=false;uiTime=0;demo=156;sourceError=''
   lastPedal=demo
   ride=newRide(!online&&(!trial||query.has('team'))&&opts.companion&&team.kind==='pair')
   if(place)g.clock=place.clock
+  else ride.skyMode=opts.weather
   ride.crank=1.21
   silentTrial=trial
   if(online)startRoomRide(online)
   else if(!trial||query.has('team'))connectPair(true)
-  if(!place&&query.get('view')==='drive')ride.startView=driveView
+  if(!place&&query.get('view')==='drone')ride.startView=droneView
+  else if(!place&&query.get('view')==='bird')ride.startView=birdView
+  else if(!place&&query.get('view')==='drive')ride.startView=driveView
   else if(!place&&query.get('view')==='chase')ride.startView=0
   else if(trial)ride.startView=query.get('view')==='follow'?followView:frontView
   options()
@@ -625,7 +678,7 @@ function pause(reason=''){
   aud.stop();screen='paused';sourceError=reason;storageNote='';resetInput()
   if(hardware){
     // Blur or a manual pause can get here before the stale-feed frame.
-    if(!trainer.read().valid)trainer.control?.disable()
+    if(!trainer.read().valid||trainer.signalGap||reason==='display'||reason==='stale')trainer.control?.disable()
     else trainer.control?.stop()
   }
   if(ride.networkRide){
@@ -634,9 +687,15 @@ function pause(reason=''){
   show('pause')
 }
 function resume(){
+  if(switchingGraphics)return
+  if(ride.korea&&ride.waiting){
+    korea.prepare(ride,true)
+    show('pause')
+    return
+  }
   if(pad?.critical){show('pause');return}
   budget.restart();pad?.restart()
-  if(hardware&&!trainer.read().valid){show('device');return}
+  if(hardware&&(!trainer.read().valid||trainer.recovering)){show('device');return}
   sourceError='';hidePanel();resetInput();aud.unlock()
   screen='ride';previous=performance.now();hidden=false;controls()
   pad?.riding(true)
@@ -654,6 +713,7 @@ function finish(){
   aud.stop();show('summary')
 }
 function chapterTitle(index){
+  if(ride.korea)return korea.title(ride,t===ko)
   if(ride.route?.atlas)return locationTitle(ride.route.mode,index,t===ko)
   const biome=ride.mountain?'':chapters[index]?.[t===ko?'ko':'en']
   if(ride.tour)return (ride.leg+1)+'/7  ·  '+(ride.powder?t.modes[9]:ride.extreme?t.modes[ride.route.snow?8:7]:ride.alpine?t.modes[ride.route.snow?6:5]:biome)
@@ -671,9 +731,10 @@ function readings(){
   byId('km').textContent=short(ride.distance/1000)
   byId('watch').textContent=clock(ride.time)
   byId('leg').textContent=chapterTitle(ride.r.ch)
+  if(ride.korea)korea.readings(byId('hud'),ride,t===ko)
   const ahead=byId('ahead-place')
   if(ahead){
-    const next=nextPlace(ride,t===ko)
+    const next=ride.korea?korea.next(ride,t===ko):nextPlace(ride,t===ko)
     ahead.textContent=next?metres(next.distance)+'　→　'+next.name:''
   }
   if(ride.mountain){
@@ -688,6 +749,10 @@ function readings(){
   byId('effort').style.background=w<opts.reference?'var(--mint)':w>1.34*opts.reference?'#fd6633':'#ffdd87'
   byId('source').textContent=hardware?data.valid?(trainer.device?.name||'BLE')+' · '+data.source:t.lost:t.demo+' · '+t.ql[g.level]
   const renderer=g.tokyo?.label(t===ko)
+  if(hardware&&data.valid&&ride.route.info?.group==='cross'){
+    const speedMode=ride.usingTrainerSpeed?(t===ko?'센서 속도':'Sensor speed'):(t===ko?'출력 기반':'Power model')
+    byId('source').textContent+=' · '+speedMode
+  }
   if(renderer)byId('source').textContent+=' · '+renderer
   byId('source').parentNode.classList.toggle('fault',hardware&&!data.valid)
   const relay=hardware?trainer.control:null,off=byId('release')
@@ -726,10 +791,11 @@ const large=(id,text,ico='',css='secondary')=>btn(id,text,ico,css,text)
 function tracker(){
   const val=trainer.read(),name=safeName(trainer.device?.name||t.device)
   const state=trainer.reason||trainer.state
+  const speed=trainer.wheelSpeed()
   const msg=trainer.connected?(val.valid?t.ready:val.age>5200?t.stale:t.waiting):t[state]||''
   return `<strong>${name}</strong><div class="live">${val.valid?Math.round(val.watts):'—'} <small>W</small>
     ${val.cadence===null?'—':Math.round(val.cadence)} <small>RPM</small></div>
-    <small class="${val.valid?'':'caution'}">${msg} ${val.valid?val.source:''}</small>`
+    <small class="${val.valid?'':'caution'}">${msg} ${val.valid?val.source:''}${val.valid&&speed!==null?' · FTMS '+(speed*3.6).toFixed(1)+' km/h':''}</small>`
 }
 function controlCard(){
   if(!trainer.connected)return ''
@@ -785,11 +851,129 @@ function editRider(preview=null){
     previous=performance.now()
   },preview)
 }
+// The Korean atlas is lazy, local and independent of the public world IDs.
+// Its chooser borrows the existing canvas only while the workout is stopped.
+let leaveCoursePreview=null
+async function openKorea(tab='scenes',link=null){
+  if((offlineFile&&!koreaFile)||ride?.networkRide||panel==='korea')return
+  if(screen==='ride')pause()
+  if(!isStart()&&screen!=='paused')return
+  resetInput()
+  const request=++hubRequest
+  panel='korea'
+  ui.inert=true
+  style.innerHTML=`<div class="veil kr-loading" role="status">${t.geo}</div>`
+  const initialScene=link?.get('korea')
+  try{
+    if(!korea){
+      const {createSession}=await import('./korea/session.js')
+      const created=await createSession(g)
+      if(request!==hubRequest)return
+      korea=created
+    }
+    if(request!==hubRequest||panel!=='korea')return
+    if(pad)leaveCoursePreview=coursePreview(pad,g)
+    korea.open({host:style,ko:t===ko,tab,query:link,opts,demo,
+      hardware:isStart()?trainer.connected:hardware,
+      initialScene:/^(0?[1-9]|1[01])$/.test(initialScene)?initialScene:'01',
+      active:isStart()?null:ride,
+      stageHome:pad&&isStart()?selectKorea:null,
+      draft:standby&&!link&&isStart()?{...standby.draft,plan:ride.korea,weather:ride.skyMode}:null,
+      language:lang=>{switchLanguage(lang);settings()},
+      depart:startKorea,dismiss:dismissKorea})
+  }catch(error){
+    console.error(error)
+    if(request!==hubRequest)return
+    dismissKorea()
+    const note=document.createElement('p')
+    note.className='attention';note.role='alert'
+    note.textContent=t===ko?'한국 코스를 열 수 없습니다. 파일을 확인한 뒤 다시 시도해 주세요.':
+      'Korea routes are unavailable. Check the game files and try again.'
+    ;(style.querySelector('.panel')??ui).append(note)
+    setTimeout(()=>note.remove(),6500)
+  }
+}
+function dismissKorea(){
+  hubRequest++
+  korea?.close()
+  if(!ride.korea)korea?.leave()
+  else g.korea.keep(ride.route,ride.incoming)
+  hidePanel()
+  options()
+  g.render(ride,0,isStart())
+  if(isStart())homeControls()
+  else{controls();show('pause')}
+}
+// Choosing a departure is a preview only. No ride time, resistance
+// commands, speaker activation or automatic restart from this path.
+function selectKorea(next,draft){
+  if(!isStart()||next.paused)return
+  hubRequest++
+  korea.close()
+  hidePanel()
+  releasePair()
+  korea.accept(next)
+  ride=next.ride
+  standby={next,draft}
+  place=null
+  options()
+  g.render(ride,0,true)
+  homeControls()
+}
+function startKorea(next){
+  const homeStart=isStart()
+  if(homeStart&&!next.paused)next.ride.startedAt=Date.now()
+  standby=null
+  const fresh=homeStart||next.paused
+  const fromDevice=homeStart?trainer.connected:hardware
+  hubRequest++
+  korea.close()
+  hidePanel()
+  releasePair()
+  korea.accept(next)
+  ride=next.ride
+  hardware=next.imported?false:fromDevice
+  if(next.settings){
+    const {theme,...values}=next.settings
+    Object.assign(opts,values)
+    if(g.gpu&&values.detail!=null){
+      g.gpu.detail.mode=detailModes[detailChoice(values.detail)]
+      g.gpu.detail.reset()
+      g.resize()
+    }
+    if(theme)opts.theme=applyTheme(theme)
+  }
+  if(fresh){
+    uiTime=0
+    demo=next.demo??156
+    lastPedal=demo||156
+  }
+  budget.reset()
+  poster=false;silentTrial=false;hidden=false;storageNote='';sourceError=''
+  screen='paused'
+  resetInput()
+  options()
+  controls()
+  g.render(ride,0,false)
+  korea.prepare(ride)
+  // Restoring a file never starts a trainer or resumes a workout.
+  if(next.paused||pad?.critical){show('pause');return}
+  if(['scanning','connecting'].includes(trainer.state)){show('device');return}
+  if(hardware&&!trainer.read().valid){show('device');return}
+  resume()
+  if(screen==='ride'){
+    const tip=t===ko?'C 시점 변경  ·  N 한국 코스  ·  Esc 일시정지':'C  Camera   ·   N  Korea routes   ·   Esc  Pause'
+    hint(hardware&&!trainer.read().watts?t.zero:tip,4.5)
+  }
+}
 function hidePanel(){
+  if(leaveCoursePreview){leaveCoursePreview();leaveCoursePreview=null}
   if(studio){studio.dispose();studio=null;pad?.editor(g,false)}
   style.replaceChildren();panel='';panelFrom='';ui.inert=false
 }
 function closePanel(){
+  if(switchingGraphics)return
+  if(panel==='korea'){dismissKorea();return}
   if(panel==='team'&&teamDraft.editSlot!==undefined){teamAction('team-cancel');return}
   if(panel==='team'&&isStart())leaveRoom()
   if(studio){studio.cancel();return}
@@ -818,13 +1002,23 @@ function show(next){
         t===ko?'스미다강 커플 주행에서 사용합니다.':'Available on the Sumida pair ride.',
         '<input type="checkbox" data-option="tokyoRT" '+(opts.tokyoRT?'checked':'')+'>'):'')+
       select(t.quality,'quality',t.ql)+
+      (g.gpu?select('WebGPU','detail',detailLabels(t===ko),
+        detailModes.indexOf(g.gpu.detail.mode),detailHint(g.gpu.detail,t===ko)):
+        g.gpuFallback?topRow('WebGL 2',t===ko?'호환 모드로 실행 중입니다.':'Compatibility mode is active.',''):'')+
       (pad?.supported&&opts.quality===3?select('MetalFX','metal',pad.choices(t===ko),pad.mode,pad.mode>=3?pad.hint(t===ko):''):'')+
       (g.optics?.indirect?.capable?toggle('relight',t.relight):'')+
-      select(t.camera,ride.alpine||ride.powder?'alpinePov':'pov',t.views,g.pov)+
+      (ride.korea?select(t.camera,'koreaView',korea.names(t===ko),g.pov):select(t.camera,ride.alpine||ride.powder?'alpinePov':'pov',t.views,g.pov))+
+      (ride.mountain&&!ride.route.atlas?
+        select(t===ko?'날씨':'Weather','rainOn',t===ko?['코스 기본','비']:['Course default','Rain'],Number(ride.skyMode===rainMode)):
+        select(t===ko?'날씨':'Weather','weather',ride.route.atlas?t.atlasLight:t.skyOptions,ride.skyMode))+
       topRow(t.ref+' (W)',t.refHint,`<input type="number" min="30" max="550" step="5" value="${opts.reference}" data-option="reference">`)+
-      toggle('assist',t.assist)+(ride.networkRide?'':toggle('companion',t.friend))+(ride.mountain?'':toggle('collect',t.rings))+
+      (pad||ride.korea?topRow(t===ko?'국토종주 · 트레이너 속도 우선':'Incheon to Busan · trainer speed',
+        t===ko?'속도 신호가 없으면 출력과 경사로 계산합니다. 급커브에서는 감속합니다.':
+          'Uses power and grade if speed is unavailable. Slows for tight bends.',
+        `<input type="checkbox" data-option="crossSpeed" ${opts.crossSpeed?'checked':''}>`):'')+
+      toggle('assist',t.assist)+(ride.networkRide||ride.korea?'':toggle('companion',t.friend))+(ride.mountain?'':toggle('collect',t.rings))+
       (ride.route.atlas?toggle('guidance',t===ko?'다음 지점 안내':'Next landmark'):'')+
-      toggle('reduced',t.screen)+toggle('sound',t.sound)+
+      toggle('reduced',t.screen)+toggle('sound',t.sound)+large('fm',fmName(t===ko))+
       topRow(t.lang,'',`<select data-option="language"><option value="en" ${t===en?'selected':''}>English</option><option value="ko" ${t===ko?'selected':''}>한국어</option></select>`)+
       large('close',t.back,'right','primary')+large('help',t.help,'help','back')
   }else if(panel==='routes'){
@@ -832,6 +1026,7 @@ function show(next){
     const p=isStart()?readPlace():null
     html=p?'<div class="stored">'+btn('restorePoint',t.restore,'pin','stored-start',t.restore+' · '+pointName(p))+btn('forgetPoint',t.forget,'trash','tiny')+'</div>':''
     if(storageNote==='failed')html+='<small>'+t.noStorage+'</small>'
+    if(!offlineFile||koreaFile)html+=large('korea-map',t===ko?'한국 라이딩  ·  18개 코스':'Ride Korea  ·  18 routes','journey','secondary kr-gallery')
     html+=routeGallery(t,mode)
   }else if(panel==='help'){
     heading=t.help
@@ -858,28 +1053,46 @@ function show(next){
     if(!trainer.connected&&!busy&&isStart())html+=inLobby?backToLobby():large('demo',t.test,'play','secondary')
   }else if(panel==='pause'){
     heading=t.paused
-    const blocked=hardware&&!trainer.read().valid
-    if(hardware)html+=releaseWarning()
+    const blocked=hardware&&(!trainer.read().valid||!!trainer.recovering)
+    if(ride.korea&&ride.waiting)html+='<p class="note" role="status">'+(t===ko?
+      '다음 구간을 기다리며 기록을 멈췄습니다. 재개를 누르면 불러오기를 다시 시도합니다.':
+      'Paused at the stage boundary. Resume to retry loading the next stage.')+'</p>'
+    if(switchingGraphics)html+='<p class="note" role="status">'+(t===ko?
+      '주행을 멈췄습니다. 트레이너 제어를 종료한 뒤 화면을 복구합니다.':
+      'Paused. Releasing trainer control before restoring the display.')+'</p>'
+    else if(sourceError==='graphics')html+='<p class="note" role="status">'+(t===ko?
+      'WebGL 2로 전환했습니다. 멈춘 지점부터 계속 달릴 수 있습니다.':
+      'Switched to WebGL 2. Resume from this point when ready.')+'</p>'
+    if(pad&&sourceError==='display')html+='<p class="note" role="status">'+(t===ko?
+      '화면 갱신이 지연돼 주행을 멈췄습니다. 설정에서 그래픽 품질을 조절할 수 있습니다.':
+      'Display paused for too long. You can adjust graphics quality in Settings.')+'</p>'
+    if(hardware)html+=pad?'<div data-release-note>'+releaseWarning()+'</div>':releaseWarning()
     if(pad?.critical)html+='<p class="attention" role="alert">'+(t===ko?'기기가 식을 때까지 잠시 쉬어 주세요. 기록은 지금 저장할 수 있습니다.':'Ride paused while your device cools. You can finish and save your ride now.')+'</p>'+large('finish',t.end,'','secondary')
-    if(blocked)html+=`<p class="note">${t[sourceError]||t.stale}</p>`
+    if(blocked&&!pad)html+=`<p class="note">${t[sourceError]||t.stale}</p>`
     html+=`<div class="record"><div><small>${t.distance}</small><b>${short(ride.distance/1000)}</b>km</div><div><small>${t.elapsed}</small><b>${clock(ride.time)}</b></div></div>`
     if(pad)html+=pad.report(t===ko)
-    html+=blocked?large('device',t.again,'connect','primary'):large('resume',t.play,'play','primary')
+    if(pad&&hardware){
+      html+='<div class="pausebar" data-power-panel>'+large('resume',t.play,'play','primary')+
+        large('device',t.source,'connect')+'<small role="status"></small></div>'
+    }else html+=blocked?large('device',t.again,'connect','primary'):large('resume',t.play,'play','primary')
     html+=`<div class="pausebar">${large('options',t.settings,'tuning')+large('help',t.help,'help')}</div>`+
-      (hardware&&!blocked?large('device',t.source,'connect'):'')+
-      large('team',t===ko?'함께 달리기':'Ride together','journey')+
-      (ride.networkRide?'':large('rider',t.rider,'jersey')+large('routes',t.changeCourse,'journey'))+
-      '<div class="pausebar">'+large('setPoint',readPlace()?t.replace:t.pin,'pin')+large('fullscreen',t.full,'full')+'</div>'+
-      '<small class="store-hint" role="status">'+(storageNote==='failed'?t.noStorage:storageNote==='saved'?t.stored:t.pinInfo)+'</small>'+
+      large('fm',fmName(t===ko))+
+      (hardware&&!pad&&!blocked?large('device',t.source,'connect'):'')+
+      (ride.korea?
+       '<div class="pausebar">'+large('korea-map',t===ko?'한국 코스':'Korea routes','journey')+large('korea-people',t===ko?'인물 도감':'People','portrait')+'</div>'+large('routes',t.changeCourse,'journey'):
+       large('team',t===ko?'함께 달리기':'Ride together','journey')+
+       (ride.networkRide?'':large('rider',t.rider,'jersey')+large('routes',t.changeCourse,'journey')))+
+      '<div class="pausebar">'+large('setPoint',ride.korea?(t===ko?'책갈피 저장':'Save ride'):(readPlace()?t.replace:t.pin),'pin')+large('fullscreen',t.full,'full')+'</div>'+
+      '<small class="store-hint" role="status">'+(storageNote==='failed'?t.noStorage:storageNote==='saved'?t.stored:ride.korea?(t===ko?'현재 주행으로 이 기기의 한국 코스 책갈피를 교체합니다.':'Replaces the Korea bookmark on this device.'):t.pinInfo)+'</small>'+
       (pad?.critical?'':large('finish',t.end,'','back'))
   }else if(panel==='summary'){
     heading=t.stats
     const values=[[t.distance,short(stats.distance/1000),'km'],[t.elapsed,clock(stats.time),''],[t.avg,stats.avgPower,'W'],[t.peak,stats.maxPower,'W'],
-      ...(ride.mountain||ride.tour?[[t.fastest,stats.topSpeed.toFixed(1),'km/h'],[t.drop,Math.round(stats.drop),'m'],ride.tour?[t.boosts,stats.bursts,'']:[ride.route.atlas&&!ride.route.park?t.waterLevel:t.alt,Math.round(ride.r.altitude??ride.r.y+2000),'m']]:
+      ...(ride.mountain||ride.tour?[[t.fastest,stats.topSpeed.toFixed(1),'km/h'],[t.drop,Math.round(stats.drop),'m'],ride.tour?[t.boosts,stats.bursts,'']:[ride.route.atlas&&!ride.route.park&&!ride.korea?t.waterLevel:t.alt,Math.round(ride.r.altitude??ride.r.y+2000),'m']]:
         [[t.count,stats.gates,''],[t.best,stats.best,''],[t.boosts,stats.bursts,'']]),[t.effort,stats.kj.toFixed(1),'kJ']]
-    html=releaseWarning()+`<p>${ride.mixed?t.mixed:t.modes[mode]} · ${hardware?'BLE':t.simulation} · ${ride.route?.atlas?places[ride.route.mode].credit:ride.mountain||ride.tour?'© swisstopo':stats.points.toLocaleString()+' PTS'}</p>
+    html=releaseWarning()+`<p>${ride.korea?korea.title(ride,t===ko):ride.mixed?t.mixed:t.modes[mode]} · ${hardware?'BLE':t.simulation} · ${ride.korea?ride.route.credit:ride.route?.atlas?places[ride.route.mode].credit:ride.mountain||ride.tour?'© swisstopo':stats.points.toLocaleString()+' PTS'}</p>
       <div class="record">${values.map(([label,n,u])=>`<div><small>${label}</small><b>${n}</b>${u}</div>`).join('')}</div>`+
-      groupSummary(ride,t===ko)+(pad?pad.report(t===ko):'')+large('save',t.save,'download')+large('home',t.home,'right','primary')
+      groupSummary(ride,t===ko)+(pad?pad.report(t===ko,true):'')+large('save',t.save,'download')+large('home',t.home,'right','primary')
   }
   const keepFields=same&&panel==='team'&&!client.data&&client.state!=='connecting'
   const retained=keepFields?['room-code','class-access'].map(id=>byId(id)).filter(Boolean):[]
@@ -887,10 +1100,15 @@ function show(next){
   const focused=document.activeElement
   style.innerHTML=modal(heading,t,html)
   const body=style.querySelector('.panel')
+  if(switchingGraphics&&panel==='pause'){
+    for(const el of body.querySelectorAll('button'))el.disabled=true
+  }
   if(pad?.critical&&panel==='pause'){
     const resume=body.querySelector('[data-action="resume"]')
     if(resume)resume.disabled=true
   }
+  if(pad&&hardware&&(panel==='pause'||panel==='device'))body.classList.add('meter-panel')
+  if(pad&&hardware&&panel==='pause')updatePowerPanel(style,trainer,t,t===ko,sourceError,pad.critical||switchingGraphics)
   if(panel==='routes')body.classList.add('atlas')
   if(panel==='team'){
     body.classList.add('team-sheet')
@@ -925,20 +1143,28 @@ async function prepareMode(which=mode){
   else if(which>=7)await prepareFreeride()
   else if(which>=5)await g.mountains()
 }
-async function startPreview(){
+async function startPreview(focused=false){
   if(screen!=='home'||panel||trainer.control?.busy)return
   screen='loading'
   ui.innerHTML='<div class="loading">'+t.geo+'</div>'
   aud.unlock()
   try{
-    if(mode<10)await prepareMode(10)
+    if(mode<10&&!focused)await prepareMode(10)
     if(!ready)return
     budget.reset()
     previewSession=new Preview({g,aud,t,ui,budget,auto:opts.quality===4,atlas:mode>=11?modes[mode]:null,
-      course:name=>routeForMode(modes.indexOf(name)),
+      course:name=>routeForMode(modes.indexOf(name)),depart:focused,
+      focus:focused&&mode<10?{route:modes[mode],s:preview[mode],title:[ko.modes[mode],en.modes[mode]]}:null,
       done:selection=>{
         previewSession=null
         if(selection){place=selection;mode=modes.indexOf(selection.mode)}
+        if(focused&&selection){
+          screen='home'
+          menuRide()
+          begin()
+          if(screen==='ride')place=null
+          return
+        }
         home()
       }})
     previous=performance.now()
@@ -949,10 +1175,13 @@ async function setMode(i,startPoint=null){
   const continuing=screen==='paused'&&panel==='routes'
   if(screen!=='home'&&!continuing)return
   if(continuing&&ride.networkRide)return
-  if(continuing&&i===mode){show('pause');return}
+  if(continuing&&i===mode&&!ride.korea){show('pause');return}
+  if(ride.korea)korea.leave()
+  standby=null
   place=startPoint
   storageNote=''
   mode=(i+modes.length)%modes.length
+  if(!continuing)entrance.select?.(mode)
   hidePanel()
   if(mode>=7||mode>=5&&!g.alps){
     screen='loading';ui.innerHTML='<div class="loading">'+t.geo+'</div>'
@@ -969,7 +1198,11 @@ async function setMode(i,startPoint=null){
     options();controls()
     g.render(ride,0,false)
     show('pause')
-  }else{menuRide();homeControls()}
+  }else{
+    menuRide()
+    if(pad)rememberMode(modes[mode])
+    homeControls()
+  }
 }
 function season(){
   if(screen!=='ride')return
@@ -978,6 +1211,10 @@ function season(){
     controls()
     notify((ride.route.atlas?t.atlasLight:t.skyOptions)[ride.skyMode],2)
     return
+  }
+  if(ride.skyMode===rainMode){
+    ride.skyMode=0
+    controls();notify(t===ko?'코스 기본 날씨':'Course weather');return
   }
   if(ride.powder){
     ride.route.storm=!ride.route.storm
@@ -990,11 +1227,17 @@ function season(){
 }
 function adjust(n){if(!hardware)demo=clamp(demo+n,0,900)}
 function changeView(){
+  if(ride.korea){
+    const names=korea.names(t===ko)
+    g.pov=ride.korea.view=(ride.korea.view+1)%names.length
+    hint(names[g.pov],1.6);return
+  }
   delete ride.startView
   const key=ride.alpine||ride.powder?'alpinePov':'pov'
   opts[key]=(g.pov+1)%cameraCount;g.pov=opts[key];settings();hint(t.views[g.pov],1.2)
 }
 function skip(){
+  if(ride.korea){openKorea('routes');return}
   if(ride.networkRide)return
   if(mode===0||ride.tour||ride.mountain)ride.skip()
 }
@@ -1013,6 +1256,11 @@ function coast(){
   readings()
 }
 function action(id){
+  if(id==='cross'){openKorea('scenes',new URLSearchParams('korea=cross'));return}
+  if(id==='korea'||id==='korea-map'||id==='korea-people'){
+    openKorea(id==='korea'?'scenes':id==='korea-map'?'routes':'people')
+    return
+  }
   if(screen==='preview'&&id!=='fullscreen'){previewSession.action(id);return}
   if(id==='language'&&isStart()){
     switchLanguage(t===ko?'en':'ko');settings();homeControls()
@@ -1031,6 +1279,13 @@ function action(id){
   if(id==='preview'){startPreview();return}
   if(id==='clearStart'){place=null;home();return}
   if(id==='setPoint'&&panel==='pause'){
+    if(ride.korea){
+      const current=ride
+      korea.save(ride,demo,opts).then(()=>'saved',()=>'failed').then(note=>{
+        if(ride===current&&panel==='pause'){storageNote=note;show('pause')}
+      })
+      return
+    }
     const p=bookmark(ride,modes[mode],g.pov,g.clock)
     storageNote=writePlace(p)?'saved':'failed'
     show('pause')
@@ -1070,6 +1325,14 @@ function action(id){
     case 'jump':ride.jump();break
     case 'season':season();break
     case 'fullscreen':fullscreen();break
+    case 'fm':
+      openRadio(t===ko,opts.sound,sound=>{
+        opts.sound=sound;settings();options()
+        const check=style.querySelector('[data-option="sound"]')
+        if(check)check.checked=sound
+        if(isStart()&&!panel)homeControls()
+      })
+      break
     case 'sound':
       opts.sound=!aud.active;silentTrial=false;options();settings()
       if(screen==='ride'){aud.unlock();controls()}else homeControls()
@@ -1091,7 +1354,11 @@ document.addEventListener('click',e=>{
     else toggleHUD()
   }
 })
-style.addEventListener('change',e=>{
+style.addEventListener('change',optionChanged)
+if(pad)ui.addEventListener('change',e=>{
+  if(isStart()&&!panel&&e.target.closest('.mini-picks'))optionChanged(e)
+})
+function optionChanged(e){
   const el=e.target,key=el.dataset.option
   if(el.dataset.sim&&trainer.control&&!trainer.control.busy){
     if(pad&&!e.isTrusted)return
@@ -1100,7 +1367,23 @@ style.addEventListener('change',e=>{
     show('device');return
   }
   if(!key)return
-  if(key==='metal'&&pad){
+  if(key==='miniPreset'&&pad){
+    const value=preset(Number(el.value),pad.supported?pad.choices(t===ko).length-1:0)
+    if(!value)return
+    opts.quality=value.quality
+    if(opts.quality===3&&pad.supported)pad.setMode(value.metal)
+    budget.reset()
+  }else if(key==='weather'||key==='rainOn'){
+    const value=key==='rainOn'?Number(el.value)*rainMode:Number(el.value)
+    if(!Object.hasOwn(skyModes,value))return
+    ride.skyMode=value
+    if(isStart()){
+      opts.weather=value
+      if(place)place.light=value
+    }
+  }else if(key==='koreaView'&&ride.korea){
+    ride.korea.view=+el.value
+  }else if(key==='metal'&&pad){
     pad.setMode(Number(el.value))
   }else if(key==='language'){
     switchLanguage(el.value)
@@ -1114,16 +1397,24 @@ style.addEventListener('change',e=>{
     if(screen==='paused')connectPair(false)
   }
   if(key==='quality')budget.reset()
+  if(key==='detail'&&g.gpu){
+    opts.detail=detailChoice(opts.detail)
+    g.gpu.detail.mode=detailModes[opts.detail]
+    g.gpu.detail.reset()
+    budget.reset()
+    g.resize()
+  }
   if(key==='pov'||key==='alpinePov'){
     delete ride.startView
     if(place)place.pov=opts[key]
   }
   settings();options()
+  if(key==='detail'||key==='quality'||key==='miniPreset')refreshDetail()
   if(pad&&(key==='quality'||key==='metal'))show('options')
   if(isStart())homeControls()
   else if(screen==='paused')controls()
   g.render(ride,0,isStart())
-})
+}
 document.addEventListener('pointerdown',e=>{
   const b=e.target.closest('.hold')
   if(!b||screen!=='ride')return
@@ -1143,6 +1434,7 @@ function release(e){
 }
 for(const name of ['pointerup','pointercancel','lostpointercapture'])document.addEventListener(name,release)
 addEventListener('keydown',e=>{
+  if(entrance.visible)return
   if(!ready||e.defaultPrevented||e.isComposing||e.metaKey||e.altKey||e.ctrlKey)return
   const code=e.code
   // Holding Enter to select a preview must not start a new ride or
@@ -1208,20 +1500,33 @@ addEventListener('blur',()=>{
   if(hardware&&trainer.control?.busy)pause()
 })
 addEventListener('pagehide',()=>{pause();aud.stop();trainer.disconnect()})
+function refreshDetail(){
+  if(!g.gpu||panel!=='options')return
+  const hint=document.querySelector('[data-option="detail"]')?.closest('label')?.querySelector('small')
+  if(hint)hint.textContent=detailHint(g.gpu.detail,t===ko)
+}
 addEventListener('resize',()=>{
+  if(screen==='loading'||switchingGraphics)return
+  if(panel==='korea'){korea?.panel?.resize();return}
   if(studio){studio.room.size();return}
-  if(ready&&!(import.meta.env.DEV&&window.lab?.fixed)){budget.reset();g.resize();g.render(previewSession?.ride??ride,0,isStart())}
+  if(ready&&!(import.meta.env.DEV&&window.lab?.fixed)){budget.reset();g.resize();refreshDetail();g.render(previewSession?.ride??ride,0,isStart())}
 })
-function playing(dt){
+function playing(dt,presentation){
   if(hardware&&!trainer.connected){pause('disconnected');return}
   const input=hardware?trainer.read():{watts:demo,cadence:null}
-  if(hardware&&!input.valid){pause('stale');return}
+  if(hardware&&(!input.valid||trainer.signalGap)){pause('stale');return}
+  if(presentation?.stalled){pause('display');return}
+  if(hardware&&opts.crossSpeed&&ride.route.info?.group==='cross')input.trainerSpeed=trainer.wheelSpeed()
   if(hardware)trainer.control?.update(ride)
   uiTime+=dt
   let pose=stepForDisplay(ride,dt,{...input,brake:pressed.has('brake'),steer:Number(pressed.has('right'))-Number(pressed.has('left'))})
+  if(ride.korea)korea.prepare(ride)
   if(ride.networkRide)pose=onlinePose(pose,dt)
   for(const [event,n] of ride.events){
-    if(event==='world'){budget.reset();options();controls();notify(chapterTitle(ride.r.ch),2.5)}
+    if(event==='world'){
+      if(ride.korea)korea.crossed(ride)
+      budget.reset();options();controls();notify(chapterTitle(ride.r.ch),2.5)
+    }
     if(event==='chapter')notify(chapterTitle(n),2.1)
     if(event==='surge')notify(t.surge,1.25)
     if(event==='gate'&&opts.collect&&n%5===0)notify('×'+n+(t===ko?'  연속':'  CHAIN'),1.22)
@@ -1231,12 +1536,24 @@ function playing(dt){
   if(uiTime-lastUi>.067||lastUi>uiTime){
     readings();lastUi=uiTime
   }
-  aud.update(ride,g.clock+dt)
-  // Keep a texture upload in the same command stream as its next frame.
-  if(ride.tour&&ride.inbound===ride.current)g.staging.step(dt)
-  g.render(pose,dt)
-  g.prepareLeg(ride)
-  if((opts.quality===4&&budget.sample(dt))||pad?.sample(dt))options()
+  aud.update(ride,g.clock+dt,0,g.optics?.shower?.exposure)
+  const draw=presentation?.draw??true
+  if(draw){
+    dt=presentation?.dt??dt
+    // Keep a texture upload in the same command stream as its next frame.
+    if(ride.tour&&ride.inbound===ride.current)g.staging.step(dt)
+    g.render(pose,presentation?Math.min(dt,.25):dt)
+  }
+  if(ride.korea){
+    if(ride.finished){finish();return}
+    if(ride.waiting){pause('road');return}
+  }else if(draw)g.prepareLeg(ride)
+  if(!draw)return
+  const detail=g.gpu?.detail
+  if(detail?.sample(dt)){
+    if(opts.quality===4)budget.restart()
+    g.resize()
+  }else if((opts.quality===4&&budget.sample(dt))||pad?.sample(dt))options()
 }
 // Keep the WebKit display loop asleep on static iPad pages. Input wakes
 // it immediately. Pairing and freshness checks continue independently.
@@ -1255,6 +1572,8 @@ function nextFrame(now){
     let delay=0
     if(pad.critical)delay=240
     else if(!studio&&screen!=='ride'&&screen!=='preview'){
+      const gallery=panel==='korea'&&korea?.panel?.gallery
+      if(gallery&&(gallery.running||gallery.dirty)){requestAnimationFrame(frame);return}
       if(isStart()&&g.staging.pending?.length)delay=8
       else if(panel==='device'||hardware&&panel==='pause')delay=90
       else if(isStart()&&!panel&&!opts.reduced)delay=Math.min(400,pad.menuInterval(now)-(now-lastMenu)-11)
@@ -1267,45 +1586,61 @@ function nextFrame(now){
 function frame(now){
   if(!ready)return
   if(pad?.defer(now-previous,screen,panel)){nextFrame(now);return}
-  if(pad?.busy()&&!studio&&(screen==='home'||now-previous<250)){requestAnimationFrame(frame);return}
-  try{draw(now)}catch(err){failure(err)}
+  if(pad?.busy()&&!studio&&screen!=='ride'&&(screen==='home'||now-previous<250)){requestAnimationFrame(frame);return}
+  try{draw(now)}catch(err){
+    if(!g.gpu){failure(err);return}
+    g.gpu.fail(err)
+    nextFrame(now)
+  }
 }
 function draw(now){
   const dt=Math.max(0,(now-previous)*.001)
-  previous=now
+  // WebKit can deliver a timestamp from before the start/resume handler.
+  // Never move the simulation anchor back across that boundary.
+  previous=Math.max(previous,now)
   if(!document.hidden&&!(import.meta.env.DEV&&window.lab?.fixed)){
     if(panel==='team'&&client.lesson&&now-timeUnder>220){showLesson(now);timeUnder=now}
-    if(panel==='rider'){if(!studio.room.suspended)studio.room.frame(dt)}
+    if(panel==='korea')korea?.panel?.gallery?.frame(now)
+    else if(panel==='rider'){if(!studio.room.suspended)studio.room.frame(dt)}
     else if(screen==='preview')previewSession.tick(dt)
     else if(screen==='ride'){
       if(pad?.diagnose&&dt>longestTick)longestTick=dt
-      const step=pad?pad.rideDelta(dt,ride.time):g.tokyo?.rideDelta(dt,!hardware&&!ride.networkRide)??dt
-      if(step>1)pause('stale')
-      else playing(step)
+      const step=pad?pad.rideDelta(dt,ride.time,hardware?trainer:null):g.tokyo?.rideDelta(dt,!hardware&&!ride.networkRide)??dt
+      if(step<=1)playing(step,pad?.presentation(step,dt))
+      else if(!pad&&!hardware&&!ride.networkRide){
+        // A late visible frame is not a missing sensor. Yield this frame
+        // and discard its entire gap, including any callback queue delay.
+        // Don't run physics, earn distance or automatically resume a ride.
+        previous=Math.max(previous,performance.now())
+      }else pause(pad&&(!hardware||trainer.read().valid&&!trainer.signalGap)?'display':'stale')
     }
-    else if(isStart()&&!panel&&!opts.reduced&&now-lastMenu>(pad?.menuInterval(now)??47)){
+    else if(isStart()&&!entrance.visible&&!panel&&!opts.reduced&&now-lastMenu>(pad?.menuInterval(now)??47)){
       g.render(ride,Math.min(pad?.menuDelta??.1,(now-lastMenu)*.001),true);lastMenu=now
       if(!pad)g.staging.step(.05)
     }
     // The low-rate menu animation and Bluetooth sheet must not delay a
     // tile hand-off. Build at most one piece per tick while the UI is idle.
-    if(pad&&isStart()&&!studio)g.staging.step(dt)
+    if(pad&&isStart()&&!studio&&panel!=='korea')g.staging.step(dt)
     if(panel==='device'&&now-timeUnder>250){
       byId('tracker').innerHTML=tracker()
       const go=style.querySelector('[data-action="go"],[data-action="resume"]')
-      if(go)go.disabled=!trainer.read().valid
+      if(go)go.disabled=!trainer.read().valid||!!(hardware&&trainer.recovering)
       timeUnder=now
+    }else if(panel==='pause'&&ride.korea&&sourceError==='road'&&!ride.waiting){
+      sourceError=''
+      show('pause')
     }else if(hardware&&panel==='pause'&&now-timeUnder>250){
       // Power can return on an existing connection without a new GATT
       // event. Offer Resume, but never restart a paused ride on its own.
-      const canResume=!!style.querySelector('[data-action="resume"]')
-      if(canResume!==trainer.read().valid)show('pause')
+      if(pad)updatePowerPanel(style,trainer,t,t===ko,sourceError,pad.critical||switchingGraphics)
+      else if(!!style.querySelector('[data-action="resume"]')!==trainer.read().valid)show('pause')
       timeUnder=now
     }
   }
   nextFrame(now)
 }
 function failure(err){
+  entrance.failed?.()
   pad?.riding(false)
   ready=false;screen='error';aud.stop();trainer.disconnect();hidePanel()
   console.error(err)
@@ -1322,7 +1657,124 @@ function failure(err){
   }
   ui.innerHTML=`<div class="loading"><b>PELAGIC</b><p>${t.failed}</p>${ride?.time?large('save',t.save,'download'):''}${large('reload',t.reload)}</div>`
 }
-canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();pause();failure('WebGL context lost')})
+function watchContext(){
+  canvas.addEventListener('webglcontextlost',e=>{
+    e.preventDefault()
+    if(e.currentTarget!==canvas)return
+    pause();failure('WebGL context lost')
+  })
+}
+watchContext()
+function freshSurface(){
+  canvas=g.canvas=swapSurface(canvas)
+  watchContext()
+  if(g.tokyo)g.tokyo.source=canvas
+}
+let switchingGraphics=false
+async function useCompatibility(error){
+  const old=g.gpu
+  if(!old)return
+  g.gpu=null
+  g.gpuFallback=true
+  if(import.meta.env.DEV)console.warn('WebGPU → WebGL 2',error)
+  // Preserve the Ride object. The same pause path stops resistance,
+  // suspends group participation and requires an explicit resume.
+  const active=screen==='ride'
+  switchingGraphics=!!(hardware&&trainer.control?.busy)
+  if(active)pause('graphics')
+  if(screen==='preview')previewSession?.pause(true)
+  // FTMS first lets the pending indication finish, then requests a
+  // neutral grade and Reset. Keep the event loop available until both
+  // complete or the trainer's own bounded release path reports failure.
+  try{
+    const control=trainer.control
+    if(control?.state==='stopping')await control.releasing
+  }finally{switchingGraphics=false}
+  old.dispose()
+  freshSurface()
+  budget.reset()
+  if(!g.optics){
+    g.ren?.dispose()
+    g.ren=g.makeRenderer(canvas)
+    return
+  }
+  g.recoverRenderer()
+  // During a route hand-off the previous Korean world may already be
+  // detached. Its replacement owns the next frame.
+  if(!ready||screen==='loading')return
+  const savedView=g.pov
+  options()
+  if(previewSession)g.pov=savedView
+  if(studio){
+    studio.room.size()
+    studio.room.frame(0)
+  }else if(panel==='korea'){
+    korea?.panel?.resize()
+    if(korea?.panel?.gallery)korea.panel.gallery.dirty=true
+  }else if(ride)g.render(previewSession?.ride??ride,0,isStart())
+  if(panel==='options'||panel==='pause')show(panel)
+  previous=performance.now()
+}
+async function graphics(){
+  if(import.meta.env.MODE==='ipad')return g.load(canvas,pad?.createContext(canvas))
+  const backend=selection({renderer:query.get('renderer'),pad,secure:isSecureContext,api:navigator.gpu})
+  if(backend!=='webgpu')return g.load(canvas,pad?.createContext(canvas))
+  // Start assets while requesting the adapter and decoding the shader
+  // library. Engine.load awaits the original promise and reports errors.
+  g.baseAssets().catch(()=>{})
+  let context
+  try{
+    const {openGPU}=await import('./gpu/device.js')
+    const software=query.get('software')==='1'&&
+      (import.meta.env.DEV||offlineFile||['localhost','127.0.0.1'].includes(location.hostname))
+    g.gpu=context=await openGPU(canvas,{
+      detail:detailModes[detailRequest<0?opts.detail:detailRequest],software,
+      onError:error=>queueMicrotask(()=>{
+        if(g.gpu===context&&context)useCompatibility(error).catch(failure)
+      })
+    })
+  }catch(error){
+    if(import.meta.env.DEV)console.warn('WebGPU setup → WebGL 2',error)
+    g.gpuFallback=true
+    // A failed surface configuration can still have claimed the canvas.
+    freshSurface()
+    return g.load(canvas)
+  }
+  try{await g.load(canvas,context)}catch(error){
+    if(!g.gpu||g.ren)throw error
+    context.dispose()
+    g.gpu=null
+    g.gpuFallback=true
+    freshSurface()
+    await g.load(canvas)
+  }
+}
+async function enterFromMenu(intent,selected,prefs){
+  try{
+    if(!isStart()||panel)return
+    const changedQuality=opts.quality!==prefs.quality
+    Object.assign(opts,prefs)
+    if(g.gpu&&g.gpu.detail.mode!==detailModes[opts.detail]){
+      g.gpu.detail.mode=detailModes[opts.detail]
+      g.gpu.detail.reset()
+      budget.reset()
+      g.resize()
+    }else if(changedQuality)budget.reset()
+    switchLanguage(prefs.language)
+    settings()
+    if(firstWorld(intent,selected)===selected&&mode!==selected){
+      await setMode(selected)
+      if(!ready)return
+    }
+    options()
+    entrance.hide()
+    if(intent==='bike')editRider({pose:'bike',mountainView:g.hero.profile.pavement==='mtbPaved'})
+    else if(intent==='preview'){
+      if(trainer.control?.busy){show('device');return}
+      await startPreview(true)
+    }else action(intent)
+  }catch(error){failure(error)}
+}
 async function start(){
   byId('loadText').textContent=t.preparing
   const bar=byId('boot').querySelector('progress')
@@ -1341,27 +1793,31 @@ async function start(){
     count.textContent=bar.value+' / '+bar.max
   }
   pad?.mark('imported')
-  await g.load(canvas,pad?.createContext(canvas))
+  await graphics()
   g.compactRiders=!!pad||matchMedia('(pointer: coarse)').matches
+  g.stagedCrowd=!!pad
   if(pad){
     pad.mark('base')
     pad.bind(()=>{
-      if(studio)return
+      if(studio||panel==='korea')return
       options()
       wakeFrame()
       if(panel==='options'||panel==='pause')show(panel)
       if(!pad.critical&&!studio&&ready)g.render(previewSession?.ride??ride,0,isStart())
     },()=>({screen,panel,sourceError,longestTick,hidden:document.hidden,leg:ride?.leg,station:Math.round(ride?.s||0),elapsed:ride?.time||0,level:g.level,draws:g.ren.info.render.calls,triangles:g.ren.info.render.triangles,outfit:g.hero.profile.outfit,hair:g.hero.profile.hair}),renderer=>{
       try{
+        if(leaveCoursePreview){leaveCoursePreview();leaveCoursePreview=null}
         g.recoverRenderer(renderer)
+        if(panel==='korea')leaveCoursePreview=coursePreview(pad,g)
         options()
-        if(ready&&!studio)g.render(previewSession?.ride??ride,0,isStart())
+        if(panel==='korea')korea?.panel?.resize()
+        else if(ready&&!studio)g.render(previewSession?.ride??ride,0,isStart())
       }catch(error){failure(error)}
     },()=>{pause();previewSession?.pause(true)})
     g.optics.present=pad.present
   }
-  g.hero.configure(readRider(pad?catalog().find(c=>c.name==='Yuna').fit:undefined))
-  team=readPlan(storedRider()??(pad?g.hero.profile:null),opts.companion)
+  g.hero.configure(readRider(pad||entrance.refresh?catalog().find(c=>c.name==='Yuna').fit:undefined))
+  team=readPlan(storedRider()??(pad||entrance.refresh?g.hero.profile:null),opts.companion)
   if(['solo','pair','group','pacer'].includes(query.get('team'))){
     team=plan({kind:query.get('team'),who:query.get('as'),kit:query.get('kit'),size:Number(query.get('size')),pace:query.get('pace'),order:query.get('order')})
     opts.companion=team.kind!=='solo'
@@ -1398,12 +1854,27 @@ async function start(){
   pad?.mark('home')
   if(shaderError)throw Error(shaderError)
   if(import.meta.env.DEV){
-    window.lab={g,RideSound,setupTake,get live(){return live},get client(){return client},get team(){return team},get panel(){return panel},get room(){return studio?.room},fixed:false,get ride(){return previewSession?.ride??ride},get preview(){return previewSession},trainer,get screen(){return screen},get shaderError(){return shaderError},
+    window.lab={g,RideSound,setupTake,get korea(){return korea},get live(){return live},get client(){return client},get team(){return team},get panel(){return panel},get room(){return studio?.room},fixed:false,get ride(){return previewSession?.ride??ride},get preview(){return previewSession},trainer,get screen(){return screen},get shaderError(){return shaderError},
+      step:dt=>{
+        if(!window.lab.fixed||screen!=='ride'||hardware||trainer.connected||trainer.device||ride.networkRide||
+          !Number.isFinite(dt)||dt<=0||dt>1)throw Error('Expected a fixed offline ride')
+        playing(dt)
+      },
       view:(s)=>{ride.seek(s);g.render(ride,0,!!window.menu);return g.ren.info.render}}
+  }
+  if(entrance.connect){
+    await entrance.connect(enterFromMenu)
+    requestAnimationFrame(frame)
+    return
   }
   if(inviteCode||query.get('team')==='online'){
     lobby.code=inviteCode
     openTeam(true)
+    requestAnimationFrame(frame)
+    return
+  }
+  if(koreaLink&&(!offlineFile||koreaFile)){
+    openKorea('scenes',query)
     requestAnimationFrame(frame)
     return
   }

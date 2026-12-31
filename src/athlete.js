@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {assemble} from './assembly.js'
 import {V} from './models.js'
 import {smooth} from './route.js'
 import {surfaces} from './riderData.js'
@@ -9,6 +10,8 @@ import {sculpt} from './sculpt.js'
 import {wrap} from './skort.js'
 import {rideSurface} from './rideSurface.js'
 import {raceMaterial} from './raceSuit.js'
+import {studyFor} from './openStudio/look.js'
+import {shapeStudio} from './openStudio/silhouette.js'
 
 // A single bind surface continues through both shoulders, hips and knees.
 // Each transported frame has independent length and transverse scaling.
@@ -20,8 +23,13 @@ function frame(m,a,b,r){
   return m.makeBasis(u.multiplyScalar(r),d,z.multiplyScalar(r)).setPosition(a)
 }
 export function athlete(kit,profile,layer=0){
+  return assemble(athleteSteps(kit,profile,layer))
+}
+export function* athleteSteps(kit,profile,layer=0){
   const field=k=>surfaces[profile.model+'.'+k]
-  const pos=Float32Array.from(field('surface'),v=>v/32000)
+  const source=field('surface'),pos=new Float32Array(source.length)
+  for(let i=0;i<source.length;i++)pos[i]=source[i]/32000
+  yield
   if(profile.build==='sculpt')sculpt(pos,surfaces['kit.zones'],profile.model==='female',['hardtop','contour'].includes(profile.outfit))
   // Only the off-bike finger triangles move. The common wrist ring and
   // cycling glove remain in the original bind frame.
@@ -32,13 +40,16 @@ export function athlete(kit,profile,layer=0){
     pos[i+1]+=curl[3*j+1]*1e-5
     pos[i+2]+=curl[3*j+2]*1e-5
   }
+  const study=studyFor(profile)
+  const cut=study&&shapeStudio(pos,surfaces['kit.zones'],study)
   const g=new T.BufferGeometry()
   g.setIndex(new T.BufferAttribute(surfaces['kit.tri'],1))
   g.setAttribute('position',new T.BufferAttribute(pos,3))
+  yield
   const form=bindForm(g,bodyForm,profile.model+'.')
   // Anchor panel seams and skin texture to the original cut. Body and
   // garment move together without the print drifting over the surface.
-  g.setAttribute('cutPoint',new T.BufferAttribute(form.base,3))
+  g.setAttribute('cutPoint',new T.BufferAttribute(cut??form.base,3))
   g.setAttribute('skinIndex',new T.BufferAttribute(surfaces['kit.bone'],4))
   g.setAttribute('skinWeight',new T.BufferAttribute(surfaces['kit.weight'],4,true))
   g.setAttribute('action',new T.BufferAttribute(field('action'),4,true))
@@ -47,6 +58,7 @@ export function athlete(kit,profile,layer=0){
   const tex=new T.BufferAttribute(new Float32Array(shade.length*2),2)
   for(let i=0;i<shade.length;i++)tex.setXY(i,along[i]/32000,shade[i]/255)
   g.setAttribute('fabric',tex)
+  yield
   g.computeVertexNormals()
   // At the shared rim, body and head use the same outward-facing normals.
   const normal=g.attributes.normal,tangent=V(),radial=V()
@@ -63,6 +75,7 @@ export function athlete(kit,profile,layer=0){
     rim.push([i,tangent.x,tangent.y,tangent.z])
     tex.setY(i,1-(1-tex.getY(i))*(1-mix))
   }
+  yield
   const {mat,update,proofMode,inertia}=raceMaterial(profile,layer)
   jointForm(g,profile.model)
   const mesh=new T.SkinnedMesh(g,mat)
@@ -96,6 +109,7 @@ export function athlete(kit,profile,layer=0){
     for(const [i,x,y,z] of rim)normal.setXYZ(i,x,y,z)
     overskirt?.resize(next)
   }
+  yield
   reshape(profile)
   const matrices=bones.map(o=>o.matrixWorld)
   const origin=V(),scales=V(),turn=new T.Quaternion(),link=V()
@@ -140,5 +154,8 @@ export function athlete(kit,profile,layer=0){
     update(crank,time,speed,lean,effort,bend,contact,upright,exercise,dynamics)
     overskirt?.(time,!!upright&&!exercise)
   }
-  return {mesh,reshape,surface,inertia,proofMode,spine,arm,leg,collar:matrices[4],textile,dispose(){skeleton.dispose();mat.dispose()}}
+  // Fit loose hair to the same neutral panel even after a ride has
+  // displaced the live vertices. These arrays already belong to the kit.
+  const frontPanel=study?.fullness?{position:form.base,index:g.index.array}:null
+  return {mesh,reshape,surface,inertia,proofMode,frontPanel,spine,arm,leg,collar:matrices[4],textile,dispose(){skeleton.dispose();mat.dispose()}}
 }

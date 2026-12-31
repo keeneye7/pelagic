@@ -1,7 +1,7 @@
 // Local release server. Keep the repository, recordings and home directory
 // outside the web root. The embedded portable HTML can be opened separately.
 import {createServer} from 'node:http'
-import {statSync,readFileSync,createReadStream,realpathSync,existsSync} from 'node:fs'
+import {statSync,readdirSync,readFileSync,createReadStream,realpathSync,existsSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {resolve,extname,sep} from 'node:path'
 import {spawn} from 'node:child_process'
@@ -11,7 +11,7 @@ const defaultPort=4952
 const build=fileURLToPath(new URL('../dist/',import.meta.url))
 const types={'.html':'text/html; charset=utf-8','.txt':'text/plain; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css',
   '.woff':'font/woff','.woff2':'font/woff2','.svg':'image/svg+xml','.jpg':'image/jpeg','.webp':'image/webp',
-  '.bin':'application/octet-stream','.json':'application/json','.png':'image/png','.ico':'image/x-icon','.webmanifest':'application/manifest+json'}
+  '.wasm':'application/wasm','.glb':'model/gltf-binary','.bin':'application/octet-stream','.json':'application/json','.png':'image/png','.ico':'image/x-icon','.webmanifest':'application/manifest+json'}
 const permissions={
   'Cache-Control':'no-cache','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
   'Permissions-Policy':'camera=(), microphone=(), geolocation=(), bluetooth=(self)',
@@ -24,6 +24,9 @@ export function serve(port=defaultPort,folder=build,{origin='',rooms=false}={}){
   // The optional ThreeRT geometry pipeline initializes two packaged
   // meshoptimizer WebAssembly modules. Keep JS evaluation prohibited.
   const hasTokyo=existsSync(resolve(root,'sumida/renderer.js'))
+  const assets=resolve(root,'assets')
+  const hasGPU=existsSync(assets)&&statSync(assets).isDirectory()&&
+    readdirSync(assets).some(file=>/^naga_bg-[a-zA-Z0-9_-]+\.wasm$/.test(file))
   const server=createServer((req,res)=>{
     const fail=code=>{res.writeHead(code);res.end()}
     const local=server.address()?.port
@@ -42,7 +45,7 @@ export function serve(port=defaultPort,folder=build,{origin='',rooms=false}={}){
       const type=types[extname(file)],stat=statSync(file)
       if(!type||!stat.isFile())return fail(404)
       const response={...headers,'Content-Type':type,'Content-Length':stat.size}
-      if(hasTokyo&&extname(file)==='.html')
+      if((hasTokyo||hasGPU)&&extname(file)==='.html')
         response['Content-Security-Policy']+="; script-src 'self' 'wasm-unsafe-eval'"
       let range
       // ThreeRT fetches independent levels of a mesh. A single-range

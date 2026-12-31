@@ -72,7 +72,10 @@ final class PowerLink: NSObject, WKScriptMessageHandler, CBCentralManagerDelegat
             again = op == "reconnect"
             if !again { previous = nil }
             ko = body["ko"] as? Bool == true
-            watch = Timer.scheduledTimer(withTimeInterval:0.25,repeats:true) { [weak self] _ in self?.check() }
+            // Keep checking even while touch tracking changes the run-loop mode.
+            let timer = Timer(timeInterval:0.25,repeats:true) { [weak self] _ in self?.check() }
+            RunLoop.main.add(timer,forMode:.common)
+            watch = timer
             #if targetEnvironment(simulator)
             if Run.simulatedSensor {
                 subscribed = true; offered = true
@@ -142,7 +145,7 @@ final class PowerLink: NSObject, WKScriptMessageHandler, CBCentralManagerDelegat
     #if targetEnvironment(simulator)
     private func sampleTestSensor() {
         guard Run.simulatedSensor, subscribed, foreground, now<testSignalEnd else { return }
-        // 177 W and 86 rpm in an FTMS Indoor Bike Data packet.
+        // 32.00 km/h, 86 rpm and 177 W in an FTMS Indoor Bike Data packet.
         receiveSample(Data([68,0,128,12,172,0,177,0]),isPower:false)
     }
     private func acknowledgeTestWrite(_ bytes: Data) {

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {assemble} from './assembly.js'
 import {portraitKey} from './portraitKey.js'
 import {irradianceTag} from './skinDiffusion.js'
 import {expressionLines} from './facialLines.js'
@@ -11,6 +12,11 @@ import {incisors} from './dentition.js'
 import {fitCollar} from './collar.js'
 import {Performance,fitPerformance} from './facialMotion.js'
 import {timing,blinkAt} from './portraitMotion.js'
+import {isYuna} from './openStudio/look.js'
+import {addExpression,enrich} from './openStudio/expression.js'
+import {studioPortrait} from './openStudio/portrait.js'
+import {lightMaterial,trackDetail} from './openStudio/lightMaterial.js'
+import {LightResponse} from './openStudio/lightResponse.js'
 import {V,paint} from './models.js'
 import {relief,apertures,orbitCoordinates,lidMargin} from './orbit.js'
 import {dermis,skinTile} from './dermis.js'
@@ -22,19 +28,26 @@ import {clamp,smooth} from './route.js'
 const lashes=new T.MeshStandardMaterial({vertexColors:true,roughness:.63})
 // Give each face its own gaze uniform. Terrain variants share the same
 // shader program but cannot leave their eye direction on a portrait.
-function skinMaterial(map,gaze,study,margin,neckBuild,centres){
+function skinMaterial(map,gaze,study,margin,neckBuild,centres,yuna){
   const camellia=map==='camellia'
   const m=new T.MeshStandardMaterial({roughness:camellia?.54:.579,vertexColors:true})
-  m.customProgramCacheKey=()=>'rider-portrait-v5-'+(map||'base')
+  m.customProgramCacheKey=()=>'rider-portrait-v5-'+(map||'base')+(yuna?'-studio4':'')
+  if(yuna)m.userData.lightDetail={value:new T.Vector2(1,1)}
+  m.userData.daylight={value:new T.Vector3(1,1,0)}
   m.userData.stage={value:0};m.userData.helmet={value:0};m.userData.closure={value:0}
   const drive=m.userData.cue=new T.Vector4()
   m.onBeforeCompile=s=>{
     composeSkin(s,map,gaze,study)
+    if(yuna){
+      s.fragmentShader=studioPortrait(s.fragmentShader)
+      lightMaterial(s,m.userData.lightDetail)
+    }
     s.uniforms.neckBuild={value:neckBuild}
     s.uniforms.helmetMode=m.userData.helmet
     s.uniforms.lidClosure=m.userData.closure
     s.uniforms.orbitLeft={value:centres[0]};s.uniforms.orbitRight={value:centres[1]}
     s.uniforms.skinStage=m.userData.stage
+    s.uniforms.faceDaylight=m.userData.daylight
     s.uniforms.performanceCue={value:drive}
     s.uniforms.vermilion={value:margin}
   }
@@ -121,6 +134,9 @@ function composeSkin(s,map,gaze,study){
 
 const bell=(x,c,w)=>Math.exp(-(((x-c)/w)**2))
 export function gnmFace(parent,profile){
+  return assemble(faceSteps(parent,profile))
+}
+export function* faceSteps(parent,profile){
   const edition=profile.face==='five',six=profile.face==='six'
   const index=edition||six?3:['one','two','three','four'].indexOf(profile.face)
   const key=profile.model+'.'+index
@@ -128,8 +144,12 @@ export function gnmFace(parent,profile){
   const camellia=female&&edition,san=!female&&six
   const map=camellia?'camellia':san?'san':null
   const shape=six?profile.model+'.5':edition?profile.model+'.4':key
-  const p=Float32Array.from(surfaces[key+'.face'],v=>v*.00001)
+  const source=surfaces[key+'.face'],p=new Float32Array(source.length)
   for(let i=0;i<p.length;i+=3){
+    if(i&&i%3072===0)yield
+    p[i]=source[i]*.00001
+    p[i+1]=source[i+1]*.00001
+    p[i+2]=source[i+2]*.00001
     const a=Math.abs(p[i]),y=p[i+1],z=p[i+2]
     const eye=bell(y,-.001,.019)*bell(a,.032,.025)*smooth(.051,.082,-z)
     const neck=smooth(.071,.149,-y)*smooth(-.092,-.037,z)
@@ -181,7 +201,11 @@ export function gnmFace(parent,profile){
   }
   const uv=six?refineSan(p,female):edition&&refineHead(p,female)
   const ao=surfaces[key+'.ao'],mask=surfaces['face.mask']
-  relief(p,female,camellia,san,natural,mask)
+  for(let i=0;i<p.length;i+=3072){
+    yield
+    relief(p,female,camellia,san,natural,mask,i,Math.min(i+3072,p.length))
+  }
+  yield
   const geo=new T.BufferGeometry()
   if(map)geo.setAttribute('uv',new T.BufferAttribute(uv,2))
   geo.setAttribute('position',new T.BufferAttribute(p,3))
@@ -210,6 +234,7 @@ export function gnmFace(parent,profile){
     c.y=height
   }
   for(let i=0;i<mask.length;i++){
+    if(i%1024===0)yield
     const x=p[i*3],a=Math.abs(x),y=p[i*3+1],z=-p[i*3+2]
     const bits=mask[i],occlusion=ao[i]/255,c=base.clone()
     const eye=centres[+(x>0)]
@@ -278,19 +303,23 @@ export function gnmFace(parent,profile){
   }
   geo.setAttribute('color',new T.BufferAttribute(rgb,3))
   geo.setAttribute('cosmetics',new T.BufferAttribute(extra,3))
+  yield
   geo.setAttribute('aperture',orbitCoordinates(p,aperture,female))
+  yield
   geo.computeVertexNormals()
   fitPerformance(geo)
   const {arch,margin}=incisors(p,mask)
-  const study={value:0},gaze=new T.Vector3(),material=skinMaterial(map,gaze,study,margin,female?.12:1,centres)
+  const yuna=isYuna(profile)
+  const study={value:0},gaze=new T.Vector3(),material=skinMaterial(map,gaze,study,margin,female?.12:1,centres,yuna)
   const face=new T.Mesh(geo,material)
   face.name='GNM · '+shape
   face.castShadow=face.receiveShadow=true;face.add(arch);parent.add(face)
+  yield
   const {geo:lashStrip,roots}=lidMargin(aperture,female,timing(profile))
   const liner=new T.Mesh(lashStrip,lashes)
   parent.add(liner)
   geo.userData.liveVertices=new Uint8Array(mask.length)
-  const {blink,refresh}=eyelids(geo,mask,limits,liner,roots,timing(profile),material.userData.closure)
+  const {blink,refresh,atRest}=eyelids(geo,mask,limits,liner,roots,timing(profile),material.userData.closure)
   const neckPose=fitCollar(geo,profile.model,shape,refresh)
   const form=bindForm(geo,headForm,'',refresh)
   let current='nativeIris'
@@ -303,14 +332,38 @@ export function gnmFace(parent,profile){
     geo.attributes.color.needsUpdate=true
   }
   reshape(profile)
+  if(yuna){
+    addExpression(face)
+    trackDetail(face,study,material.userData.lightDetail)
+  }
   const animation=new Performance(timing(profile))
+  const exposure=yuna?new LightResponse():null
+  const {cue,daylight}=material.userData
+  let at,neutral,squint
+  // Base cue and squint come from the current performance, never from a
+  // preceding render pass. A shadow pass or a second camera cannot add
+  // the same pupil offset again. Leave the existing blush and smile alone.
+  const adapt=yuna?(level,cut,context)=>{
+    if(at===undefined)return
+    const sample=exposure.sample(at,level,cut,context)
+    cue.z=neutral+sample.pupil
+    blink(at,squint+(1-squint)*sample.lid)
+    // The river supplies separate direct and sky factors for the eyes.
+    if(!daylight.value.z)daylight.value.x=.22+1.02*sample.level
+  }:null
   function express(t,effort,speed,reduced,studio,trail=false,smile=0){
     material.userData.helmet.value=studio?0:trail?2:1
     const amount=animation.sample(t,material.userData.cue,face.morphTargetInfluences,effort,speed,reduced,studio)
     if(smile>0&&!studio&&!reduced)face.morphTargetInfluences[0]+=smile*(1-animation.load)
+    if(yuna){
+      at=t;neutral=cue.z;squint=amount
+      daylight.value.set(1,1,0)
+    }
     blink(t,amount)
+    if(yuna)enrich(face.morphTargetInfluences,'ride',animation.load>.5?1:0,
+      animation.seed,reduced?0:t/4,face.morphTargetInfluences?.[0]??0,material.userData.closure.value)
   }
-  return {face,study,stage:material.userData.stage,centres,neckPose,blink,gaze,reshape,animation,express,dispose:()=>material.dispose()}
+  return {face,study,stage:material.userData.stage,daylight:material.userData.daylight.value,centres,neckPose,blink,gaze,reshape,animation,express,exposure,adapt,atRest:yuna?atRest:null,dispose:()=>material.dispose()}
 }
 
 // Intersect each eye loop at the vertex abscissa. The upper eyelid travels
@@ -366,11 +419,16 @@ function eyelids(face,mask,limits,liner,roots,seed,closure){
   }
   // Sculpting or switching a pose in the middle of a blink must not
   // leave the shading of closed lids on the next open-eyed frame.
-  function refresh(){
+  function atRest(build){
     const amount=previous
     pose(0)
-    face.attributes.normal.clearUpdateRanges()
-    try{face.computeVertexNormals()}finally{pose(amount)}
+    try{return build()}finally{pose(amount)}
   }
-  return {blink:(time,squint=0)=>pose(squint+(1-squint)*blinkAt(time,seed)),refresh}
+  function refresh(){
+    atRest(()=>{
+      face.attributes.normal.clearUpdateRanges()
+      face.computeVertexNormals()
+    })
+  }
+  return {blink:(time,squint=0)=>pose(squint+(1-squint)*blinkAt(time,seed)),refresh,atRest}
 }

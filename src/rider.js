@@ -8,6 +8,7 @@ import {jerseyCut,tailor,bibShape} from './tailoring.js'
 import {drape} from './drape.js'
 import {shoeGeometry} from './shoes.js'
 import {athlete} from './athlete.js'
+import {isYuna,studyKeys} from './openStudio/look.js'
 import {groom} from './groom.js'
 import {timing,headMotion} from './portraitMotion.js'
 import {portrait} from './portrait.js'
@@ -334,7 +335,7 @@ export class Cyclist {
     this.profile=p;this.fit=dimensions(p)
     // Height is continuous. Only a pattern or pigment change has to
     // replace geometry. Build each terrain variant on first use.
-    if(['model','face','build','skin','hair','helmetHair','fringe','tint','jewel','visor','jersey','outfit','snowWear','shorts','inseam','footwear'].some(key=>p[key]!==prev[key])){
+    if(isYuna(p)!==isYuna(prev)||['model','face','build','skin','hair','helmetHair','fringe','tint','jewel','visor','jersey','outfit','snowWear','shorts','inseam','footwear',...studyKeys].some(key=>p[key]!==prev[key])){
       for(const kit of this.kits.values())kit.dispose()
       this.kits.clear();this.variant=''
     }else{
@@ -370,6 +371,7 @@ export class Cyclist {
     const kits=new Set(this.kits.values())
     for(const {suit,moveHair,facial} of kits){
       if(facial?.animation)restore.push(holdState(facial.animation))
+      if(facial?.exposure)restore.push(holdState(facial.exposure))
       if(suit)restore.push(suit.surface.checkpoint(),holdState(suit.inertia))
       if(moveHair?.strands)restore.push(moveHair.strands.checkpoint())
     }
@@ -379,6 +381,7 @@ export class Cyclist {
       // Invalidate temporary history before it can reuse a frame number.
       for(const kit of this.kits.values())if(!kits.has(kit)){
         if(kit.facial?.animation)kit.facial.animation.time=NaN
+        if(kit.facial?.exposure)kit.facial.exposure.time=NaN
         if(kit.suit)kit.suit.inertia.time=NaN
         if(kit.moveHair?.strands)kit.moveHair.strands.time=NaN
         kit.suit?.surface.invalidate()
@@ -389,7 +392,7 @@ export class Cyclist {
     const {fit,head,torso}=this
     this.gear.visible=false;this.hairdo.visible=true
     if(!this.hairdo.children.length){
-      this.hairdo.userData.tie=groom(this.hairdo,this.profile)
+      this.hairdo.userData.tie=groom(this.hairdo,this.profile,false,this.suit?.frontPanel)
     }
     this.torso.children.forEach(m=>{if(m.name==='tail')m.visible=false})
     const {suit,pelvis}=this

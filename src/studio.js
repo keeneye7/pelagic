@@ -8,6 +8,7 @@ import {Showroom,angles} from './showroom.js'
 import {icon} from './ui.js'
 import {mountFormEditor} from './formEditor.js'
 import {mountLibrary} from './library.js'
+import {studioLook} from './wardrobe.js'
 
 const en={
   library:'Library',
@@ -190,6 +191,16 @@ function template(t){
       </header>
       <div class="studio-scroll">
         <div id="studio-rider">
+          <div class="studio-field">
+            <div>${t===ko?'유나':'Yuna'} · Open Studio 3
+              <a class="yuna-lab" href="/__pelagic-local/yuna.html" target="_blank" rel="noopener" hidden>${t===ko?'동작 분석':'Motion lab'} ↗</a>
+            </div>
+            <div class="segments" role="group" aria-label="Yuna · Open Studio 3">
+              <button type="button" data-yuna="marl">${t===ko?'멜란지':'Marl'}</button>
+              <button type="button" data-yuna="satin">${t===ko?'새틴':'Satin'}</button>
+              <button type="button" data-yuna="drape">${t===ko?'니트':'Knit'}</button>
+            </div>
+          </div>
           <div class="identity">${field(t,'model')}${field(t,'face')}</div>
           <div class="studio-field expressions">
             <div>${t.facialEffort}</div>
@@ -283,6 +294,10 @@ export function openStudio(parent,g,korean,reduced,finish,preview=null){
   document.body.classList.add('studio-open')
   const root=parent.querySelector('.studio')
   const get=q=>root.querySelector(q),all=q=>root.querySelectorAll(q)
+  if(import.meta.env?.DEV){
+    const lab=get('.yuna-lab')
+    fetch(lab.href,{method:'HEAD'}).then(r=>{if(r.ok)lab.hidden=false}).catch(()=>{})
+  }
   const stage=get('.showroom'),room=new Showroom(g,stage,reduced)
   const height=get('#studio-height'),terrain=get('select')
   const scrub=get('[data-time] input'),power=get('[data-power] input')
@@ -347,6 +362,7 @@ export function openStudio(parent,g,korean,reduced,finish,preview=null){
     for(const [i,name] of ['--ink','--panel-ink','--edge'].entries())
       root.style.setProperty(name,cssColor(kits[draft.jersey][i]))
     for(const b of all('[data-part]'))set(b,draft[b.dataset.part]===b.dataset.choice)
+    for(const b of all('[data-yuna]'))set(b,draft.studioFabric===b.dataset.yuna)
     for(const b of all('[data-pane]'))set(b,b.dataset.pane===pane)
     forms.refresh()
     get('#studio-rider').hidden=pane!=='rider'||forms.active
@@ -450,6 +466,12 @@ export function openStudio(parent,g,korean,reduced,finish,preview=null){
     if(!b)return
     const {part,choice,ctrl,angle,pane:next}=b.dataset
     if(part){change(part,choice);return}
+    if(b.dataset.yuna){
+      draft=studioLook(draft,b.dataset.yuna)
+      g.hero.configure(draft)
+      pose(true)
+      room.light(true)
+    }
     if(b.dataset.expression){
       if(!room.portrait)portrait(true)
       room.expression=b.dataset.expression
@@ -581,3 +603,5 @@ export function openStudio(parent,g,korean,reduced,finish,preview=null){
     }
   }
 }
+
+export const studioLabels=korean=>korean?ko:en

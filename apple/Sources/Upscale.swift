@@ -4,12 +4,35 @@ import MetalKit
 import MetalFX
 #endif
 
+// Only the Metal drawable acquisition crosses the queue boundary. All
+// layout, view and layer mutations remain isolated to ScaledSurface.
+private struct DrawableRequest: @unchecked Sendable {
+    private let target: CAMetalLayer
+    init(layer: CAMetalLayer) { target = layer }
+    func next() -> CAMetalDrawable? { target.nextDrawable() }
+}
+
 // The surface is always behind the UI. Keep the HUD and rider editor at
 // the display's pixel density regardless of the selected 3D input size.
 final class ScaledSurface: UIView {
     override class var layerClass: AnyClass { CAMetalLayer.self }
     private var target: CAMetalLayer { layer as! CAMetalLayer }
     private var driver: Driver?
+    // nextDrawable can block when all three drawables are in use. WebKit,
+    // CoreBluetooth and the FTMS watchdog must be able to run in that time.
+    private let acquisitions = DispatchQueue(label:"Pelagic.drawable",qos:.userInitiated)
+    private var generation = 0
+    func invalidateDrawables() { generation &+= 1 }
+    private func acquire() async -> CAMetalDrawable? {
+        let request = DrawableRequest(layer:target)
+        return await withCheckedContinuation { continuation in
+            acquisitions.async {
+                autoreleasepool {
+                    continuation.resume(returning:request.next())
+                }
+            }
+        }
+    }
     private var fault = false
     var captureNext = false
     private(set) var rotations = 0
@@ -108,6 +131,7 @@ final class ScaledSurface: UIView {
         }
     }
     func clear() {
+        invalidateDrawables()
         #if canImport(MetalFX)
         session = nil
         interpolation = nil
@@ -118,7 +142,7 @@ final class ScaledSurface: UIView {
     enum Result: Int { case delivered = 200, dropped = 202, unavailable = 409 }
 
     // WebGL compatibility path, for GPU drivers without native shader support.
-    func submit(_ data: Data, width w: Int, height h: Int) -> Result {
+    func submit(_ data: Data, width w: Int, height h: Int) async -> Result {
         guard let device, supported, (64...4096).contains(w), (64...4096).contains(h),
               data.count == w*h*4 else { return .unavailable }
         if inputs.first?.width != w || inputs.first?.height != h {
@@ -136,14 +160,15 @@ final class ScaledSurface: UIView {
             }
         }
         free[idx] = false
-        let status = submit(source,scale:true) { [weak self] in self?.free[idx] = true }
+        let status = await submit(source,scale:true) { [weak self] in self?.free[idx] = true }
         if status != .delivered { free[idx] = true }
         return status
     }
 
     // Native rendering writes the actual Metal input texture. The slot is
     // returned to the renderer only after Metal has finished reading it.
-    func submit(_ source: MTLTexture,scale: Bool,motion: PelagicMotion?=nil,retire: @escaping ()->Void) -> Result {
+    func submit(_ source: MTLTexture,scale: Bool,motion: PelagicMotion?=nil,retire: @escaping ()->Void) async -> Result {
+        let ticket = generation
         let start = Run.qa ? CACurrentMediaTime() : 0
         #if canImport(MetalFX) && compiler(>=6.2)
         if #available(iOS 26.0,*), let motion, let driver, scale, flowFault.isEmpty {
@@ -169,17 +194,17 @@ final class ScaledSurface: UIView {
                 }
                 command.commit()
                 if let middle {
-                    _ = display(middle,scale:scale,generated:true,start:start,retire:{})
+                    _ = await display(middle,scale:scale,generated:true,start:start,ticket:ticket,retire:{})
                 }
             }
         } else { interpolation = nil }
         #endif
-        return display(source,scale:scale,generated:false,start:start,retire:retire)
+        return await display(source,scale:scale,generated:false,start:start,ticket:ticket,retire:retire)
     }
 
-    private func display(_ source: MTLTexture,scale: Bool,generated: Bool,start: Double,retire: @escaping ()->Void) -> Result {
+    private func display(_ source: MTLTexture,scale: Bool,generated: Bool,start: Double,ticket: Int,retire: @escaping ()->Void) async -> Result {
         guard let driver, !fault else { return .unavailable }
-        guard let window, !window.isHidden, bounds.width>0, bounds.height>0 else { return .dropped }
+        guard ticket == generation, let window, !window.isHidden, bounds.width>0, bounds.height>0 else { return .dropped }
         let w = source.width, h = source.height, out = resolution
         guard w>=64, h>=64, w<=4096, h<=4096 else { return .unavailable }
         guard out[0]>0, out[1]>0 else { return .dropped }
@@ -187,10 +212,13 @@ final class ScaledSurface: UIView {
         // the last valid scene in the new bounds until the canvas catches up.
         let changing = abs(Double(w)/Double(h)-Double(out[0])/Double(out[1])) >= 0.04
         if changing && Run.qa { transientSizes += 1 }
-        guard let cmd = driver.queue.makeCommandBuffer() else { return .dropped }
+        // Acquire before allocating a command buffer. Recheck the layer
+        // after suspension, rotation or replacement of the renderer.
+        guard let drawable = await acquire(), generation == ticket,
+              self.window === window, !window.isHidden, !fault,
+              let cmd = driver.queue.makeCommandBuffer() else { return .dropped }
         if !generated { lastSize = [w,h] }
         var image = source
-        guard let drawable = target.nextDrawable() else { return .dropped }
         #if canImport(MetalFX)
         if !changing && scale && supported && out[0]>=w && out[1]>=h && (w<out[0] || h<out[1]) {
             if session?.w != w || session?.h != h || session?.format != source.pixelFormat {

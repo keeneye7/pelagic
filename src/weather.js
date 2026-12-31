@@ -1,5 +1,12 @@
 import {clamp,damp,sin,smooth} from './route.js'
 
+export const rainMode=4
+export const skyModes=['auto','gold','mist','clear','rain']
+export function readSky(value,otherwise=0){
+  const requested=skyModes.indexOf(value)
+  return requested<0?otherwise:requested
+}
+
 // Weather travels with the route rather than the wall clock. Independent
 // wavelengths keep a later visit to a headland different from the first.
 // The rate of change on an ordinary ride is measured in minutes. V selects

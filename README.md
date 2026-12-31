@@ -1,23 +1,39 @@
 # Pelagic
 
-**1.1.0-preview.6 · Paceline**　[한국어](README.ko.md) · [Player guide](PLAY.md) · [Tokyo build](threert/README.md) · [Release notes](CHANGELOG.md)
+[한국어](README.ko.md) · [Player guide](PLAY.md) · [Release notes](CHANGELOG.md)
 
-Ride the Sumida under cherry trees, swap the lead with your partner and follow the railway into Asakusa. Pelagic is an open-source indoor cycling game with 16 routes. Bring a Bluetooth power meter, a smart trainer or just a keyboard.
+**[Play Pelagic](https://pelagic-ride.vercel.app/) · [Cross Korea](https://pelagic-ride.vercel.app/?korea=cross&lang=en) · [Ride the Ihwaryeong descent](https://pelagic-ride.vercel.app/?lang=en&korea=kr-cross-14&m=1405&camera=chase&person=yuna&bike=road)**
 
-<a href="https://keeneye7.github.io/pelagic/?route=tokyo&amp;team=pair&amp;as=san&amp;order=follow&amp;kit=tide&amp;renderer=webgl&amp;lang=en"><img width="49%" src="docs/qa/paceline/sumida-webgl.jpg" alt="San following Yuna along the Sumida at sunset"></a>
-<a href="https://keeneye7.github.io/pelagic/?route=surf&amp;team=pair&amp;as=san&amp;order=follow&amp;kit=tide&amp;renderer=webgl&amp;lang=en"><img width="49%" src="docs/qa/paceline/surf-webgl.jpg" alt="Two separate wakes inside a curling wave"></a>
+Ride from Incheon to Busan in 27 stages, take the waterfront past Seongsu Bridge or follow Yuna through the woods. Pelagic is an open-source indoor cycling game. It includes 18 Korean courses with 87 stages alongside the original Tokyo, alpine, surf and cloud rides. Use a supported Bluetooth power meter, a smart trainer or the keyboard.
+
+[![Yuna on the descent through the hills of Mungyeong](docs/korea/wayside/ihwa-after.webp)](https://pelagic-ride.vercel.app/?lang=en&korea=kr-cross-14&m=1405&camera=chase&person=yuna&bike=road)
+
+## Ride across Korea
+
+Choose a stage, adjust the camera, then start the ride. Select a club member or one of the featured riders. Save a bookmark before you stop. Stay in the same browser and on the same site to restore it. You can cross stage boundaries without resetting your distance, elapsed time or work.
+
+- **Mountain pass** · Open [the same bend with the previous scenery](https://pelagic-ride.vercel.app/?lang=en&korea=kr-cross-14&m=1405&camera=chase&person=yuna&bike=road&scenery=classic) to compare the fence, the sun on the road and the depth of the wooded slope.
+- **Waterfront** · Explore [Bukhan River](https://pelagic-ride.vercel.app/?lang=en&korea=kr-bukhan-02&m=10803&camera=chase&person=yuna&bike=road), [Jeju](https://pelagic-ride.vercel.app/?lang=en&korea=kr-jeju-01&m=14800&camera=chase&person=yuna&bike=road) or [Seongsu Bridge](https://pelagic-ride.vercel.app/?lang=en&korea=seongsu).
+- **People and places** · Visit the [club gallery](https://pelagic-ride.vercel.app/?lang=en&korea=people). There are 24 club profiles with five roles each and 32 Seoul landmarks.
+
+[Before and after](docs/korea/wayside.ko.md) · [Render costs and tests](docs/korea/landscape.ko.md) · [Route data and attribution](docs/KOREA-DATA.ko.md) · [iPad setup](apple/README.md)
+
+## Tokyo and surf
+
+<a href="https://pelagic-ride.vercel.app/?route=tokyo&amp;team=pair&amp;as=san&amp;order=follow&amp;kit=tide&amp;renderer=webgl&amp;lang=en"><img width="49%" src="docs/qa/paceline/sumida-webgl.jpg" alt="San following Yuna along the Sumida at sunset"></a>
+<a href="https://pelagic-ride.vercel.app/?route=surf&amp;team=pair&amp;as=san&amp;order=follow&amp;kit=tide&amp;renderer=webgl&amp;lang=en"><img width="49%" src="docs/qa/paceline/surf-webgl.jpg" alt="Two separate wakes inside a curling wave"></a>
 
 ## Start riding
 
-[Ride Tokyo](https://keeneye7.github.io/pelagic/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=en) · [Ride the waves](https://keeneye7.github.io/pelagic/?route=surf&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=en) · [Choose a pair and a starting point](https://keeneye7.github.io/#pair)
+[Ride Tokyo](https://pelagic-ride.vercel.app/?route=tokyo&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=en) · [Ride the waves](https://pelagic-ride.vercel.app/?route=surf&team=pair&as=san&order=follow&kit=tide&renderer=webgl&lang=en) · [Choose a pair and a starting point](https://keeneye7.github.io/#pair)
 
-Choose **Demo ride** to ride without equipment. GitHub Pages includes local teammates. All 16 routes use the Three.js r188 WebGL 2 renderer, including Tokyo pair rides. [Live rooms](docs/PACELINE.md#lead-a-class) need a separate server.
+Choose **Demo ride** to ride without equipment. Local companions are available on the web. The player uses WebGPU on supported devices and keeps WebGL 2 as a fallback. [Live rooms](docs/PACELINE.md#lead-a-class) need a separate server.
 
 In Tokyo, cycle through the views with `C` to watch the spokes turn against the passing railings. In the Surf demo, press `0` or tap the watts to coast. Each board leaves its own trail of foam that breaks up as you slow down. Repeat to pedal again.
 
 ### Run locally
 
-Use Node.js 22.12 or newer for the standard player. The Tokyo SDK tools use Node.js 24 or newer. English is the default. Choose **한국어** in the top bar to switch languages.
+Use Node.js 24 for the commands below. English is the default. Choose **한국어** in the top bar to switch languages.
 
 ```sh
 git clone https://github.com/keeneye7/pelagic.git
@@ -27,7 +43,7 @@ npm run build
 npm run play
 ```
 
-Choose **Demo ride** or **Connect trainer**. The links below use the [default local player](http://127.0.0.1:4952/). Auto-steer is on. In the browser, use the arrow keys to adjust demo power and steering, `C` for six camera views, `V` for light, `H` to hide the instruments and `Esc` to pause.
+Choose **Demo ride** or **Connect trainer**. The links below use the [default local player](http://127.0.0.1:4952/). Auto-steer is on. In the browser, use the arrow keys to adjust demo power and steering, `C` to cycle through cameras, `V` for light, `H` to hide the instruments and `Esc` to pause.
 
 | Ride | First thing to try |
 | --- | --- |
@@ -38,9 +54,11 @@ Choose **Demo ride** or **Connect trainer**. The links below use the [default lo
 
 [![Choose who leads, a matching kit and pace](docs/qa/paceline/pair.jpg)](docs/PACELINE.md)
 
+To build the offline edition with all Korean courses, run `npm run portable:korea`. For the Korean course browser on localhost, run `npm run korea` after `npm run build`. Bookmarks are specific to the site and port.
+
 ## Optional ThreeRT research build
 
-The public player stays in WebGL 2. The commands below add the pinned [ThreeRT](https://github.com/meshy-dev/ThreeRT/tree/ef37e1b73975e2f86ffa4ed3725b2a88318b4283) geometry pipeline. Run them from the same checkout with Node 24+ and Git. The first build downloads the SDK and creates the district from the data in this repository.
+The standard game includes Tokyo without a separate SDK. The commands below add the pinned [ThreeRT](https://github.com/meshy-dev/ThreeRT/tree/ef37e1b73975e2f86ffa4ed3725b2a88318b4283) geometry pipeline. Run them from the same checkout with Node 24+ and Git. The first build downloads the SDK and creates the district from the data in this repository.
 
 ```sh
 npm run tokyo:setup
@@ -53,7 +71,7 @@ npm run tokyo:play
 | Browser | WebGPU with streamed geometry during a local **Pair** ride. WebGL resumes on unsupported devices or in other modes. | Open [Sumida Park](http://127.0.0.1:4952/?route=tokyo&team=pair&renderer=threert) and choose **Demo ride**. |
 | Apple Silicon Mac | Dedicated ThreeRT hybrid player with Metal ray queries on supported GPUs. One course, two riders, keyboard or read-only power. | [Build the Mac app](threert/README.md#mac-app). Open the controls with `I`. |
 | [iPad and iPhone](apple/README.md) | Offline Metal course renderer with optional MetalFX on supported devices. | Build 8 includes the new pair cameras, theme controls and instructor rooms. |
-| Standalone HTML | Offline WebGL player, all 16 courses, local companions. | `npm run portable` creates `releases/Pelagic.html`. Online rooms require a server. |
+| Standalone HTML | Original courses and local companions. | `npm run portable` creates `releases/Pelagic.html`. Online rooms require a server. |
 
 [![Sunset on the Sumida with an approaching boat](docs/qa/paceline/river.jpg)](docs/PACELINE.md#inside-the-tokyo-renderer)
 
@@ -110,16 +128,20 @@ Press `R` to request release before quitting. Pausing or finishing also requests
 
 ## Test and remix
 
+- `npm run build:vercel` builds the static player with the Korean map download and credits. It does not publish the site.
+- `node tools/korea/audit-wayside.mjs` compares the streamed road with a direct seek at two quality settings on each of the 87 stages.
 - `npm run verify` runs the tests, trainer simulation and world checks, then builds the standard player. Run `npm run tokyo:web` again after rebuilding `dist` to include the Tokyo extension.
 - `npm run audit:formation -- --long` checks the pack and both pair positions across the route library. `npm run audit:rooms -- --all` checks online rides.
-- `npm run build:pages` builds the [WebGL site](threert/README.md#static-hosting) and Atelier. No Tokyo SDK is needed.
+- `npm run build:pages` builds the [static site](threert/README.md#static-hosting) and Atelier. No Tokyo SDK is needed.
 - `npm run tokyo:check` verifies the generated district. `npm run audit:tokyo` exercises the Mac host, poses, controls and a simulated local power meter.
 
 [Verification](docs/VERIFY.md) · [Research](docs/RESEARCH.en.md) · [Sources](docs/paceline-sources.csv) · [Reusable workflows](skills/README.md) · [Contributing](CONTRIBUTING.md)
 
-[Horizon journal](https://keeneye7.github.io/pelagic-horizon.html) · [Horizon downloads](https://github.com/keeneye7/pelagic/releases/tag/v1.1.0-preview.2) · [Play version 1.0](https://keeneye7.github.io/pelagic/v1/)
+[Horizon journal](https://keeneye7.github.io/pelagic-horizon.html) · [Horizon downloads](https://github.com/keeneye7/pelagic/releases/tag/v1.1.0-preview.2) · [Play version 1.0](https://pelagic-ride.vercel.app/v1/)
 
 ## Credits and licence
+
+The Korean map database is derived from [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). [Download the derived data](https://pelagic-ride.vercel.app/korea/database.zip) · [Sources](public/korea/db/CREDITS.txt) · [CMU locomotion and terms](public/korea/models/people/GAIT.txt) · [Third-party notices](public/credits.html)
 
 The prepared rider data includes derivatives of [GNM v4](public/licenses/gnm.txt) and cloth displacements computed with [NeDO](public/licenses/nedo.txt). The local ZIP tooling uses [fflate](public/licenses/fflate.txt). See the [asset notes](tools/rider/README.md) for inputs, changes and reproduction.
 

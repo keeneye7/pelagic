@@ -2,6 +2,28 @@ import XCTest
 @testable import PelagicCore
 
 final class RideDisplayTests: XCTestCase {
+    func testPresentationGapsDoNotCrossSessionsOrPauses() {
+        var run = RideDisplay()
+        run.start(fresh:true,thermal:0)
+        let first = run.token
+        for t in [100.0,100.05,100.101,100.218,100.219] {
+            run.present(t,token:first)
+        }
+        XCTAssertEqual(run.over50MS,2)
+        XCTAssertEqual(run.longestIntervalMS,117,accuracy:0.001)
+        run.pause()
+        run.present(250,token:first)
+        run.start(fresh:false,thermal:1)
+        run.present(251,token:first)
+        run.present(600,token:run.token)
+        run.present(600.016,token:run.token,generated:true)
+        XCTAssertEqual(run.over50MS,2)
+        XCTAssertEqual(run.longestIntervalMS,117,accuracy:0.001)
+        run.start(fresh:true,thermal:0)
+        XCTAssertEqual(run.over50MS,0)
+        XCTAssertEqual(run.longestIntervalMS,0)
+    }
+
     func testWeightedAverageAcrossPauseAndDelayedCallbacks() {
         var run = RideDisplay()
         run.start(fresh:true,thermal:0)

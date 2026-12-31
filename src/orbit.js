@@ -7,8 +7,8 @@ import {clamp,mix,rng,smooth} from './route.js'
 // separate eyeballs must share the same continuous deformation. Rest UVs,
 // collar weights, face controls and all original vertex IDs stay intact.
 const bell=(x,c,r)=>Math.exp(-(((x-c)/r)**2))
-export function relief(p,female,camellia,san,natural,mask){
-  for(let i=0;i<p.length;i+=3){
+export function relief(p,female,camellia,san,natural,mask,from=0,end=p.length){
+  for(let i=from;i<end;i+=3){
     const x=p[i]*1000,y=p[i+1]*1000,z=-p[i+2]*1000
     // Unflatten the pinna without moving the attachments to the skull.
     if(mask[i/3]&64){

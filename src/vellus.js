@@ -135,7 +135,10 @@ export class PortraitDown {
     const shape=headForm.map(k=>hero.profile[k]??0).join('/')
     if(face!==this.face||shape!==this.shape){
       this.high?.geometry.dispose()
-      this.high=portraitSurface(face.geometry)
+      // First light must not decide which triangles get split or where
+      // individual hairs grow. sync() applies the real pose before drawing.
+      const build=()=>portraitSurface(face.geometry)
+      this.high=hero.facial.atRest?hero.facial.atRest(build):build()
       const geometry=samplesFor(this.high.geometry,timing(hero.profile))
       this.mesh?.geometry.dispose()
       const material=this.mesh?.material||scattering()

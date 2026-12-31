@@ -72,11 +72,9 @@ export class RideStrands {
       const i=3*j
       this.length[j]=Math.hypot(base[i]-base[i-3],base[i+1]-base[i-2],base[i+2]-base[i-1])
     }
-    if(import.meta.env?.MODE==='ipad'){
-      const arrays=[position.array,tangentHair.array,normal.array]
-      this.surface={arrays,strands:this}
-      for(const a of arrays)a.pelagicPose=this.surface
-    }
+    const arrays=[position.array,tangentHair.array,normal.array]
+    this.surface={arrays,strands:this}
+    for(const a of arrays)Object.defineProperty(a,'pelagicPose',{value:this.surface})
     this.time=NaN;this.serial=-1
     this.anchor=new Float64Array(3);this.maximumError=0
   }

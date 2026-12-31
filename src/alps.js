@@ -1,3 +1,4 @@
+import {bindSeal} from './landscape/aggregate.js'
 import {passDetail} from './passDetail.js'
 import * as T from 'three'
 import {cos,sin,TAU,min,max,clamp,mix,abs,smooth,floor,rng,hash,noise,damp} from './route.js'
@@ -369,8 +370,10 @@ function roadMaterial(maps,season){
   const mat=surface(maps,season,{map:maps.pavement,normalMap:maps.normal,normalScale:new T.Vector2(.24,.24),
     roughness:.8,side:T.DoubleSide},pave,paveTrim,'',pavedNormals)
   const compile=mat.onBeforeCompile,repairMap=repairs()
+  mat.customProgramCacheKey=()=>maps.seal?'alpine-pavement-stone':'alpine-pavement'
   mat.onBeforeCompile=shader=>{
     compile(shader)
+    bindSeal(shader,maps.seal)
     shader.uniforms.repairMap={value:repairMap}
     shader.fragmentShader=roadUnits+shader.fragmentShader
       .replace('gl_FragColor.a=1.-clamp(vCover,0.,1.);',

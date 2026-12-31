@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {PadTrainer} from '../apple/Web/power.js'
+import {ko,en} from '../src/ui.js'
+import {PadTrainer,updatePowerPanel} from '../apple/Web/power.js'
 import {Trainer} from '../src/trainer.js'
 
 function exercise(){
@@ -103,4 +104,102 @@ test('iPad a disconnect during release never resumes a pending ride',async()=>{
   assert.ok(link.releaseIssue)
   assert.equal(link.state,'lost')
   assert.equal(sent.filter(x=>x.op==='start').length,1)
+})
+
+test('delayed native samples retain capture age, reject reordering and expire at exactly 2.5 s',()=>{
+  const {link,rx,advance,connect}=exercise()
+  connect()
+  advance(2270)
+  rx('measurement',{source:'CPS',bytes:[0,0,201,0],at:link.wall()-780})
+  assert.deepEqual(link.read(),{watts:201,cadence:null,valid:true,age:780,source:'CPS',lost:false})
+  const before=link.received
+  for(const at of [link.wall()-900,link.wall()-2500,link.wall()+251,undefined,NaN,Infinity]){
+    rx('measurement',{source:'CPS',bytes:[0,0,222,0],at})
+  }
+  assert.equal(link.received,before)
+  // Separately aged FTMS cadence can still accompany the CPS wattage.
+  rx('measurement',{source:'FTMS',bytes:[68,0,4,0,172,0,192,0],at:link.wall()-1200})
+  assert.equal(link.read().cadence,86)
+  assert.equal(link.read().watts,201)
+  advance(1300)
+  assert.equal(link.read().cadence,null)
+  advance(419)
+  assert.equal(link.read().valid,true)
+  advance(1)
+  assert.equal(link.read().valid,false)
+  assert.equal(link.read().watts,0)
+})
+
+test('valid zero power and a slow WebKit queue do not imitate a loss or inflate freshness',()=>{
+  const {link,rx,advance,connect}=exercise()
+  connect()
+  for(let i=0;i<48;i++){
+    advance(1000)
+    rx('measurement',{source:'CPS',bytes:[0,0,0,0],at:link.wall()-740})
+    assert.equal(link.read().watts,0)
+    assert.equal(link.read().age,740)
+    assert.equal(link.read().valid,true)
+    assert.equal(link.signalGap,false)
+  }
+  assert.equal(link.recovering,false)
+})
+
+test('a real signal gap between callbacks survives a new packet and cannot rearm FTMS',()=>{
+  const {link,rx,advance,connect,signal,sent}=exercise()
+  connect()
+  link.control.enabled=true
+  link.control.start()
+  rx('control',{state:'live'})
+  advance(2500)
+  signal()
+  assert.equal(link.signalGap,true)
+  assert.equal(link.recovering,true)
+  link.control.disable()
+  rx('control',{state:'off',disarmed:true})
+  rx('measurement',{source:'FTMS',bytes:[68,0,4,0,172,0,192,0]})
+  advance(200)
+  rx('measurement',{source:'FTMS',bytes:[4,0,4,0,172,0]})
+  assert.equal(link.recovering,true)
+  signal()
+  assert.equal(link.recovering,false)
+  assert.equal(link.signalGap,true)
+  link.control.start()
+  assert.equal(sent.filter(x=>x.op==='start').length,1)
+  assert.equal(link.control.enabled,false)
+})
+
+test('paused trainer never swaps the tap targets on a short recovery, release or repeated outage',()=>{
+  const {connect,signal,advance,link}=exercise()
+  const button=()=>({setAttribute(key,value){this[key]=value},lastChild:{}})
+  const play=button(),device=button(),status={}
+  const row={dataset:{},querySelector:key=>key.includes('resume')?play:key.includes('device')?device:status}
+  const host={querySelector:()=>row}
+  const refresh=(locked=false)=>updatePowerPanel(host,link,ko,true,'stale',locked)
+  connect()
+  advance(2501)
+  refresh()
+  assert(play.disabled)
+  assert.equal(device['aria-label'],ko.again)
+  assert.equal(status.textContent,ko.stale)
+  signal()
+  refresh()
+  assert(play.disabled)
+  assert.equal(status.textContent,ko.waiting)
+  assert.equal(device.lastChild.textContent,ko.again)
+  advance(250)
+  signal()
+  refresh(true)
+  assert(play.disabled)
+  refresh()
+  assert(!play.disabled)
+  assert.equal(play['aria-label'],ko.play)
+  assert.match(status.textContent,/직접 재개/)
+  advance(3000)
+  updatePowerPanel(host,link,en,false,'stale')
+  assert(play.disabled)
+  assert.equal(device.lastChild.textContent,en.again)
+  link.set('lost')
+  refresh()
+  assert.equal(status.textContent,ko.disconnected)
+  assert.equal(updatePowerPanel({querySelector:()=>null},link,ko,true,'stale'),false)
 })

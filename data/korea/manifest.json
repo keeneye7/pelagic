@@ -1,0 +1,938 @@
+{
+  "data/korea/audit.json": {
+    "bytes": 5446,
+    "sha256": "e14547b4c41e403b19a14274ce6d669d81cfea772ebfbcfcddca6abc7c2b7087"
+  },
+  "data/korea/field.json.gz": {
+    "bytes": 61684,
+    "sha256": "fbd4f274fe883d5b174e2303b328ef1c2d37f3f1c439288c55f1e8debe4eb885"
+  },
+  "data/korea/geometry.json": {
+    "bytes": 14738,
+    "sha256": "1d8f42a46d5a03086643e65a33fa1bcd4bc411f5b5c573429c795e310c5393a9"
+  },
+  "data/korea/han.json.gz": {
+    "bytes": 40803,
+    "sha256": "f4ffd445f90a25c5c4a8635c2983f14d555523d75baed8cad7eec852ed66cd54"
+  },
+  "data/korea/hydro.json": {
+    "bytes": 23097,
+    "sha256": "e346f40a6427f0b0a9f36fd23701904aa0d0adee095cc0a1707574ed2ea618a0"
+  },
+  "data/korea/inputs.json": {
+    "bytes": 8193,
+    "sha256": "430c94db306e062d401271c6fb100bc811e1fecbb700484da5443c740409c8f3"
+  },
+  "data/korea/korea.geojson": {
+    "bytes": 119756,
+    "sha256": "b9507c7becaa3ab3cb28cd9797df4597df75eed4998138fc2bfbd90a01132b5a"
+  },
+  "data/korea/land.json.gz": {
+    "bytes": 1650434,
+    "sha256": "1aee6503ff50071e285b48fa7b992b78634e479b5b4c70049ce69810085ff9ee"
+  },
+  "data/korea/official.json": {
+    "bytes": 5569,
+    "sha256": "7f141fc7066e9688d6378e2fa2dde836d4f2103a036866226b5d26c65d3ee6e8"
+  },
+  "data/korea/osm/bugak.json": {
+    "bytes": 24061,
+    "sha256": "2f00ad9014a488bb58dbc16eba503efff291c3d1e0f19f4d3c31468de3c66b22"
+  },
+  "data/korea/osm/bukhan.json": {
+    "bytes": 169912,
+    "sha256": "fff647f8a3396028c13cff59aaef18ec789083fea96f5d7be709df33b4f16ee3"
+  },
+  "data/korea/osm/city.json": {
+    "bytes": 27018,
+    "sha256": "4a2c9e2163755540281361415b7a495b4b88a9faa7919f74da6805b4d37ea84f"
+  },
+  "data/korea/osm/cross.json": {
+    "bytes": 1177260,
+    "sha256": "4304794e3ddebaa689c7f76e7444f6ad747e7c1f7358e5b3de26a7132ddc56e1"
+  },
+  "data/korea/osm/daegwal.json": {
+    "bytes": 35519,
+    "sha256": "4bf1aa5b772777e1a967e8aef7515f0835520d796b55bc68438f82059659fc44"
+  },
+  "data/korea/osm/gangwon.json": {
+    "bytes": 449648,
+    "sha256": "b06802bdd03f2ea67e8b19840c2d66e043d65f39fad83b0c8043044be276ead8"
+  },
+  "data/korea/osm/geum.json": {
+    "bytes": 231257,
+    "sha256": "52e043ac83a9a923e9b2ac223f79ca8711ffbc6502ef29c28f20ffb0ebea2b16"
+  },
+  "data/korea/osm/gyeongbuk.json": {
+    "bytes": 249084,
+    "sha256": "da319081f6981dabbb42c07f7e737d1b997fcdc10bd362dc4e6010d85e28e6eb"
+  },
+  "data/korea/osm/hangye.json": {
+    "bytes": 45402,
+    "sha256": "3fe205690f283634ffb350ff3c5147299c57b6547a4f873a2869a62277e6c334"
+  },
+  "data/korea/osm/jeju.json": {
+    "bytes": 541956,
+    "sha256": "8c570a356039f2a71d79f36974c5ce34e2ddb25947962b7a6b56812227753900"
+  },
+  "data/korea/osm/jungmi.json": {
+    "bytes": 24117,
+    "sha256": "ef86c93f034e479371bd4f281d637610d842f198db30da59e0c8c2c676a40f23"
+  },
+  "data/korea/osm/misi.json": {
+    "bytes": 70935,
+    "sha256": "fced4ef2a271c96e6c2167fe66217f435da78bda4dacb70a3d20cdc0e08aed88"
+  },
+  "data/korea/osm/namsan.json": {
+    "bytes": 16582,
+    "sha256": "53eec52503888d942d0b2728fa348e622f1c0b084fed206ef561616210983d45"
+  },
+  "data/korea/osm/ocheon.json": {
+    "bytes": 164332,
+    "sha256": "bd255a58d168c699de998e7dd49b197c07acf4f39f128a973209be9944a3cdd8"
+  },
+  "data/korea/osm/river.json": {
+    "bytes": 49810,
+    "sha256": "19554f8ef4b2731fdbb6d6ea83de230f2f5b8d9500da32d8339b6fdf5d89e2af"
+  },
+  "data/korea/osm/seomjin.json": {
+    "bytes": 220722,
+    "sha256": "b2f50fa0824f27312839351a9f21f01eaf88f86e659abafa605957f0a962ac68"
+  },
+  "data/korea/osm/seoulwest.json": {
+    "bytes": 30453,
+    "sha256": "6f6b28eb838298b538c7cf917d8ec0d95c2203c125680afe4cb3eae309a25310"
+  },
+  "data/korea/osm/yeongsan.json": {
+    "bytes": 277375,
+    "sha256": "0357d6de265667f18ea031ee93fedfaf4bb0c769b027fb4d4184bcdd37612e85"
+  },
+  "data/korea/pov.json": {
+    "bytes": 1723,
+    "sha256": "cdd22ad2c0d06dd9c3ae624507daaa24621ec9e767af32a0171a18e1e434565a"
+  },
+  "data/korea/seoul.json.gz": {
+    "bytes": 587677,
+    "sha256": "e83d1926c5636484d9049e0e28bfee85c445b52227f70ecdd3fa733ae9ba0bd1"
+  },
+  "data/korea/skadi.npz": {
+    "bytes": 7562867,
+    "sha256": "5584bcd7262d640b88e36cc9d229ae057772941ce55ab49f79e6663dc5c199ea"
+  },
+  "data/korea/street.json.gz": {
+    "bytes": 27063,
+    "sha256": "b6f7137738ef9850d526d8d24db2963b9900770ce9c76602e805be04387a0ed9"
+  },
+  "data/korea/water.geojsonl.gz": {
+    "bytes": 5139456,
+    "sha256": "adb506ee4b637a7d9d3382677b8c2691b8964a6f65aa25bddf98d52253ff67bc"
+  },
+  "public/korea/db/CREDITS.txt": {
+    "bytes": 2062,
+    "sha256": "544658c6867cf9d84e9b8541de54006589c0af2b26aac20742df9319a020a737"
+  },
+  "public/korea/db/groups/bugak.json": {
+    "bytes": 1054,
+    "sha256": "96a6191be6be7e01e89f3a693dad1857b12ff862089bc0615749f45512df7a34"
+  },
+  "public/korea/db/groups/bukhan.json": {
+    "bytes": 4325,
+    "sha256": "87b1e862cb14cb3a5143754a851a3238b9f61495f6c9eb8431df34ce762f427f"
+  },
+  "public/korea/db/groups/city.json": {
+    "bytes": 2689,
+    "sha256": "a169d225ccc3e6adb3834ea42466cebc26882712bc3012c658f478c67101d9c9"
+  },
+  "public/korea/db/groups/cross.json": {
+    "bytes": 28103,
+    "sha256": "c701568f3316590ccf4f86565f07508e025d9186e8b003da2cc2a466428cbfca"
+  },
+  "public/korea/db/groups/daegwal.json": {
+    "bytes": 1344,
+    "sha256": "ea906d2e38116bfe66f54e7f8d3e33b6cd8a8504696e5ccba829b87ffc4ba640"
+  },
+  "public/korea/db/groups/gangwon.json": {
+    "bytes": 12934,
+    "sha256": "aee59d79b3793e86abdbdbacf65915b764338a524aaee9a1c6c44ac55c9742dc"
+  },
+  "public/korea/db/groups/geum.json": {
+    "bytes": 6478,
+    "sha256": "58cc1ec467e5119a870569b21929516fc3f14254e1d003b3e4c210d9835675ee"
+  },
+  "public/korea/db/groups/gyeongbuk.json": {
+    "bytes": 4691,
+    "sha256": "b374eb360cc500bbacf319d4732723462e95a6f839a1c08fe1b4c61e3d78671c"
+  },
+  "public/korea/db/groups/hangye.json": {
+    "bytes": 2815,
+    "sha256": "1ed10094c3f0acd646fbec541a9343ec7dc9db1ae14f598c2db6874fc72d0999"
+  },
+  "public/korea/db/groups/jeju.json": {
+    "bytes": 8897,
+    "sha256": "de6a3a99afcbdd030117227c5225fe3b1c60bcbf8b83e0a7ced1eed74534070b"
+  },
+  "public/korea/db/groups/jungmi.json": {
+    "bytes": 1113,
+    "sha256": "bdb20905dd1e177f15b37aa1f484cab0f056e58b9f64638404d64841fd2bf3fd"
+  },
+  "public/korea/db/groups/misi.json": {
+    "bytes": 1010,
+    "sha256": "d1045697d0a810716c83f1a1984a479286c400fefdf6907f2fcc33d501fbe071"
+  },
+  "public/korea/db/groups/namsan.json": {
+    "bytes": 1233,
+    "sha256": "bf0118bf0900f98cf8acdcf3527558c5f6453b37fa5044fa3fe6569e2c360bec"
+  },
+  "public/korea/db/groups/ocheon.json": {
+    "bytes": 5412,
+    "sha256": "a7d68305886881ef3f2e942ac1b4e0265f1863df10ae01fb4a072e1924e44d4e"
+  },
+  "public/korea/db/groups/river.json": {
+    "bytes": 1379,
+    "sha256": "c6163c379dd2b6dd5986760a61b6cea5ba7305ca689c199de1dd6ca810df2766"
+  },
+  "public/korea/db/groups/seomjin.json": {
+    "bytes": 6544,
+    "sha256": "d8177bb188f41e51ba0f8780fe20916415c8a16297bf8ba6d72ffd635f43134c"
+  },
+  "public/korea/db/groups/seoulwest.json": {
+    "bytes": 1354,
+    "sha256": "8f1272d396bf77dd0f93a0f3ec2e11fc5080016b0012fb2760b16d9e42234582"
+  },
+  "public/korea/db/groups/yeongsan.json": {
+    "bytes": 6998,
+    "sha256": "15ccdefd8d5237daa5751758a3663a555663e5e9ac2d10b362363fba534d5759"
+  },
+  "public/korea/db/index.json": {
+    "bytes": 476375,
+    "sha256": "7a6f6223e867bd2c8d159c18929e6cf258ed7d755564b8beb47d4745d3ede3cf"
+  },
+  "public/korea/db/seoul/anchors.json": {
+    "bytes": 27733,
+    "sha256": "5c65c31b119dd38b9785bc00a9147dc77bd3b172e5dc7d7d65ee558ae15c669a"
+  },
+  "public/korea/db/seoul/bugak.json": {
+    "bytes": 16096,
+    "sha256": "5a9a08f58e786c879d24d800fbac8acb9fff01041fbfd7a515515b7f3f980efc"
+  },
+  "public/korea/db/seoul/city.json": {
+    "bytes": 166164,
+    "sha256": "df79a51ba449a676d4a6f3ac7d74d88e3c051d9dfedeabb1cd89a1032c7a1dbb"
+  },
+  "public/korea/db/seoul/kr-cross-02.json": {
+    "bytes": 29255,
+    "sha256": "c8ceb51000e4137a24d3ef87d987bc8a1c353b0399eedafaaa5dfb625b894f56"
+  },
+  "public/korea/db/seoul/kr-cross-03.json": {
+    "bytes": 387044,
+    "sha256": "72f483c6cbe6894175e24da494dbf96250f8f554dd09b27717c5da8b8a576919"
+  },
+  "public/korea/db/seoul/namsan.json": {
+    "bytes": 15882,
+    "sha256": "ed25439d6b1ee26abb5cda26ec0b43c3ca260a4bd45cca749145b11ff3340b48"
+  },
+  "public/korea/db/seoul/river.json": {
+    "bytes": 334554,
+    "sha256": "31b3b378639abd35acac581f0494408297c6e5c8621a592f61f495ebff656a07"
+  },
+  "public/korea/db/seoul/seoulwest.json": {
+    "bytes": 41009,
+    "sha256": "f033feba6a11bb59e235680df37de5d187858663e1fbff12ff79f43409e5c440"
+  },
+  "public/korea/db/stages/kr-bugak-01.json": {
+    "bytes": 39308,
+    "sha256": "2b602cb73fc4f07abcbe1fdfa4a61ad82b487c30a555d3572224e11033d19a53"
+  },
+  "public/korea/db/stages/kr-bukhan-01.json": {
+    "bytes": 56751,
+    "sha256": "e812cca809e2382cfd8b152092ef0e4c2255185eaae8583c798e73e6adf8baf4"
+  },
+  "public/korea/db/stages/kr-bukhan-02.json": {
+    "bytes": 112266,
+    "sha256": "f2a56ca01dafc355b651e1696ffe9cf9202f739d8823aba5296dff8e129db988"
+  },
+  "public/korea/db/stages/kr-bukhan-03.json": {
+    "bytes": 126247,
+    "sha256": "4e8427ebcf7276585332869af9091f2a8bfc3697d075aa2f215c430bb5eeafe5"
+  },
+  "public/korea/db/stages/kr-city-01.json": {
+    "bytes": 26962,
+    "sha256": "e586f68e6539e60497c784b68f88c2faeef30f4480a1f9c05af9649aabc7bd55"
+  },
+  "public/korea/db/stages/kr-cross-01.json": {
+    "bytes": 67984,
+    "sha256": "62965891e24dc51a0b9c0657c7a36f27221f03f17fdd3082d22e83bc371dc26b"
+  },
+  "public/korea/db/stages/kr-cross-02.json": {
+    "bytes": 50573,
+    "sha256": "b8be00c2de97eabdbdef046d726412d77f990a9217b443ba26f7aae6f463f687"
+  },
+  "public/korea/db/stages/kr-cross-03.json": {
+    "bytes": 99092,
+    "sha256": "09b435b0e50170d0eb027697302f52d548142f85bf67fac25552a154f2de83c3"
+  },
+  "public/korea/db/stages/kr-cross-04.json": {
+    "bytes": 61891,
+    "sha256": "5fa2fbb38746b5b103c956fa27e4814b811da4f472f3e110164bb1feb3184a6e"
+  },
+  "public/korea/db/stages/kr-cross-05.json": {
+    "bytes": 24455,
+    "sha256": "2fe4f05140eae1a72e0853ad4ffb14ca81af9500b7bc2cf3380bc786d47accac"
+  },
+  "public/korea/db/stages/kr-cross-06.json": {
+    "bytes": 94160,
+    "sha256": "d9d293ce7b1bca5e236a403d7e3e73f8efddc3ed29c09d97e3023533b60c47a5"
+  },
+  "public/korea/db/stages/kr-cross-07.json": {
+    "bytes": 64019,
+    "sha256": "760eff13bf670762f7a4598fddbda38a4228744fbd2b0f6c924678b18c5e54d2"
+  },
+  "public/korea/db/stages/kr-cross-08.json": {
+    "bytes": 44667,
+    "sha256": "37d9d79870df56048bb4b8189f0577efb25ed21831d9b26a358bb900801a90c0"
+  },
+  "public/korea/db/stages/kr-cross-09.json": {
+    "bytes": 39649,
+    "sha256": "a1ea4909a739fd643194ef9cb7d51a8d00f4dd8d5ca4e5042b507e4b8aa8fd4e"
+  },
+  "public/korea/db/stages/kr-cross-10.json": {
+    "bytes": 111632,
+    "sha256": "922a1acbe6d7f96cd306615ce9e25cbc9c05283594373c8fb346776b11426d89"
+  },
+  "public/korea/db/stages/kr-cross-11.json": {
+    "bytes": 106965,
+    "sha256": "bf2229609dcbaa37eec13a8d8a3a7286f2fe69b89246afedaed495f0ae593d19"
+  },
+  "public/korea/db/stages/kr-cross-12.json": {
+    "bytes": 117536,
+    "sha256": "39c9c524f61ae97ce6e090ee9e8840e10b158b223c77e66d5206c47c2fe252fc"
+  },
+  "public/korea/db/stages/kr-cross-13.json": {
+    "bytes": 88400,
+    "sha256": "2dcdfa5162b639c7e10d411d3f931e068cda981ac69af3d68e33c5b43c4da08f"
+  },
+  "public/korea/db/stages/kr-cross-14.json": {
+    "bytes": 97013,
+    "sha256": "6487d99dd996c30b6d8419aad1c22ebc663d01d50ac69dee2c3c301eee2c4513"
+  },
+  "public/korea/db/stages/kr-cross-15.json": {
+    "bytes": 118044,
+    "sha256": "ac822e8303b170ebe253023efd9774bbadee001a28c6bfde37571b7f61718ad8"
+  },
+  "public/korea/db/stages/kr-cross-16.json": {
+    "bytes": 43624,
+    "sha256": "cb2c779559b150ad466e6666c4a198e96d46ac1a91d55692c680a9fa5f40b8a4"
+  },
+  "public/korea/db/stages/kr-cross-17.json": {
+    "bytes": 77092,
+    "sha256": "284dec08be459eeccd7340109cbc01905837968476e5f87e5a88b290242f57cb"
+  },
+  "public/korea/db/stages/kr-cross-18.json": {
+    "bytes": 62924,
+    "sha256": "4e2631b2c8e6f31b8f766db3964eda4e1cc071e05ca2a09170f79d828c1419f1"
+  },
+  "public/korea/db/stages/kr-cross-19.json": {
+    "bytes": 119870,
+    "sha256": "f8c479ebc50a42f98930b9565ddcc8690f53ffe16dd096f5fdfcd05574bc3434"
+  },
+  "public/korea/db/stages/kr-cross-20.json": {
+    "bytes": 98070,
+    "sha256": "a4b5a597c30ce12dba211f1acfd7c4d150c772822afeb5634743be5d0ca89b25"
+  },
+  "public/korea/db/stages/kr-cross-21.json": {
+    "bytes": 67412,
+    "sha256": "79c37c5b81c256221cb6b57899494ffa73d8013e9e98daf04a5c529813e1c077"
+  },
+  "public/korea/db/stages/kr-cross-22.json": {
+    "bytes": 150296,
+    "sha256": "83389d5a9433572135aa23d372d047f8cb30773acf04804e1625efeb3d129059"
+  },
+  "public/korea/db/stages/kr-cross-23.json": {
+    "bytes": 111001,
+    "sha256": "edf434957fe5589d0c783f935dd6aad07e38ec9ec9f81f744724c4f222e47486"
+  },
+  "public/korea/db/stages/kr-cross-24.json": {
+    "bytes": 125163,
+    "sha256": "4f03e57e04c32e4ba4c0d154cdbcff7dc597935c4a58dab07e8d9836ddcb44c9"
+  },
+  "public/korea/db/stages/kr-cross-25.json": {
+    "bytes": 96206,
+    "sha256": "8c05e9c5039e8a5cfa72c1520dd032b3c8658bad64a0a490c96df91812351e6e"
+  },
+  "public/korea/db/stages/kr-cross-26.json": {
+    "bytes": 106783,
+    "sha256": "4ef0ce19a8fedd196edd2bac2069e19a7dea64b9afd704968baf08a3b9673ab9"
+  },
+  "public/korea/db/stages/kr-cross-27.json": {
+    "bytes": 102595,
+    "sha256": "9b438c2196ae1860069851f704c1b8e0f04d7c146afe82dab02958092a38c37f"
+  },
+  "public/korea/db/stages/kr-daegwal-01.json": {
+    "bytes": 83138,
+    "sha256": "6f671c2717d5a43e01f1793a2264a630167d1ae61a951945f9e4e16c4b754367"
+  },
+  "public/korea/db/stages/kr-gangwon-01.json": {
+    "bytes": 74191,
+    "sha256": "c7925014a9739261c9c5df6ddd093867b284626a114469f13a49df5cf5e520b9"
+  },
+  "public/korea/db/stages/kr-gangwon-02.json": {
+    "bytes": 104097,
+    "sha256": "e679746dfa8978a021d65b8a3f7f4bf5c804663710a919a3cb6ee714c5bacede"
+  },
+  "public/korea/db/stages/kr-gangwon-03.json": {
+    "bytes": 17919,
+    "sha256": "ba6ced8169a0a2226cd0051a3d98a37de2fb92a8ff6f62a15b1e72c0ebec335e"
+  },
+  "public/korea/db/stages/kr-gangwon-04.json": {
+    "bytes": 87002,
+    "sha256": "e4ae7f0a9807900ea064fa02b9c14fe82ec8c9fd9d6732cdb724247f4c7140d6"
+  },
+  "public/korea/db/stages/kr-gangwon-05.json": {
+    "bytes": 96664,
+    "sha256": "ca7ac5525486b188e2c6751523082e8a49a11a3e0aa401e16026409f76933515"
+  },
+  "public/korea/db/stages/kr-gangwon-06.json": {
+    "bytes": 60768,
+    "sha256": "db80fc1077071e11b579a081ebbf8488d3ead36e560c93b7249a8a38e0c44a70"
+  },
+  "public/korea/db/stages/kr-gangwon-07.json": {
+    "bytes": 92159,
+    "sha256": "8243ca727c0a45a8dbce855829d69dcf3238a9fb4b6558e1487f7776203f09a5"
+  },
+  "public/korea/db/stages/kr-gangwon-08.json": {
+    "bytes": 72787,
+    "sha256": "c6b106ff266d9348de2b5af4725623ebd9cfde206958fa11b198723e90a56f9b"
+  },
+  "public/korea/db/stages/kr-gangwon-09.json": {
+    "bytes": 72179,
+    "sha256": "f7424abf016b818c2ddd51378de45953f67b1fa68752af97154f161ac475c9fc"
+  },
+  "public/korea/db/stages/kr-gangwon-10.json": {
+    "bytes": 55130,
+    "sha256": "df231f448a7590b3f92f6f1010a3389980e2b017d65e8168d29c92d03d3c59f8"
+  },
+  "public/korea/db/stages/kr-gangwon-11.json": {
+    "bytes": 148904,
+    "sha256": "1a7e7061253f67136d8e109220b16e6489b7ab024e4ad42fb09fd3d5105e6999"
+  },
+  "public/korea/db/stages/kr-geum-01.json": {
+    "bytes": 147167,
+    "sha256": "b2884965bbfdf29b9bfd9f1129cb034fbcb566e324bb9e41d7dad56a170f3c67"
+  },
+  "public/korea/db/stages/kr-geum-02.json": {
+    "bytes": 87745,
+    "sha256": "4dbe46bfa3d7547b770363fdbd878360f33e0074f6376f93d1628d1639360240"
+  },
+  "public/korea/db/stages/kr-geum-03.json": {
+    "bytes": 79739,
+    "sha256": "6a343429a08e3a10c50ca8b61e6b565b4d863c492a683738cd4882bf6e13e898"
+  },
+  "public/korea/db/stages/kr-geum-04.json": {
+    "bytes": 66307,
+    "sha256": "49c036acafc8697f94fcc06fdd6fa8540421d8d54ad7ea1893264db957ba8835"
+  },
+  "public/korea/db/stages/kr-geum-05.json": {
+    "bytes": 61864,
+    "sha256": "ebb692623a6aa38e842a65c04a630c93dea19cae0007d6825b7a398c52177230"
+  },
+  "public/korea/db/stages/kr-geum-06.json": {
+    "bytes": 88593,
+    "sha256": "1596fee53a3600d07f302096e701ad75591349b59ae6f5a80e7286f6fcdcf01e"
+  },
+  "public/korea/db/stages/kr-gyeongbuk-01.json": {
+    "bytes": 65866,
+    "sha256": "0b34c29a7c7098a11ae8fb7ae69c45c9d6414bf88c4389bba9fe59b1986add0a"
+  },
+  "public/korea/db/stages/kr-gyeongbuk-02.json": {
+    "bytes": 84111,
+    "sha256": "9c94a405a0ba806ed31f872bf1227ccc6339a717d8c6ab6e98c87a2aeed72af3"
+  },
+  "public/korea/db/stages/kr-gyeongbuk-03.json": {
+    "bytes": 91315,
+    "sha256": "6937edde1c801baf7c2e3f304132b58454c5930625039d45237e9485906ca8ca"
+  },
+  "public/korea/db/stages/kr-gyeongbuk-04.json": {
+    "bytes": 129459,
+    "sha256": "e6442554c7f0881c1e61944666a5c0bdd374125fccca6cbd4d55dd659e9a9359"
+  },
+  "public/korea/db/stages/kr-hangye-01.json": {
+    "bytes": 97445,
+    "sha256": "bd635bb447cecf0f90f087371fa7ea2922f074698bd7572c2ba8b97a32548e10"
+  },
+  "public/korea/db/stages/kr-jeju-01.json": {
+    "bytes": 84453,
+    "sha256": "32eecca37b89bed91261495d78563c25df64f86e2738289fcd505ce4c40ac6af"
+  },
+  "public/korea/db/stages/kr-jeju-02.json": {
+    "bytes": 73188,
+    "sha256": "d2ed988759cd9c69703cb9dfca28c4c6d156f4eee528f545b5f2d592323daf61"
+  },
+  "public/korea/db/stages/kr-jeju-03.json": {
+    "bytes": 125150,
+    "sha256": "d5f0c83c4fcf5b26634536d5fae8f6f204cbc51c597022820f72f2d4bccf4321"
+  },
+  "public/korea/db/stages/kr-jeju-04.json": {
+    "bytes": 111114,
+    "sha256": "9e0941104244810fbc1284648c23859b379fcaea97f295db4281fefd4668d95a"
+  },
+  "public/korea/db/stages/kr-jeju-05.json": {
+    "bytes": 57398,
+    "sha256": "77b0e1311c80082b5bb5e450cf46783c6397cd8c196f2b34bf10e55183a78803"
+  },
+  "public/korea/db/stages/kr-jeju-06.json": {
+    "bytes": 108433,
+    "sha256": "1be83bd2c4fa99c850b84fb5fcee5050a5a45aededb6c18af7622b09b9c6e229"
+  },
+  "public/korea/db/stages/kr-jeju-07.json": {
+    "bytes": 77838,
+    "sha256": "4d420f3de6a74a5a8b1654dfe6105667a699775b9163425e8c856308bbcc4d60"
+  },
+  "public/korea/db/stages/kr-jeju-08.json": {
+    "bytes": 119346,
+    "sha256": "1e139bdad61fa4f9678debd659a27cb62e95c2178a31d697725468ab0b71b988"
+  },
+  "public/korea/db/stages/kr-jeju-09.json": {
+    "bytes": 36588,
+    "sha256": "b897e1f24c6dd58b40eafd0c4ae9720bb304ead06aee1a3891e7532b364bd5da"
+  },
+  "public/korea/db/stages/kr-jeju-10.json": {
+    "bytes": 108721,
+    "sha256": "3857e133013b83a717e8b341712a9da831f784830f0460dff14d5a698d887bba"
+  },
+  "public/korea/db/stages/kr-jungmi-01.json": {
+    "bytes": 53339,
+    "sha256": "8f761e525cf02a380c6e107eff9e2c9229c31bf31630e671d84c2c128b618f02"
+  },
+  "public/korea/db/stages/kr-misi-01.json": {
+    "bytes": 71201,
+    "sha256": "3304f095511af816b6ade0acd62242b4b4df77ddf9bdf1e81292a83ddb2f1a37"
+  },
+  "public/korea/db/stages/kr-namsan-01.json": {
+    "bytes": 21270,
+    "sha256": "75b89d427f526ff3d95c70d598a8b491138e2ffeac4b868cb6132676fc0d70ca"
+  },
+  "public/korea/db/stages/kr-ocheon-01.json": {
+    "bytes": 85767,
+    "sha256": "7554b790d50e2f5680fddbfd0c65bf1bd47f98641976ba4d4fb593ca2f26999e"
+  },
+  "public/korea/db/stages/kr-ocheon-02.json": {
+    "bytes": 114348,
+    "sha256": "c57193d4a5e4b6d3aa8ccbcf3d368997855a12026d0fd6b889eb364fc965f76a"
+  },
+  "public/korea/db/stages/kr-ocheon-03.json": {
+    "bytes": 66594,
+    "sha256": "30f8b1f2dc44036c3a2198ceabb37381839f8ef776f1d054a5254c26200543bf"
+  },
+  "public/korea/db/stages/kr-ocheon-04.json": {
+    "bytes": 103806,
+    "sha256": "802cb1bfb325058d8bba082fa8fa98e8a07f30a0afbbc2d2903269fed61bb163"
+  },
+  "public/korea/db/stages/kr-river-01.json": {
+    "bytes": 56795,
+    "sha256": "126bf9ba09e5fb95227550d883b7afadf71273712c1f24b898f564485ff42b20"
+  },
+  "public/korea/db/stages/kr-seomjin-01.json": {
+    "bytes": 60375,
+    "sha256": "cb9415ffa81f4908923a35665ead75442893964a8cde8d48d97e4380e270a255"
+  },
+  "public/korea/db/stages/kr-seomjin-02.json": {
+    "bytes": 78184,
+    "sha256": "d1e8e9925bc5e36096a724c1a50962ef5bfcdb47560c35ec3b833e61256ac05b"
+  },
+  "public/korea/db/stages/kr-seomjin-03.json": {
+    "bytes": 78654,
+    "sha256": "a8b6d4252cfe49f287cfa6949ab05068172944f0222257ff5be668ec8332fb79"
+  },
+  "public/korea/db/stages/kr-seomjin-04.json": {
+    "bytes": 116688,
+    "sha256": "c5c508e98d9c352ff9093b122cc15f17331a60485047563c9f570b834b237574"
+  },
+  "public/korea/db/stages/kr-seomjin-05.json": {
+    "bytes": 68970,
+    "sha256": "693697a438fc0d9119e6eff9865ec1b20fb8a1729c42898264a9b34739aa52c2"
+  },
+  "public/korea/db/stages/kr-seomjin-06.json": {
+    "bytes": 60779,
+    "sha256": "1e2bb303a8d5428e442388e302838567de629fb44793d24245d05658a63abd99"
+  },
+  "public/korea/db/stages/kr-seomjin-07.json": {
+    "bytes": 73000,
+    "sha256": "ef33e10e4e11b400cfa55fc9bc0efeb06171f7b8e0bae3184958886ae99a89af"
+  },
+  "public/korea/db/stages/kr-seoulwest-01.json": {
+    "bytes": 35631,
+    "sha256": "7423d8cf150a23777910a8edcfc6320c0c3a46e15e9f9fac7c952075780f171d"
+  },
+  "public/korea/db/stages/kr-yeongsan-01.json": {
+    "bytes": 14388,
+    "sha256": "8b0efc26780848229e8faa02a57b520b886ece97aba38b2fdfafd43f9b00510c"
+  },
+  "public/korea/db/stages/kr-yeongsan-02.json": {
+    "bytes": 63574,
+    "sha256": "116138c7dc0aa7cbaeca2c6a4d9a3cd2de8e9a1d8af48393cf45817a42520572"
+  },
+  "public/korea/db/stages/kr-yeongsan-03.json": {
+    "bytes": 95078,
+    "sha256": "fbe3912144f2814758e25b0ffc99c6f263161e3527fc2a368875903d20010e61"
+  },
+  "public/korea/db/stages/kr-yeongsan-04.json": {
+    "bytes": 83811,
+    "sha256": "b5ed67d4242692884c318a3cef8f26cc80d6e1675d1dc9e46e0ba6739b7617ee"
+  },
+  "public/korea/db/stages/kr-yeongsan-05.json": {
+    "bytes": 71887,
+    "sha256": "412198f47498cf1490f079afe9804ed00a7eb93d450ba3ecb1f6be6aaab74fda"
+  },
+  "public/korea/db/stages/kr-yeongsan-06.json": {
+    "bytes": 131403,
+    "sha256": "a9555b3d78693ec871b8da1c4a47d10905c120736dad2a6755a98327310a98e3"
+  },
+  "public/korea/db/terrain/kr-bugak-01.json": {
+    "bytes": 30365,
+    "sha256": "b7b47dffdeade91d3c4a9ab9b8619ff8d6f07a01afd3ea90214ca77285dbc809"
+  },
+  "public/korea/db/terrain/kr-bukhan-01.json": {
+    "bytes": 88718,
+    "sha256": "ab12ef989b1c45da16f0c895116603ef6dbaf5148bbb720588e40ae9b458ae9a"
+  },
+  "public/korea/db/terrain/kr-bukhan-02.json": {
+    "bytes": 177981,
+    "sha256": "e9f4e98434b9b908d74fcc5af093e7c98c5933f8ed5bebf98c5d61505f92b4dd"
+  },
+  "public/korea/db/terrain/kr-bukhan-03.json": {
+    "bytes": 154952,
+    "sha256": "19687fa69cb5ef85f54b2595036eaff0d0358a27b66ae3a5c3405b550d02ae9b"
+  },
+  "public/korea/db/terrain/kr-city-01.json": {
+    "bytes": 43792,
+    "sha256": "6b8cafbaff9b7928dff86f17b45b2c432567fd578a22ae64ba9710649d978fc2"
+  },
+  "public/korea/db/terrain/kr-cross-01.json": {
+    "bytes": 95661,
+    "sha256": "c9ab49a5138faec6f11861969bea314fab0c5d24b19a8e722d5fef9f373e0406"
+  },
+  "public/korea/db/terrain/kr-cross-02.json": {
+    "bytes": 86461,
+    "sha256": "945d7dbe8722c73670fe42931e9abb552624813007b9aeabc975f05487686fe7"
+  },
+  "public/korea/db/terrain/kr-cross-03.json": {
+    "bytes": 104379,
+    "sha256": "1fd0b085ff3e5351bfe8cccfd1854feee63983b237002be310b99cb6c0b19986"
+  },
+  "public/korea/db/terrain/kr-cross-04.json": {
+    "bytes": 85212,
+    "sha256": "ae74c1d5bbf49c42880ecddd05086a1c3b3d52217df7825307c5a55f44adc35f"
+  },
+  "public/korea/db/terrain/kr-cross-05.json": {
+    "bytes": 57546,
+    "sha256": "6ded90e15c03c3581a97ed7a781e75febc18b125c4e5c44370788af81a2e2bdb"
+  },
+  "public/korea/db/terrain/kr-cross-06.json": {
+    "bytes": 128589,
+    "sha256": "57df3eb0641fe8e4a9d3abcd6417a7441217ed26e13fd66234a487e4016a004a"
+  },
+  "public/korea/db/terrain/kr-cross-07.json": {
+    "bytes": 73794,
+    "sha256": "8bcda8d66c87984586615707755e88d0528c3ebc7a7cbaf16e3dba2e59362f71"
+  },
+  "public/korea/db/terrain/kr-cross-08.json": {
+    "bytes": 70360,
+    "sha256": "c419ae5039412f698191c7f5006e0382a8b5a154ad2062949f5b671d97bebdcb"
+  },
+  "public/korea/db/terrain/kr-cross-09.json": {
+    "bytes": 57541,
+    "sha256": "a271d30d842a8e88e9c33d606fb3c58e89f26c4aadb3c048468c1e438131c295"
+  },
+  "public/korea/db/terrain/kr-cross-10.json": {
+    "bytes": 145519,
+    "sha256": "b9bc45795a86b77c406eb084a4383829b22e6fb8ba3d5bc1fd5f8538840ed5bc"
+  },
+  "public/korea/db/terrain/kr-cross-11.json": {
+    "bytes": 122051,
+    "sha256": "e53fa8113ec97209bf50c9d185eb52d545bcbf6a6cb45dc72155eb6247fa0bb4"
+  },
+  "public/korea/db/terrain/kr-cross-12.json": {
+    "bytes": 116599,
+    "sha256": "5301233154c10a99c0aa2b79080b989e9be4048290f54bc9036b4b31a7fa9748"
+  },
+  "public/korea/db/terrain/kr-cross-13.json": {
+    "bytes": 67454,
+    "sha256": "ef189b3bdb2d7c38623b7d7b9729f16096d57fac1a9e5e39215e52e655abf74e"
+  },
+  "public/korea/db/terrain/kr-cross-14.json": {
+    "bytes": 91252,
+    "sha256": "1c9016f20708bb17cc5e76b9ba9e303788ea78d1b0c9a5dbc2edb7a7527ab39c"
+  },
+  "public/korea/db/terrain/kr-cross-15.json": {
+    "bytes": 124497,
+    "sha256": "ee395d8e56a02a934ac9cfb35bd944516d06d52a626ac0cac703e1ff96925e0f"
+  },
+  "public/korea/db/terrain/kr-cross-16.json": {
+    "bytes": 49516,
+    "sha256": "b55cee2343afd88b681d23461d667aaae54abf710153b7b18e6ace952ceef55e"
+  },
+  "public/korea/db/terrain/kr-cross-17.json": {
+    "bytes": 67598,
+    "sha256": "e079bcbe1787795feb60d6c94c34b03c8e9b186d71ae531e0a5f0784ab95843f"
+  },
+  "public/korea/db/terrain/kr-cross-18.json": {
+    "bytes": 79676,
+    "sha256": "6daaf3e2ab5965aa3ff3725fa3560b3324ae0ffdb3fb847d5ba26a52eaff98dd"
+  },
+  "public/korea/db/terrain/kr-cross-19.json": {
+    "bytes": 133201,
+    "sha256": "f73fce6f2927922042b8e7ed361a17ec7f2b47dc141ad31fe4926d8b1e1a1d71"
+  },
+  "public/korea/db/terrain/kr-cross-20.json": {
+    "bytes": 122965,
+    "sha256": "572640d9dba659351b2cf41d049f31feaafac50af093728c2e643c2e13f879fc"
+  },
+  "public/korea/db/terrain/kr-cross-21.json": {
+    "bytes": 100708,
+    "sha256": "9c722be4cb22aa9bd366ed2ae98492f1f9e51a623e7ac5998c0a383c3200c469"
+  },
+  "public/korea/db/terrain/kr-cross-22.json": {
+    "bytes": 115476,
+    "sha256": "53572365cb1c596398088884eef933324151ce2c1959b40d4e49427e4a896c15"
+  },
+  "public/korea/db/terrain/kr-cross-23.json": {
+    "bytes": 98334,
+    "sha256": "9d5a079f56f536416f5d139c26e5e0e7453248b6e5871e60d4de98792e05e734"
+  },
+  "public/korea/db/terrain/kr-cross-24.json": {
+    "bytes": 93784,
+    "sha256": "6bedd84aadc19dd4597d41ba23458484c32972e62694dca88b55e49451940006"
+  },
+  "public/korea/db/terrain/kr-cross-25.json": {
+    "bytes": 94573,
+    "sha256": "11b193bcbc0976e7de362f43ceb0c472406673637bbd966bb6e8c665349ff23c"
+  },
+  "public/korea/db/terrain/kr-cross-26.json": {
+    "bytes": 128915,
+    "sha256": "baf3a51f51c59236baeace87b0133976bde27c1ab1b3a4e9a5a4f63d1b431889"
+  },
+  "public/korea/db/terrain/kr-cross-27.json": {
+    "bytes": 172207,
+    "sha256": "7b769dea20afdd5110f167b0c0c8a8c58ffffc8e09552dd5b5d145a71244bb41"
+  },
+  "public/korea/db/terrain/kr-daegwal-01.json": {
+    "bytes": 71918,
+    "sha256": "9e68fa99528659182e26910aac270310c85b1956160cff40d5181d716c6a78c3"
+  },
+  "public/korea/db/terrain/kr-gangwon-01.json": {
+    "bytes": 87613,
+    "sha256": "e2b860d7267fd81785e9387a14da43e3a6967d840f4092f6f9378e95ec506af0"
+  },
+  "public/korea/db/terrain/kr-gangwon-02.json": {
+    "bytes": 126066,
+    "sha256": "9b4e320f3fc60f4cd38abb819237ebd376ec356ffe3ed235854e686675449168"
+  },
+  "public/korea/db/terrain/kr-gangwon-03.json": {
+    "bytes": 44049,
+    "sha256": "ff998b2688c4a8bd551164617eddb96085b1c0a96720a48eb0c651a77b1638ca"
+  },
+  "public/korea/db/terrain/kr-gangwon-04.json": {
+    "bytes": 146784,
+    "sha256": "d6cfc305072cbd100dbbaa5feaa951b9ebddedf4dd6a3025b6d9eb59153e41e4"
+  },
+  "public/korea/db/terrain/kr-gangwon-05.json": {
+    "bytes": 131456,
+    "sha256": "00e7d71d4fe21902a6114be9522f93da4a9d2a92b89951fe69e0bb07339ef933"
+  },
+  "public/korea/db/terrain/kr-gangwon-06.json": {
+    "bytes": 116496,
+    "sha256": "50814f654d4e1b3756a6c499bf70de949444c413ba5a412167abfdec4264463a"
+  },
+  "public/korea/db/terrain/kr-gangwon-07.json": {
+    "bytes": 131864,
+    "sha256": "a3d684d548f0852486b7731d2bd959bd33fd2c6dc1ab0674a159f3e3b8a9cdc2"
+  },
+  "public/korea/db/terrain/kr-gangwon-08.json": {
+    "bytes": 76944,
+    "sha256": "6f4ce80f149840c8c5d90003426edefb94abc47cfec3e3619163cd39b44c729d"
+  },
+  "public/korea/db/terrain/kr-gangwon-09.json": {
+    "bytes": 88235,
+    "sha256": "1b2482eca431561bdc563e797a8ce4eeb11d6d616471345c65786ec1c3d5e5b8"
+  },
+  "public/korea/db/terrain/kr-gangwon-10.json": {
+    "bytes": 63697,
+    "sha256": "fdd954e51da691e82898fbff42dc2fa6c2bf651b0ba1def38828efbf9a9a6165"
+  },
+  "public/korea/db/terrain/kr-gangwon-11.json": {
+    "bytes": 200688,
+    "sha256": "eebe914887a7ff0bdc4710db0c12dbc34b5e0ce587dbe8a1806cc89b095adbd7"
+  },
+  "public/korea/db/terrain/kr-geum-01.json": {
+    "bytes": 162024,
+    "sha256": "02b534cc3277e079f4e544df3c431d5e40120a6a32289ecb50e0f7d977a53ae6"
+  },
+  "public/korea/db/terrain/kr-geum-02.json": {
+    "bytes": 115217,
+    "sha256": "236634c56a69f5d599842bc3203a548408e31cd416b00cb0f08ea46d32b592ef"
+  },
+  "public/korea/db/terrain/kr-geum-03.json": {
+    "bytes": 130313,
+    "sha256": "83cdc50e3b3d01e047d6ca62c07e13bc6209993ef123f026f37d6f134f88584c"
+  },
+  "public/korea/db/terrain/kr-geum-04.json": {
+    "bytes": 72867,
+    "sha256": "2df32f26d72a40b1b875db14445f99c0f960e321b68845f24cfa22a2c4619ec0"
+  },
+  "public/korea/db/terrain/kr-geum-05.json": {
+    "bytes": 80749,
+    "sha256": "95808eceaefeeade868b2f1409744e538ad529f29885e50fbf083a2b40960940"
+  },
+  "public/korea/db/terrain/kr-geum-06.json": {
+    "bytes": 119856,
+    "sha256": "c6c3e4c4d1e4b15a7a70294fc29230a4d407593acdda42ef2e1de0ba1b0472a9"
+  },
+  "public/korea/db/terrain/kr-gyeongbuk-01.json": {
+    "bytes": 65750,
+    "sha256": "83325b949490380e4af0f3446c71fe2c5527c05eef8268fb9926b98fab8c12bd"
+  },
+  "public/korea/db/terrain/kr-gyeongbuk-02.json": {
+    "bytes": 85799,
+    "sha256": "c4fdceab46312990365f60438537f37ab865ca28f82058029b054ccdafbfbad0"
+  },
+  "public/korea/db/terrain/kr-gyeongbuk-03.json": {
+    "bytes": 96744,
+    "sha256": "c0e6c0b185644e168be31fcdcedc27633f987945b7204a9a8492efb339674961"
+  },
+  "public/korea/db/terrain/kr-gyeongbuk-04.json": {
+    "bytes": 108469,
+    "sha256": "6cc4a9cebf7bddb50b94ba8d99cc1f6cb51223861d843d2eefaeaeb17c96b54b"
+  },
+  "public/korea/db/terrain/kr-hangye-01.json": {
+    "bytes": 74916,
+    "sha256": "a7a369b7d833f486b50c9bab0aed7a628878856e63eac21bf9811482bdf03fe9"
+  },
+  "public/korea/db/terrain/kr-jeju-01.json": {
+    "bytes": 135299,
+    "sha256": "467b7953df9530fca56dd556b9b17cab322150403933742b0fadb7902c532f6c"
+  },
+  "public/korea/db/terrain/kr-jeju-02.json": {
+    "bytes": 141544,
+    "sha256": "c3ef24ea9af37b298e8f38c4f493a1ab40bc0f42c617deb6a29a457099aa75fa"
+  },
+  "public/korea/db/terrain/kr-jeju-03.json": {
+    "bytes": 194929,
+    "sha256": "c11aa204397b0c81c833edf57da4d94be9418ebe9d145a67c389924d500b32a0"
+  },
+  "public/korea/db/terrain/kr-jeju-04.json": {
+    "bytes": 169481,
+    "sha256": "7f965a0c6ea953fdf51607b9382ce4d4a1d1b3b8ca7c68810962c2bb66caf1f0"
+  },
+  "public/korea/db/terrain/kr-jeju-05.json": {
+    "bytes": 73632,
+    "sha256": "2a4ee1a6ba01f26cb63c6c4a5e7d596cd4f460ce477fa794971de38a6c2a9a56"
+  },
+  "public/korea/db/terrain/kr-jeju-06.json": {
+    "bytes": 137023,
+    "sha256": "a12971e078617e8d0f4fc153fcdc65c701455cb26286ae1cc3e16670884f3578"
+  },
+  "public/korea/db/terrain/kr-jeju-07.json": {
+    "bytes": 153000,
+    "sha256": "39948a8aefaa2507593521bc56d1b4560ffa43be726092555bceb8abf80aef43"
+  },
+  "public/korea/db/terrain/kr-jeju-08.json": {
+    "bytes": 155248,
+    "sha256": "f533ccca52d14b743f2432dd13c715640c78dae9aa912bbb884d15010e0996b5"
+  },
+  "public/korea/db/terrain/kr-jeju-09.json": {
+    "bytes": 54587,
+    "sha256": "122ce3a38b7c0484f13ce7edc193fac626aadf4abfe0a528dcc2fb449a1f7f65"
+  },
+  "public/korea/db/terrain/kr-jeju-10.json": {
+    "bytes": 136489,
+    "sha256": "4def2f114c963e0b5f7c9b17efad70273b00153ff99bb70e53bcceca2dd5b915"
+  },
+  "public/korea/db/terrain/kr-jungmi-01.json": {
+    "bytes": 58802,
+    "sha256": "57947966a81d6520e937437d1f4f419e7f9e1fbd6091061e476e132e05a54852"
+  },
+  "public/korea/db/terrain/kr-misi-01.json": {
+    "bytes": 41584,
+    "sha256": "98443f0f7e28293c9c0682276bf39de72897fc0b6cb945a8bedf7413ce3c2a77"
+  },
+  "public/korea/db/terrain/kr-namsan-01.json": {
+    "bytes": 24687,
+    "sha256": "7e2fda64d8483b36f57c67623d6101c30ae7bf3db108e3df5e8c973bc92eb785"
+  },
+  "public/korea/db/terrain/kr-ocheon-01.json": {
+    "bytes": 82175,
+    "sha256": "6dbc8261844adebf960a87ad50c28562dd9ff0b0c5fd3ad89364556ea0650649"
+  },
+  "public/korea/db/terrain/kr-ocheon-02.json": {
+    "bytes": 103569,
+    "sha256": "84980389b2d7a5a02417ed21f45831efef5c1d14b3ef73788aeaa94d0fba3d79"
+  },
+  "public/korea/db/terrain/kr-ocheon-03.json": {
+    "bytes": 124102,
+    "sha256": "07186f63e80fe6a54116516b4324870d7402e285deb76e0fc4c64f6344462149"
+  },
+  "public/korea/db/terrain/kr-ocheon-04.json": {
+    "bytes": 161974,
+    "sha256": "8d04de5faa1b58940b363af38e9a622870232ba70984c147074d80c84ef2dc03"
+  },
+  "public/korea/db/terrain/kr-river-01.json": {
+    "bytes": 76530,
+    "sha256": "b16ba37604f71d33a3468e7bf7540b19e222d9a5be9c487af532d8348ee3fcab"
+  },
+  "public/korea/db/terrain/kr-seomjin-01.json": {
+    "bytes": 53057,
+    "sha256": "9214e85983103e4c39ce8fafb592f3e592dcb0af2e395250e1e890af7c353570"
+  },
+  "public/korea/db/terrain/kr-seomjin-02.json": {
+    "bytes": 79206,
+    "sha256": "4821803f7c17125d3b8e92c3ffef05386e916a2957b782ac82bf4296a60aad97"
+  },
+  "public/korea/db/terrain/kr-seomjin-03.json": {
+    "bytes": 79453,
+    "sha256": "60a318b1b8bfe56fd1202237d406e329835d62f5e3e1a362eb293b04b63f4a8a"
+  },
+  "public/korea/db/terrain/kr-seomjin-04.json": {
+    "bytes": 139414,
+    "sha256": "56c6ac84d53c62c51fd7deea59e7cc40da4ff9075381844194bc62ccb68aa146"
+  },
+  "public/korea/db/terrain/kr-seomjin-05.json": {
+    "bytes": 72945,
+    "sha256": "6edb7762d3e1d104afc08fdef48f88f53f5868fbc2eca7207670d37fbd9e29ba"
+  },
+  "public/korea/db/terrain/kr-seomjin-06.json": {
+    "bytes": 90681,
+    "sha256": "eb53c145bf177780a6b09f7b5bdba1bcb3f321062417d7af23ee59c68db77533"
+  },
+  "public/korea/db/terrain/kr-seomjin-07.json": {
+    "bytes": 88788,
+    "sha256": "d5ac2022e5f82ae7b7f14c98876f54805dde85d01a373c70f7a573fa8578b1d2"
+  },
+  "public/korea/db/terrain/kr-seoulwest-01.json": {
+    "bytes": 68843,
+    "sha256": "8de60792a29aabff0a1457ad115019ad4716738e52eae5f5e51a9db8676a0c3c"
+  },
+  "public/korea/db/terrain/kr-yeongsan-01.json": {
+    "bytes": 41775,
+    "sha256": "f8db9878e3518c362705712ef0595da8fcaeb12e098243881c012997972c46a9"
+  },
+  "public/korea/db/terrain/kr-yeongsan-02.json": {
+    "bytes": 119920,
+    "sha256": "4b778aabf19ae6343d5e06fa5d16236d6c4a4c0d493e1db5c841f13b6ef631f6"
+  },
+  "public/korea/db/terrain/kr-yeongsan-03.json": {
+    "bytes": 147341,
+    "sha256": "32a21318f065b2909c87f5010695e914838b2d78f33a4259a6acc61cd548f761"
+  },
+  "public/korea/db/terrain/kr-yeongsan-04.json": {
+    "bytes": 104571,
+    "sha256": "23d768cd29c76f6bc8ccde6bc513a8fca6e68f3ee05454f5491bf5214a8efdde"
+  },
+  "public/korea/db/terrain/kr-yeongsan-05.json": {
+    "bytes": 77244,
+    "sha256": "94750a97cb6a1c6440142138216eabb383fdb29dd7237e65cf0be87c14f640a7"
+  },
+  "public/korea/db/terrain/kr-yeongsan-06.json": {
+    "bytes": 123768,
+    "sha256": "65467584e6af72de77d18ee3635a064f1555e4bbe5e4544e8ef8040b4b012bf7"
+  }
+}

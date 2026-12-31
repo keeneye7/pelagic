@@ -67,7 +67,7 @@ export class Pacing{
   }
 }
 
-export function displayLine(report,ko){
+export function displayLine(report,ko,summary=false){
   if(!report||!Number.isInteger(report.heat)||report.heat<0||report.heat>3)return ''
   const heat=(ko?['정상','주의','심각','위험']:['Nominal','Fair','Serious','Critical'])[report.heat]
   const fps=Number.isFinite(report.fps)&&report.fps>0&&report.fps<300?
@@ -77,5 +77,8 @@ export function displayLine(report,ko){
     (ko?' · 렌더링 ':' · Rendered ')+report.rendered.toFixed(1)+' fps · ':fps
   const trend=fps&&[report.first,report.recent].every(n=>Number.isFinite(n)&&n>0&&n<300)?
     (ko?'\n첫 1분 ':'\nFirst minute ')+report.first.toFixed(1)+(ko?' → 최근 1분 ':' → Last minute ')+report.recent.toFixed(1)+' fps':''
-  return pace+(ko?'최고 발열 단계 ':'Peak thermal state ')+heat+trend
+  const {longestMS,over50}=report
+  const gaps=summary&&fps&&Number.isSafeInteger(over50)&&over50>=0&&Number.isSafeInteger(longestMS)&&longestMS>0?
+    (ko?'\n50ms 초과 '+over50+'회 · 최장 '+longestMS+'ms':'\nOver 50 ms × '+over50+' · Longest '+longestMS+' ms'):''
+  return pace+(ko?'최고 발열 단계 ':'Peak thermal state ')+heat+trend+gaps
 }

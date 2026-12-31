@@ -7,6 +7,8 @@ import {limbSurface} from './limbLight.js'
 import {portraitKey} from './portraitKey.js'
 import {skinTile,dermis} from './dermis.js'
 import {Support,pedalTone} from './exertion.js'
+import {studyFor} from './openStudio/look.js'
+import {StudioResponse} from './openStudio/silhouette.js'
 import {surfaces} from './riderData.js'
 import {smooth,TAU,sin} from './route.js'
 
@@ -71,6 +73,9 @@ attribute vec4 living;
 uniform vec4 positive;
 uniform vec4 negative;
 uniform vec3 support;
+#ifdef YUNA_STUDIO
+uniform vec4 studioNodes[2];
+#endif
 attribute vec2 fabric;
 uniform sampler2D ripple;
 uniform vec4 clockFold;
@@ -123,6 +128,27 @@ const shrink=`
   float tether=ribcage*forward;
   transformed.xy+=tether*support.xy;
   transformed.z-=ribcage*(support.z*(forward+.38)-.49*support.y*forward);
+  #ifdef YUNA_STUDIO
+    // Smoothly blend left and right upper, middle and lower modes. Apply
+    // only one displacement to the common continuous body/kit surface.
+    float sy0=cutPoint.y;
+    float sx0=abs(cutPoint.x);
+    float zone=(1.-smoothstep(.04,.5,zones.x))*smoothstep(.032,.101,-cutPoint.z)
+      *smoothstep(.270,.320,sy0)*(1.-smoothstep(.427,.502,sy0))*(1.-smoothstep(.128,.186,sx0));
+    if(zone>0.){
+      float hi=.94*smoothstep(.351,.427,sy0),lo=.90*(1.-smoothstep(.291,.364,sy0));
+      vec3 modes=mix(studioNodes[0].xyz,vec3(studioNodes[0].w,studioNodes[1].xy),.5+.5*tanh(40.*cutPoint.x));
+      float level=dot(modes,vec3(hi,1.-hi-lo,lo));
+      vec2 shapeUV=vec2(((sx0>=.026?sx0:.013+sx0*sx0/.052)-.063)/.080,(sy0-.355)/.090);
+      float weight=zone*exp(-shapeUV.y*shapeUV.y)*(.43+.57*exp(-shapeUV.x*shapeUV.x));
+      float lag=studioNodes[1].z-.5*(studioNodes[0].y+studioNodes[1].x);
+      float fold=zone*exp(-pow(abs((sy0-.391)/.040),2.))*lag;
+      transformed.x+=weight*studioNodes[1].w;
+      transformed.y+=weight*level+.31*fold;
+      transformed.z+=weight*level*.31+.16*fold;
+      stretch+=.16*fold;
+    }
+  #endif
   float freedom=(1.-smoothstep(.05,.65,zones.x))*smoothstep(.12,.19,y)*(1.-smoothstep(.397,.482,y));
   freedom*=mix(1.,.817*smoothstep(.266,.289,y),shortKit);
   if(freedom>0.){
@@ -462,7 +488,23 @@ const dye=`
   float woven=max(max(topMask,lowMask),max(shins,cuffs));
   vec2 stitch=vec2(x+y*.33,-y+z*.3)*680.;
   float lod=1.-smoothstep(.27,1.4,length(fwidth(stitch)));
-  float weave=sin(stitch.x*6.28)*sin(stitch.y*6.28);
+  #ifdef KR_TEXTILE
+    // Warp and weft form two diagonal harmonics. A camera can resolve one
+    // without resolving the other, particularly on the slope of a shoulder.
+    // Reject each harmonic before it folds back into visible broad bands.
+    vec2 phaseK=vec2(stitch.x-stitch.y,stitch.x+stitch.y);
+    vec2 warpX=dFdx(phaseK),warpY=dFdy(phaseK);
+    vec2 cycles=max(abs(warpX),abs(warpY))*textilePixel;
+    vec2 passK=vec2(.5,-.5)*(1.-smoothstep(vec2(.105),vec2(.49),cycles));
+    // Foreshortened threads curl into long contour bands on a dome. Keep
+    // only the mottled dye there, from the existing bind-space mip chain.
+    passK*=smoothstep(vec2(.07),vec2(.28),cycles/max(vec2(.001),cycles.yx));
+    float yarnDye=(.144*(grainSkin.b-.5)+.061*(grainSkin.g-.5))*woven;
+    dyeColor*=1.+yarnDye;
+    float weave=dot(passK,cos(6.283185*phaseK));
+  #else
+    float weave=sin(stitch.x*6.28)*sin(stitch.y*6.28);
+  #endif
   // Keep ribbing inside the bonded edge. Model height on the outside
   // of the knit and a thin contact shadow below its rolled hem.
   float edgeH=topMask*piping(topEdge-.0022,.0024)+lowMask*piping(bottomEdge-.0026,.0026);
@@ -478,7 +520,11 @@ const dye=`
   float ridge=range*compression*creaseFold*(1.-smoothstep(.87,3.4,fwidth(warp)));
   dyeColor*=1.+.054*ridge-.041*taut;
   foldHeight=foldHeight*(1.-.41*taut)+.00068*ridge;
-  float lip=stretch-.00054*crease+.00087*edgeH+.00039*(pipingH+cuffH)*(1.-tankKit-hardKit)+.000082*weave*lod*woven+foldHeight*woven;
+  float lip=stretch-.00054*crease+.00087*edgeH+.00039*(pipingH+cuffH)*(1.-tankKit-hardKit)
+  #ifndef KR_TEXTILE
+    +.000082*weave*lod*woven
+  #endif
+    +foldHeight*woven;
   lip+=.00046*welt-.00027*hemLine+.00021*zipTooth*lod*rack+.00081*stop+.00072*tab;
   float channel=max(0.,min(.294-y,y-bandHeight));
   float lines=sin((x+.26*z)*2011.)*band*lod*edgeAA(channel);
@@ -486,12 +532,22 @@ const dye=`
   float stitches=sin(1551.*y+248.*x);
   float thread=1.+.24*pipingH*lod*stitches*(1.-tankKit-hardKit);
   if(proofMode<-.5)dyeColor=vec3(mix(.43,.165,woven));
-  diffuseColor.rgb=dyeColor*(.162+.838*drapeData.y)*(1.+.139*weave*lod*woven)*ribbed*thread;
+  #ifdef KR_TEXTILE
+    diffuseColor.rgb=dyeColor*(.162+.838*drapeData.y)*(1.+.139*weave*woven)*ribbed*thread;
+  #else
+    diffuseColor.rgb=dyeColor*(.162+.838*drapeData.y)*(1.+.139*weave*lod*woven)*ribbed*thread;
+  #endif
   vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition);
   // Real-world microrelief in metres, filtered by the existing mip chain.
   float pores=.000077*(grainSkin.r-.5)+.000121*(grainSkin.b-.5);
   lip+=(1.-woven)*(skinArea*pores+anatomy.x+muscle.x);
   vec2 heightSlope=vec2(dFdx(lip),dFdy(lip));
+  #ifdef KR_TEXTILE
+    // Analytic gradients avoid differentiating an antialiasing weight, and
+    // avoid holding the same weave slope across a two by two pixel quad.
+    vec2 slopeK=-.000082*6.283185*woven*passK*sin(6.283185*phaseK);
+    heightSlope+=vec2(dot(slopeK,warpX),dot(slopeK,warpY));
+  #endif
   float closeUp=1.-smoothstep(.0028,.0063,max(length(sx),length(sy)));
 `
 
@@ -500,14 +556,23 @@ export function raceMaterial(profile,outerLayer=0){
   const clock=new T.Vector4(0,0,0,.25),loadPose=new T.Vector4(0,0,0,0)
   const negative=new T.Vector4(),positive=new T.Vector4()
   const contour=profile.outfit==='contour',sport=contour||profile.outfit==='hardtop'
-  const physiology=new T.Vector2(),support=new T.Vector3(),inertia=new Support(sport?.59:profile.outfit==='raceKit'?.66:profile.outfit==='tank'?.87:.76)
+  const study=studyFor(profile)
+  const physiology=new T.Vector2(),support=new T.Vector3()
+  const inertia=study?new StudioResponse(study):new Support(sport?.59:profile.outfit==='raceKit'?.66:profile.outfit==='tank'?.87:.76)
   const joint=surfaces[profile.model+'.bind']
   const jointOrigin=new T.Vector4(joint[3],joint[4],joint[12],joint[13])
   const mat=new T.MeshStandardMaterial({roughness:.59})
+  if(study){
+    mat.defines={...mat.defines,YUNA_STUDIO:1}
+    if(study.round)mat.defines.YUNA_SCOOP=1
+    if(contour&&profile.studioFabric==='marl')mat.defines.YUNA_MARL=1
+    if(contour&&profile.studioFabric==='satin')mat.defines.YUNA_SATIN=1
+  }
   const proofMode={value:0},divided={value:0}
   mat.customProgramCacheKey=()=> 'pelagic-fit-v3'
   mat.userData.stage={value:0}
   mat.onBeforeCompile=s=>{
+    if(study)s.uniforms.studioNodes={value:inertia.nodes}
     const bindings={outerLayer,neckBuild:profile.model==='female'?.12:1,jointOrigin,poreTile:skinTile(),physiology,negative,positive,support,inkMain:main,inkDark:dark,inkFlash:flash,inkPrint:print,kitMark:['tide','coral'].includes(profile.jersey)?2:+(profile.jersey==='eclipse'),
       shortDye:paint(shortDyes[profile.shorts]),matchTop:+(profile.shorts==='matching'),legEdge:hem(profile),
       skinDye:paint(tones[profile.skin]),shortKit:+['duo','hardtop','contour'].includes(profile.outfit),hardKit:+sport,contourKit:+contour,typeMark:label(),
@@ -516,9 +581,10 @@ export function raceMaterial(profile,outerLayer=0){
     for(const [key,value] of Object.entries(bindings))s.uniforms[key]={value}
     s.uniforms.proofMode=proofMode
     s.uniforms.skinStage=mat.userData.stage
+    if(mat.userData.textilePixel)s.uniforms.textilePixel=mat.userData.textilePixel
     s.uniforms.divided=divided
     s.vertexShader=bind+transfer+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+shrink)
-    s.fragmentShader='uniform float skinStage; '+bind+dermis+limbSurface+panels+s.fragmentShader
+    s.fragmentShader='uniform float skinStage; uniform float textilePixel; '+bind+dermis+limbSurface+panels+s.fragmentShader
       .replace('#include <shadowmap_pars_fragment>',portraitKey)
       .replace('#include <color_fragment>',dye)
       .replace('#include <normal_fragment_maps>',`
@@ -531,6 +597,9 @@ export function raceMaterial(profile,outerLayer=0){
       .replace('#include <roughnessmap_fragment>',`
         #include <roughnessmap_fragment>
         roughnessFactor=mix(skinRough,mix(.64,.847,tankKit+hardKit*.61-contourKit*.45),woven);
+        #ifdef YUNA_SATIN
+          roughnessFactor=mix(roughnessFactor,.34,woven*topMask*(1.-outerLayer));
+        #endif
       `)
       .replace('#include <lights_fragment_end>',`
         #include <lights_fragment_end>
@@ -559,8 +628,9 @@ export function raceMaterial(profile,outerLayer=0){
     const load=Math.min(2.5,Math.max(0,effort))
     const roll=lean+(upright?0:.071*sin(crank)*load)
     if(dynamics?.reset)inertia.time=NaN
-    const motion=inertia.step(time,bend,roll,load,contact,air)
-    support.set(motion.x-.0026*Math.tanh(.073*(dynamics?.ax??0)),motion.y-.0023*Math.tanh(.052*(dynamics?.ay??0)),.00189*air)
+    const motion=inertia.step(time,bend,roll,load,contact,air,dynamics)
+    if(study)support.set(0,0,.00189*air)
+    else support.set(motion.x-.0026*Math.tanh(.073*(dynamics?.ax??0)),motion.y-.0023*Math.tanh(.052*(dynamics?.ay??0)),.00189*air)
     if(upright){
       negative.set(bend*.69,bend*.31,bend*.24,bend*.44)
       positive.copy(negative)

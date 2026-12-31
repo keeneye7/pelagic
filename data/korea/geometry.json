@@ -1,0 +1,656 @@
+[
+  {
+    "id": "city",
+    "sourceMetres": 8865.52,
+    "conditionedMetres": 8842.8,
+    "stationCount": 8843,
+    "horizontalMetres": 8837.525,
+    "surfaceMetres": 8837.674,
+    "joins": []
+  },
+  {
+    "id": "river",
+    "sourceMetres": 18109.98,
+    "conditionedMetres": 18076.9,
+    "stationCount": 18077,
+    "horizontalMetres": 18063.236,
+    "surfaceMetres": 18063.245,
+    "joins": []
+  },
+  {
+    "id": "seoulwest",
+    "sourceMetres": 12803.24,
+    "conditionedMetres": 12780.7,
+    "stationCount": 12781,
+    "horizontalMetres": 12772.426,
+    "surfaceMetres": 12772.434,
+    "joins": []
+  },
+  {
+    "id": "bugak",
+    "sourceMetres": 7589.09,
+    "conditionedMetres": 7586.1,
+    "stationCount": 7586,
+    "horizontalMetres": 7557.766,
+    "surfaceMetres": 7574.079,
+    "joins": []
+  },
+  {
+    "id": "namsan",
+    "sourceMetres": 4357.89,
+    "conditionedMetres": 4341.5,
+    "stationCount": 4342,
+    "horizontalMetres": 4329.866,
+    "surfaceMetres": 4343.604,
+    "joins": []
+  },
+  {
+    "id": "cross",
+    "sourceMetres": 590784.71,
+    "conditionedMetres": 589235.8,
+    "stationCount": 589238,
+    "horizontalMetres": 588513.469,
+    "surfaceMetres": 588701.18,
+    "joins": [
+      {
+        "stage": "kr-cross-02",
+        "point": 421,
+        "altitude": 10.788,
+        "headingDelta": 83.323,
+        "gradeDelta": -0.087
+      },
+      {
+        "stage": "kr-cross-03",
+        "point": 780,
+        "altitude": 5.264,
+        "headingDelta": 6.964,
+        "gradeDelta": 0.137
+      },
+      {
+        "stage": "kr-cross-04",
+        "point": 1779,
+        "altitude": 15.727,
+        "headingDelta": 0.14,
+        "gradeDelta": 0.085
+      },
+      {
+        "stage": "kr-cross-05",
+        "point": 2229,
+        "altitude": 24.57,
+        "headingDelta": 83.15,
+        "gradeDelta": -0.138
+      },
+      {
+        "stage": "kr-cross-06",
+        "point": 2463,
+        "altitude": 40.152,
+        "headingDelta": 2.512,
+        "gradeDelta": 0.109
+      },
+      {
+        "stage": "kr-cross-07",
+        "point": 3107,
+        "altitude": 45.887,
+        "headingDelta": 3.327,
+        "gradeDelta": -0.351
+      },
+      {
+        "stage": "kr-cross-08",
+        "point": 3647,
+        "altitude": 35.646,
+        "headingDelta": 4.626,
+        "gradeDelta": 0.126
+      },
+      {
+        "stage": "kr-cross-09",
+        "point": 3957,
+        "altitude": 41.746,
+        "headingDelta": 89.553,
+        "gradeDelta": -0.002
+      },
+      {
+        "stage": "kr-cross-10",
+        "point": 4165,
+        "altitude": 47.162,
+        "headingDelta": 16.801,
+        "gradeDelta": -0.022
+      },
+      {
+        "stage": "kr-cross-11",
+        "point": 4787,
+        "altitude": 64.809,
+        "headingDelta": 12.725,
+        "gradeDelta": 0.373
+      },
+      {
+        "stage": "kr-cross-12",
+        "point": 5562,
+        "altitude": 78.166,
+        "headingDelta": 179.955,
+        "gradeDelta": -0.362
+      },
+      {
+        "stage": "kr-cross-13",
+        "point": 6389,
+        "altitude": 192.443,
+        "headingDelta": 29.236,
+        "gradeDelta": 0.139
+      },
+      {
+        "stage": "kr-cross-14",
+        "point": 7515,
+        "altitude": 528.858,
+        "headingDelta": 24.389,
+        "gradeDelta": -0.386
+      },
+      {
+        "stage": "kr-cross-15",
+        "point": 8332,
+        "altitude": 99.857,
+        "headingDelta": 2.091,
+        "gradeDelta": -0.022
+      },
+      {
+        "stage": "kr-cross-16",
+        "point": 9254,
+        "altitude": 61.325,
+        "headingDelta": 11.173,
+        "gradeDelta": 0.303
+      },
+      {
+        "stage": "kr-cross-17",
+        "point": 9642,
+        "altitude": 59.653,
+        "headingDelta": 89.104,
+        "gradeDelta": -0.417
+      },
+      {
+        "stage": "kr-cross-18",
+        "point": 10439,
+        "altitude": 51.68,
+        "headingDelta": 85.353,
+        "gradeDelta": 0.002
+      },
+      {
+        "stage": "kr-cross-19",
+        "point": 10903,
+        "altitude": 36.069,
+        "headingDelta": 0.307,
+        "gradeDelta": -0.154
+      },
+      {
+        "stage": "kr-cross-20",
+        "point": 11806,
+        "altitude": 26.183,
+        "headingDelta": 41.066,
+        "gradeDelta": 0.097
+      },
+      {
+        "stage": "kr-cross-21",
+        "point": 12530,
+        "altitude": 19.63,
+        "headingDelta": 63.61,
+        "gradeDelta": -0.412
+      },
+      {
+        "stage": "kr-cross-22",
+        "point": 12843,
+        "altitude": 19.2,
+        "headingDelta": 6.238,
+        "gradeDelta": 0.1
+      },
+      {
+        "stage": "kr-cross-23",
+        "point": 14098,
+        "altitude": 14.395,
+        "headingDelta": 89.267,
+        "gradeDelta": 0.12
+      },
+      {
+        "stage": "kr-cross-24",
+        "point": 14674,
+        "altitude": 14.294,
+        "headingDelta": 3.243,
+        "gradeDelta": 0.392
+      },
+      {
+        "stage": "kr-cross-25",
+        "point": 15554,
+        "altitude": 22.329,
+        "headingDelta": 5.148,
+        "gradeDelta": -0.306
+      },
+      {
+        "stage": "kr-cross-26",
+        "point": 16327,
+        "altitude": 9.727,
+        "headingDelta": 21.783,
+        "gradeDelta": 0.021
+      },
+      {
+        "stage": "kr-cross-27",
+        "point": 17036,
+        "altitude": 9.063,
+        "headingDelta": 3.317,
+        "gradeDelta": 0.012
+      }
+    ]
+  },
+  {
+    "id": "bukhan",
+    "sourceMetres": 71317.68,
+    "conditionedMetres": 71141.6,
+    "stationCount": 71142,
+    "horizontalMetres": 71066.572,
+    "surfaceMetres": 71081.703,
+    "joins": [
+      {
+        "stage": "kr-bukhan-02",
+        "point": 587,
+        "altitude": 61.148,
+        "headingDelta": 5.429,
+        "gradeDelta": -0.369
+      },
+      {
+        "stage": "kr-bukhan-03",
+        "point": 1458,
+        "altitude": 67.525,
+        "headingDelta": 0.729,
+        "gradeDelta": -0.127
+      }
+    ]
+  },
+  {
+    "id": "geum",
+    "sourceMetres": 141525.24,
+    "conditionedMetres": 141231.8,
+    "stationCount": 141233,
+    "horizontalMetres": 141080.011,
+    "surfaceMetres": 141112.843,
+    "joins": [
+      {
+        "stage": "kr-geum-02",
+        "point": 1291,
+        "altitude": 21.035,
+        "headingDelta": 5.925,
+        "gradeDelta": -0.103
+      },
+      {
+        "stage": "kr-geum-03",
+        "point": 1925,
+        "altitude": 17.458,
+        "headingDelta": 0.735,
+        "gradeDelta": 0.052
+      },
+      {
+        "stage": "kr-geum-04",
+        "point": 2438,
+        "altitude": 45.206,
+        "headingDelta": 86.382,
+        "gradeDelta": 0
+      },
+      {
+        "stage": "kr-geum-05",
+        "point": 2754,
+        "altitude": 5.964,
+        "headingDelta": 1.656,
+        "gradeDelta": 0.126
+      },
+      {
+        "stage": "kr-geum-06",
+        "point": 3101,
+        "altitude": 6.164,
+        "headingDelta": 68.184,
+        "gradeDelta": -0.075
+      }
+    ]
+  },
+  {
+    "id": "yeongsan",
+    "sourceMetres": 126066.98,
+    "conditionedMetres": 125831.4,
+    "stationCount": 125831,
+    "horizontalMetres": 125718.97,
+    "surfaceMetres": 125731.464,
+    "joins": [
+      {
+        "stage": "kr-yeongsan-02",
+        "point": 64,
+        "altitude": 59.578,
+        "headingDelta": 19.31,
+        "gradeDelta": -0.11
+      },
+      {
+        "stage": "kr-yeongsan-03",
+        "point": 466,
+        "altitude": 25.861,
+        "headingDelta": 4.138,
+        "gradeDelta": 0.003
+      },
+      {
+        "stage": "kr-yeongsan-04",
+        "point": 1277,
+        "altitude": 7.481,
+        "headingDelta": 0.011,
+        "gradeDelta": 0.236
+      },
+      {
+        "stage": "kr-yeongsan-05",
+        "point": 2039,
+        "altitude": 5.573,
+        "headingDelta": 1.364,
+        "gradeDelta": -0.03
+      },
+      {
+        "stage": "kr-yeongsan-06",
+        "point": 2822,
+        "altitude": 51.88,
+        "headingDelta": 5.585,
+        "gradeDelta": 0.145
+      }
+    ]
+  },
+  {
+    "id": "seomjin",
+    "sourceMetres": 139948.81,
+    "conditionedMetres": 139609,
+    "stationCount": 139609,
+    "horizontalMetres": 139467.61,
+    "surfaceMetres": 139493.775,
+    "joins": [
+      {
+        "stage": "kr-seomjin-02",
+        "point": 470,
+        "altitude": 102.937,
+        "headingDelta": 0.012,
+        "gradeDelta": 0.109
+      },
+      {
+        "stage": "kr-seomjin-03",
+        "point": 1005,
+        "altitude": 92.332,
+        "headingDelta": 0.303,
+        "gradeDelta": 0.152
+      },
+      {
+        "stage": "kr-seomjin-04",
+        "point": 1612,
+        "altitude": 54.236,
+        "headingDelta": 5.661,
+        "gradeDelta": -0.032
+      },
+      {
+        "stage": "kr-seomjin-05",
+        "point": 2398,
+        "altitude": 32.904,
+        "headingDelta": 1.521,
+        "gradeDelta": 0.207
+      },
+      {
+        "stage": "kr-seomjin-06",
+        "point": 2747,
+        "altitude": 20.384,
+        "headingDelta": 1.939,
+        "gradeDelta": 0.272
+      },
+      {
+        "stage": "kr-seomjin-07",
+        "point": 3054,
+        "altitude": 13.939,
+        "headingDelta": 0.783,
+        "gradeDelta": -0.348
+      }
+    ]
+  },
+  {
+    "id": "ocheon",
+    "sourceMetres": 100345.22,
+    "conditionedMetres": 100105.1,
+    "stationCount": 100105,
+    "horizontalMetres": 100006.938,
+    "surfaceMetres": 100024.048,
+    "joins": [
+      {
+        "stage": "kr-ocheon-02",
+        "point": 641,
+        "altitude": 110.186,
+        "headingDelta": 3.784,
+        "gradeDelta": -0.288
+      },
+      {
+        "stage": "kr-ocheon-03",
+        "point": 1329,
+        "altitude": 57.782,
+        "headingDelta": 5.766,
+        "gradeDelta": -0.226
+      },
+      {
+        "stage": "kr-ocheon-04",
+        "point": 1794,
+        "altitude": 36.581,
+        "headingDelta": 69.901,
+        "gradeDelta": -0.08
+      }
+    ]
+  },
+  {
+    "id": "jeju",
+    "sourceMetres": 230397.63,
+    "conditionedMetres": 229890.2,
+    "stationCount": 229890,
+    "horizontalMetres": 229614.358,
+    "surfaceMetres": 229655.702,
+    "joins": [
+      {
+        "stage": "kr-jeju-02",
+        "point": 829,
+        "altitude": 13.764,
+        "headingDelta": 2.68,
+        "gradeDelta": -0.136
+      },
+      {
+        "stage": "kr-jeju-03",
+        "point": 1429,
+        "altitude": 7.789,
+        "headingDelta": 1.174,
+        "gradeDelta": -0.106
+      },
+      {
+        "stage": "kr-jeju-04",
+        "point": 2506,
+        "altitude": 11.317,
+        "headingDelta": 88.856,
+        "gradeDelta": 0.096
+      },
+      {
+        "stage": "kr-jeju-05",
+        "point": 3278,
+        "altitude": 4.483,
+        "headingDelta": 31.361,
+        "gradeDelta": 0.092
+      },
+      {
+        "stage": "kr-jeju-06",
+        "point": 3818,
+        "altitude": 6.693,
+        "headingDelta": 16.491,
+        "gradeDelta": 0.123
+      },
+      {
+        "stage": "kr-jeju-07",
+        "point": 4977,
+        "altitude": 4.503,
+        "headingDelta": 0.425,
+        "gradeDelta": -0.256
+      },
+      {
+        "stage": "kr-jeju-08",
+        "point": 5672,
+        "altitude": 4.063,
+        "headingDelta": 1.584,
+        "gradeDelta": -0.169
+      },
+      {
+        "stage": "kr-jeju-09",
+        "point": 7274,
+        "altitude": 4.598,
+        "headingDelta": 0.163,
+        "gradeDelta": 0.009
+      },
+      {
+        "stage": "kr-jeju-10",
+        "point": 7574,
+        "altitude": 10.31,
+        "headingDelta": 31.3,
+        "gradeDelta": 0.101
+      }
+    ]
+  },
+  {
+    "id": "gangwon",
+    "sourceMetres": 214832.21,
+    "conditionedMetres": 213897,
+    "stationCount": 213898,
+    "horizontalMetres": 213520.553,
+    "surfaceMetres": 213592.079,
+    "joins": [
+      {
+        "stage": "kr-gangwon-02",
+        "point": 515,
+        "altitude": 5.781,
+        "headingDelta": 10.933,
+        "gradeDelta": 0.219
+      },
+      {
+        "stage": "kr-gangwon-03",
+        "point": 1134,
+        "altitude": 5.741,
+        "headingDelta": 12.242,
+        "gradeDelta": 0.045
+      },
+      {
+        "stage": "kr-gangwon-04",
+        "point": 1233,
+        "altitude": 5.399,
+        "headingDelta": 2.624,
+        "gradeDelta": 0.207
+      },
+      {
+        "stage": "kr-gangwon-05",
+        "point": 1845,
+        "altitude": 22.405,
+        "headingDelta": 3.483,
+        "gradeDelta": -0.343
+      },
+      {
+        "stage": "kr-gangwon-06",
+        "point": 2575,
+        "altitude": 4.512,
+        "headingDelta": 3.189,
+        "gradeDelta": 0.211
+      },
+      {
+        "stage": "kr-gangwon-07",
+        "point": 3006,
+        "altitude": 5.622,
+        "headingDelta": 9.895,
+        "gradeDelta": 0.072
+      },
+      {
+        "stage": "kr-gangwon-08",
+        "point": 3578,
+        "altitude": 3.666,
+        "headingDelta": 1.493,
+        "gradeDelta": 0.026
+      },
+      {
+        "stage": "kr-gangwon-09",
+        "point": 4364,
+        "altitude": 4.41,
+        "headingDelta": 6.905,
+        "gradeDelta": 0.104
+      },
+      {
+        "stage": "kr-gangwon-10",
+        "point": 4868,
+        "altitude": 13.081,
+        "headingDelta": 19.177,
+        "gradeDelta": 0.022
+      },
+      {
+        "stage": "kr-gangwon-11",
+        "point": 5434,
+        "altitude": 77.742,
+        "headingDelta": 4.901,
+        "gradeDelta": -0.34
+      }
+    ]
+  },
+  {
+    "id": "gyeongbuk",
+    "sourceMetres": 81629.19,
+    "conditionedMetres": 81295.7,
+    "stationCount": 81296,
+    "horizontalMetres": 81197.053,
+    "surfaceMetres": 81242.204,
+    "joins": [
+      {
+        "stage": "kr-gyeongbuk-02",
+        "point": 766,
+        "altitude": 25.368,
+        "headingDelta": 4.849,
+        "gradeDelta": -0.413
+      },
+      {
+        "stage": "kr-gyeongbuk-03",
+        "point": 1690,
+        "altitude": 10.381,
+        "headingDelta": 0.505,
+        "gradeDelta": -0.157
+      },
+      {
+        "stage": "kr-gyeongbuk-04",
+        "point": 2604,
+        "altitude": 6.828,
+        "headingDelta": 1.63,
+        "gradeDelta": 0.068
+      }
+    ]
+  },
+  {
+    "id": "daegwal",
+    "sourceMetres": 18252.18,
+    "conditionedMetres": 18246.9,
+    "stationCount": 18247,
+    "horizontalMetres": 18199.405,
+    "surfaceMetres": 18231.334,
+    "joins": []
+  },
+  {
+    "id": "misi",
+    "sourceMetres": 11210.84,
+    "conditionedMetres": 11209.4,
+    "stationCount": 11209,
+    "horizontalMetres": 11181.396,
+    "surfaceMetres": 11222.283,
+    "joins": []
+  },
+  {
+    "id": "hangye",
+    "sourceMetres": 20844.14,
+    "conditionedMetres": 20805,
+    "stationCount": 20805,
+    "horizontalMetres": 20755.509,
+    "surfaceMetres": 20796.595,
+    "joins": []
+  },
+  {
+    "id": "jungmi",
+    "sourceMetres": 13028.98,
+    "conditionedMetres": 13025.2,
+    "stationCount": 13025,
+    "horizontalMetres": 13014.473,
+    "surfaceMetres": 13027.612,
+    "joins": []
+  }
+]

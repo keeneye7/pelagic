@@ -1,6 +1,7 @@
 import {places,atlasNames} from './atlas/route.js'
 import {asset} from './assets.js'
 const d={
+  rain:'M6 14a4.5 4.5 0 0 1-.4-8.97A6.3 6.3 0 0 1 17 6a4 4 0 0 1 .9 7.97M9 13l-2 4m6-4-4 8m7-5-2 4',
   library:'M5 6V3h14v3M3 10V7h18v3M2 11h20v10H2ZM9 15h6',
   sheet:'M2 4h20v16H2ZM10 4v16m4-16v16m4-16v16M5 10a1 1 0 1 0 2 0 1 1 0 0 0-2 0ZM4 16q2-5 4 0',
   saveFile:'M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5',
@@ -43,7 +44,7 @@ const d={
   trail:'M2 19 10 4l5 9 3-5 5 11H2ZM7 10l4 1 2-2'
 }
 export const icon=name=>`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="${name==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="${name==='pause'?3.6:1.95}" stroke-linejoin="round" stroke-linecap="round"><path d="${d[name]}"/></svg>`
-const logo=`<svg viewBox="0 0 64 44" width="52" height="38" fill="currentColor" aria-hidden="true"><path d="M0 33 25 5h10L10 33zm14 0L39 5h10L24 33zm14 0L53 5h10L46 24c-3.7 4.1-1.1 7.7 3 7.7H61L53 40H38c-5.4 0-9-2.1-10-7z"/></svg>`
+export const logo=`<svg viewBox="0 0 64 44" width="52" height="38" fill="currentColor" aria-hidden="true"><path d="M0 33 25 5h10L10 33zm14 0L39 5h10L24 33zm14 0L53 5h10L46 24c-3.7 4.1-1.1 7.7 3 7.7H61L53 40H38c-5.4 0-9-2.1-10-7z"/></svg>`
 export const ko={
   rider:'라이더 · 자전거',
   preparing:'해안과 하늘을 준비하고 있습니다',notes:'제작 노트',readCode:'소스 코드',switchLanguage:'영어로 전환',
@@ -57,7 +58,7 @@ export const ko={
   unpair:'연결 해제',device:'KICKR · 블루투스 파워미터',settings:'라이딩 설정',paused:'잠시 쉬는 중',help:'조작 방법',
   select:'코스 선택',full:'전체 화면',sound:'소리',mute:'음소거',close:'닫기',next:'다음 풍경',pause:'일시정지',view:'시점 전환',
   relight:'신경망 간접광 · 잔상 억제 (높음 이상)',quality:'화질',ql:['절전','표준','높음','최대 해상도','자동'],screen:'화면 효과 줄이기',assist:'자동 조향',friend:'동반 라이더',rings:'빛의 고리',
-  camera:'시점',views:['추적','핸들','시네마틱','라이더 정면','근접 추적','구동계 측면'],lang:'언어',ref:'기준 파워',refHint:'가속과 도약에 필요한 게임 내 기준값',
+  camera:'시점',views:['추적','핸들','시네마틱','라이더 정면','근접 추적','구동계 측면','드론뷰','버드뷰'],lang:'언어',ref:'기준 파워',refHint:'가속과 도약에 필요한 게임 내 기준값',
   ready:'준비 완료',waiting:'페달을 돌려 신호를 확인하세요',scanning:'블루투스 기기를 선택하세요',connecting:'파워 센서를 확인하는 중',
   unsupported:'이 환경에서는 Web Bluetooth를 사용할 수 없습니다. Mac 또는 Windows의 Chrome에서 localhost나 HTTPS로 여세요.',
   disconnected:'블루투스가 끊겨 주행을 멈췄어요. 기기를 다시 연결해 주세요.',stale:'파워 신호가 멈췄어요. 페달을 돌리거나 다시 연결해 주세요.',
@@ -84,7 +85,7 @@ export const ko={
   powder:'베르비에 · 깊은 눈을 가르며 전나무 숲에서 마을까지',
   snowLegs:['눈구름 고개','바람 골짜기','전나무 숲','베르비에 마을'],
   snowHelp:'Space 브레이크  ·  V 날씨 전환  ·  N 구간 이동  ·  H 계기판',
-  lightMode:'하늘과 빛 바꾸기',skyOptions:['길을 따라 변하는 하늘','황금빛 노을','해무와 구름','맑은 하늘'],
+  lightMode:'하늘과 빛 바꾸기',skyOptions:['길을 따라 변하는 하늘','황금빛 노을','해무와 구름','맑은 하늘','비'],
   skyChange:'설산 날씨 바꾸기',blizzard:'눈 내리는 숲',bluebird:'맑은 설원',
   xtLegs:['바람 절벽','전나무 숲길','글레이셔 파크','푸른 협곡'],
   xt:'스위스 산맥을 배경으로 달리는 점프와 급강하 코스',
@@ -100,7 +101,7 @@ export const ko={
   atlasKeys:'Space 브레이크  ·  V 빛과 안개  ·  N 다음 구간  ·  H 계기판',
   atlasRide:'Space를 누르고 있으면 감속합니다. V로 빛과 안개를 바꾸고 N으로 다음 구간을 미리 보세요. 도시의 높이는 강 수면을 기준으로 표시합니다.',
   shortPreview:'24초 미리보기',newRides:'새 코스 5곳 둘러보기',regions:'도시와 국립공원',originals:'바다에서 알프스까지',waterLevel:'강 수면 기준 높이',
-  atlasLight:['지역별 하늘','황금빛 노을','안개','맑은 하늘'],
+  atlasLight:['지역별 하늘','황금빛 노을','안개','맑은 하늘','비'],
   descendHelp:'산악 코스에서 Space를 누르고 있으면 감속합니다. V로 여름과 겨울을 바꿀 수 있어요.',
   keys:['체험 파워 조절','좌우 조향','도약','시점 전환','다음 풍경','계기판 숨기기','일시정지'],
   tips:'페달을 밟으면 앞으로 나아갑니다. 파워를 높이면 가속하고, 에너지가 차면 파도와 산길에서 자동으로 도약합니다.',
@@ -124,7 +125,7 @@ export const en={
   unpair:'Disconnect',device:'KICKR · Bluetooth power meter',settings:'Ride settings',paused:'Paused',help:'How to ride',
   select:'Select a route',full:'Fullscreen',sound:'Sound',mute:'Mute',close:'Close',next:'Next landscape',pause:'Pause',view:'Change camera',
   relight:'Neural lighting & detail (High and Native)',quality:'Quality',ql:['Eco','Standard','High','Native','Auto'],screen:'Reduce visual effects',assist:'Auto steer',friend:'Pace partner',rings:'Light gates',
-  camera:'Camera',views:['Chase','Handlebar','Cinematic','Rider front','Close follow','Drive side'],lang:'Language',ref:'Reference power',refHint:'Sets the effort for acceleration and jumps',
+  camera:'Camera',views:['Chase','Handlebar','Cinematic','Rider front','Close follow','Drive side','Drone','Bird’s eye'],lang:'Language',ref:'Reference power',refHint:'Sets the effort for acceleration and jumps',
   ready:'Ready',waiting:'Pedal to check the signal',scanning:'Choose a Bluetooth device',connecting:'Checking sensors',
   unsupported:'Web Bluetooth is unavailable here. Try Chrome on macOS or Windows over HTTPS or localhost.',
   disconnected:'Bluetooth disconnected. Your ride has paused. Reconnect to continue.',stale:'No new power readings. Try pedalling or reconnecting.',
@@ -154,7 +155,7 @@ export const en={
   xtLegs:['Windwall','Fir Run','Glacier park','Blue Ravine'],xt:'Drop into a mountain run of jumps, berms and steep turns',
   pass:'Grand St Bernard · from the Swiss pass to the valley',
   ski:'15.9 kilometres of alpine winter',
-  lightMode:'Light and sky',skyOptions:['Sky follows the route','Golden hour','Ocean mist','Clear sky'],
+  lightMode:'Light and sky',skyOptions:['Sky follows the route','Golden hour','Ocean mist','Clear sky','Rain'],
   weather:'Switch season',brake:'Brake',ease:'Auto brake',slip:'Drafting',
   legs:['Summit','Switchbacks','Avalanche gallery','Fir valley'],
   drop:'Descent',fastest:'Top speed',alt:'Altitude',gradient:'Grade',
@@ -165,7 +166,7 @@ export const en={
   atlasKeys:'Space Brake  ·  V Light & mist  ·  N Next section  ·  H Gauges',
   atlasRide:'Hold Space to brake. Use V to change the light or add mist and N to jump to the next section. City heights are relative to the river.',
   shortPreview:'24 sec preview',newRides:'Explore 5 new routes',regions:'Cities and national parks',originals:'From ocean to Alps',waterLevel:'Height above river',
-  atlasLight:['Local light','Golden hour','Mist','Clear sky'],
+  atlasLight:['Local light','Golden hour','Mist','Clear sky','Rain'],
   descendHelp:'On the Alpine descent, hold Space to brake. V changes the season mid-ride.',
   keys:['Adjust demo power','Steer','Jump','Change camera','Next landscape','Hide gauges','Pause'],
   tips:'Pedal to go. Add power to charge a burst and launch on the waves or trails.',

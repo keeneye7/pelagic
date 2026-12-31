@@ -346,3 +346,26 @@ html:lang(ko) .launch .edition{font-size:14px;letter-spacing:0}
   #hud .single-file>span:first-child i{width:5px;height:5px}
   #hud .single-file #team-title{font-size:12px;max-width:calc(100% - 41px)}
 }
+
+/* Keep the review atlas outside the sixteen original course IDs. */
+#home .kr-entry{gap:8px;font-size:14px;min-height:38px;font-weight:650;
+  border:1px solid #efffee48;border-radius:10px;padding:0 14px;color:var(--paper);
+  background:color-mix(in srgb,var(--panel) 68%,transparent);backdrop-filter:blur(13px)}
+#home .kr-entry svg{color:var(--primary);width:18px}
+#home .kr-entry:hover{background:var(--panel)}
+#home .lead-links:has(.kr-entry){flex-direction:row;align-items:center;gap:10px}
+.panel .kr-gallery{width:100%;color:var(--primary);margin-block:5px 12px}
+@media(max-width:690px),(max-height:590px){
+  #home .kr-entry{padding:0 8px;min-height:33px;font-size:12px;gap:5px}
+  #home .lead-links:has(.kr-entry){gap:6px}
+}
+@media(max-width:420px){#home .lead-links:has(.kr-entry) .together-entry em{display:none}}
+
+#home .kr-cross{color:var(--primary);font-variant-numeric:tabular-nums}
+#home.departure .lead-links:has(.kr-cross){gap:7px}
+#home .utility-icons [data-action=fm]{font-size:13px;font-weight:680}
+@media(max-width:700px),(max-height:500px){
+  #home.departure .lead-links:has(.kr-cross){gap:5px}
+  #home .lead-links:has(.kr-cross) .together-entry em,#home .lead-links:has(.kr-cross) .kr-entry svg{display:none}
+  #home .kr-entry{white-space:nowrap}
+}

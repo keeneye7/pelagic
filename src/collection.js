@@ -1,6 +1,22 @@
 import {zipSync,unzipSync,strToU8} from 'three/addons/libs/fflate.module.js'
 import {haircut,helmetStyle,kits,shortDyes,cssColor,hem} from './fit.js'
-import {openRecipe,recordId} from './wardrobe.js'
+import {openRecipe,recordId,take} from './wardrobe.js'
+import {studioRig} from './openStudio/look.js'
+
+// A two-person Open Studio comparison exports one selected actor. Read
+// only the fit and Yuna pattern, never the prompt or the scene timeline.
+function selectedRider(raw){
+  const {actors,selected}=raw.scene??{}
+  if(![1,2].includes(raw.version)||!Array.isArray(actors)||![1,2].includes(actors.length)||
+    !Number.isInteger(selected)||selected<0||selected>=actors.length)throw Error('Invalid scene')
+  const {name,fit,shape,fabric,id}=actors[selected]??{}
+  const card=openRecipe({format:'pelagic-rider',version:1,name,fit,pose:take({scene:'stand'})})
+  if(id!==4||!studioRig(card.fit)||card.fit.outfit!=='contour')return card
+  if(typeof shape?.enabled!=='boolean')throw Error('Missing studio shape')
+  const {enabled,fullness,support,round=false,dynamic=true}=shape
+  return openRecipe({...card,fit:{...card.fit,studioFabric:fabric?.mode??'fitted',
+    studioFullness:enabled?fullness:0,studioSupport:support,studioRound:round,studioDynamic:dynamic}})
+}
 
 // Only read our own small, uncompressed settings entry. Never extract a
 // directory or open images, links or scripts from a file chosen by a user.
@@ -20,7 +36,8 @@ export async function readSettings(file){
     bytes=archive['pelagic.json']
     if(!bytes||!bytes.length||bytes.length>32768)throw Error('Missing rider settings')
   }
-  return openRecipe(JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes)))
+  const raw=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes))
+  return !zip&&raw?.format==='open-studio'?selectedRider(raw):openRecipe(raw)
 }
 
 // A self-contained, one-rider export following Character Lab's documented

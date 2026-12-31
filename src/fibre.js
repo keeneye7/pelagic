@@ -50,11 +50,22 @@ export function fibreMaterial(){
   mat.customProgramCacheKey=()=> 'rider-fibres-3'
   mat.onBeforeCompile=s=>{
     s.uniforms.threadTile={value:filaments()}
-    const shared='varying vec2 strandUV; varying vec3 flow;\n'
-    s.vertexShader=shared+'attribute vec3 tangentHair;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+    const shared=`varying vec2 strandUV; varying vec3 flow;
+      #ifdef KR_HAIR
+        varying float apertureHair;
+      #endif
+    `
+    s.vertexShader=shared+`attribute vec3 tangentHair;
+      #ifdef KR_HAIR
+        attribute float lockLight;
+      #endif
+    `+s.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
       strandUV=uv;
       flow=normalMatrix*tangentHair;
+      #ifdef KR_HAIR
+        apertureHair=lockLight;
+      #endif
     `)
     // Evaluate both lobes inside Three's light loop. Each light now
     // carries its actual attenuation, including the cast shadow of other
@@ -88,6 +99,11 @@ export function fibreMaterial(){
       vec3 fibre=texture2D(threadTile,vec2(u,t*.62)).rgb;
       vec3 slip=texture2D(threadTile,vec2(strandUV.x*1.71+.002*cos(13.*t+a)+.112,t*.284)).rgb;
       float width=fwidth(u);
+      #ifdef KR_HAIR
+        // Allow for the resolve in the portrait lens. Fade specular offsets
+        // before the tips break up into individual pixels.
+        width*=1.62;
+      #endif
       // Lift only the angular frequencies that survive at this distance.
       // Vary the azimuth of the smaller filaments along the lock so the
       // highlights interrupt one another even along a single guide.
@@ -120,6 +136,10 @@ export function fibreMaterial(){
       diffuseColor.rgb+=vec3(.0026,.0014,.00066)*max(.0,.77+strand+2.*bundle)*root;
       tangent=flow*inversesqrt(max(.00001,dot(flow,flow)));
       tilt=(fibre.g-.5)*.214+.094*bundle+.158*(slip.g-.5)+.078*strand;
+      #ifdef KR_HAIR
+        diffuseColor.rgb*=mix(vec3(.43,.36,.35),vec3(1.),apertureHair);
+        tilt*=.48+.52*(1.-smoothstep(.004,.023,width));
+      #endif
       shine=vec3(0.);
       if(tip>.17&&fibre.b<.388*tip&&width<.0068)discard;
     `).replace('#include <normal_fragment_maps>',`
@@ -131,6 +151,11 @@ export function fibreMaterial(){
       float facing=max(0.,dot(normalize(vViewPosition),normal));
       float strength=(.227+.773*smoothstep(-.11,.69,facing))*(.47+.53*depth);
       float edge=1.-facing;
+      #ifdef KR_HAIR
+        float openness=.13+.87*apertureHair*apertureHair;
+        strength*=openness;
+        shine=shine/(1.+1.82*shine);
+      #endif
       reflectedLight.directSpecular*=.125;
       reflectedLight.indirectSpecular+=strength*shine*max(.095,lift+.41*strand)
         +(.005+.015*dye)*edge*edge+.0018;

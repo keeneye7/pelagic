@@ -1,0 +1,289 @@
+{
+  "attribution": "© OpenStreetMap contributors / ODbL 1.0",
+  "source": "https://www.openstreetmap.org/copyright",
+  "data": "Derived from Pelagic Korea public/korea/db/seoul/river.json & kr-cross-03.json, Geofabrik KR 2026-12-28",
+  "video": "https://www.youtube.com/watch?v=H-yIy8rNl0s",
+  "note": "Sight and sequence matches, not camera GPS. Timestamps reset between east-a and east-b. Only turn footage for Banpo. Coordinates are [longitude, latitude] on the game path, geometry residual is not video position error.",
+  "points": [
+    {
+      "name": "반포대교",
+      "seconds": 3438,
+      "window": [
+        3434,
+        3445
+      ],
+      "match": "junction",
+      "part": "turn",
+      "url": "https://www.youtube.com/watch?v=H-yIy8rNl0s&t=3438s",
+      "observed": "잠수교 남단 자막. 진행 방향이 다리 밑 남쪽에서 좌회전한다. 회백색 문형 교각·케이블 트레이·녹색 방향 표지와 붉은색 분리로.",
+      "art": "회백색 교각의 안쪽 반사광과 얇은 주황·흰색 유도봉. 한강 본선은 다리를 가로지르므로 차량 차선을 본선에 복제하지 않는다.",
+      "lonLat": [
+        126.9982727,
+        37.5109046
+      ],
+      "stageMeters": {
+        "kr-river-01": 3225.34,
+        "kr-cross-03": 9112.4
+      },
+      "independentAxis": 3225,
+      "wayIds": [
+        674432572,
+        37928409
+      ],
+      "mapResidualM": 0.156,
+      "stageDifferenceM": 0.0
+    },
+    {
+      "name": "한남대교",
+      "seconds": 3735,
+      "window": [
+        3732,
+        3739
+      ],
+      "match": "sequence",
+      "part": "east-a",
+      "url": "https://www.youtube.com/watch?v=H-yIy8rNl0s&t=3735s",
+      "observed": "녹색 바닥보와 수평 격자 그림자. 우측 넓은 그늘 쉼터와 좌측 철제 난간, 맞은편 자전거.",
+      "art": "48초 전부터 짧은 황백색 볼라드와 수변. 우측 분리선은 흰 점선, 교각 아래 한쪽에 벤치.",
+      "lonLat": [
+        127.0150581,
+        37.52489
+      ],
+      "stageMeters": {
+        "kr-river-01": 5440.06,
+        "kr-cross-03": 11327.14
+      },
+      "independentAxis": 5443,
+      "wayIds": [
+        524280032,
+        59054221
+      ],
+      "mapResidualM": 0.193,
+      "stageDifferenceM": 0.0
+    },
+    {
+      "name": "동호대교",
+      "seconds": 3876,
+      "window": [
+        3874,
+        3880
+      ],
+      "match": "sequence",
+      "part": "east-a",
+      "url": "https://www.youtube.com/watch?v=H-yIy8rNl0s&t=3876s",
+      "observed": "파란색 램프와 주황빛 가로보, 횡단보도·승강기·오른쪽 계단이 연속해서 보인다.",
+      "art": "상판 가장자리 직전 황백색 횡단 안전대, 출구의 굽은 램프 그림자. 건물 대신 강변 경사면으로 복귀.",
+      "lonLat": [
+        127.023911,
+        37.5322156
+      ],
+      "stageMeters": {
+        "kr-river-01": 6575.09,
+        "kr-cross-03": 12462.17
+      },
+      "independentAxis": 6575,
+      "wayIds": [
+        59054230,
+        174699387
+      ],
+      "mapResidualM": 0.211,
+      "stageDifferenceM": 0.009
+    },
+    {
+      "name": "성수대교",
+      "seconds": 4004,
+      "window": [
+        4001,
+        4007
+      ],
+      "match": "sign",
+      "part": "east-a",
+      "url": "https://www.youtube.com/watch?v=H-yIy8rNl0s&t=4004s",
+      "observed": "붉은색 램프가 본선 양쪽으로 갈라진다. 회색 교각의 파란 명판, 붉은 격자 보. 1:07:30 천천히 도색.",
+      "art": "교각 앞뒤에 긴 곡선 강재와 풀 사이 콘크리트 옹벽. 접근부 감속 도색과 출구 시야 전환.",
+      "lonLat": [
+        127.0344129,
+        37.5333825
+      ],
+      "stageMeters": {
+        "kr-river-01": 7614.6,
+        "kr-cross-03": 13501.68
+      },
+      "independentAxis": 7617,
+      "wayIds": [
+        59079493,
+        59079477
+      ],
+      "mapResidualM": 0.226,
+      "stageDifferenceM": 0.011
+    },
+    {
+      "name": "영동대교",
+      "seconds": 4257,
+      "window": [
+        4254,
+        4262
+      ],
+      "match": "sequence",
+      "part": "east-a",
+      "url": "https://www.youtube.com/watch?v=H-yIy8rNl0s&t=4257s",
+      "observed": "푸른 상판·가로보와 회색 접속 램프의 그림자가 겹침. 왼쪽 강변 보행로, 오른쪽 사면의 블록과 배수구.",
+      "art": "교차부에만 이중 그림자. 좌측 보행로의 단차 유지. 황색 중심선과 우측 좁은 흰색 가장자리.",
+      "lonLat": [
+        127.0553737,
+        37.5269106
+      ],
+      "stageMeters": {
+        "kr-river-01": 9622.74,
+        "kr-cross-03": 15509.83
+      },
+      "independentAxis": 9624,
+      "wayIds": [
+        475470487,
+        46676455
+      ],
+      "mapResidualM": 0.263,
+      "stageDifferenceM": 0.014
+    },
+    {
+      "name": "청담대교",
+      "seconds": 4356,
+      "window": [
+        4353,
+        4363
+      ],
+      "match": "sequence",
+      "part": "east-a",
+      "url": "https://www.youtube.com/watch?v=H-yIy8rNl0s&t=4356s",
+      "observed": "평행한 두 상판이 육안으로 보이고 아래로 진입할 때 굽은 고가가 진행 방향을 덮음. 파란 유도 표식과 굽은길 경고.",
+      "art": "직선 차광 한 번으로 끝내지 않고, 고가의 실제 방향으로 그늘과 측면 햇빛 교차. 탄천 공사 가림막은 상시 시설에서 제외.",
+      "lonLat": [
+        127.0631009,
+        37.5219966
+      ],
+      "stageMeters": {
+        "kr-river-01": 10503.54,
+        "kr-cross-03": 16390.58
+      },
+      "independentAxis": 10500,
+      "wayIds": [
+        565664983,
+        202271434
+      ],
+      "mapResidualM": 0.292,
+      "stageDifferenceM": 0.034
+    },
+    {
+      "name": "잠실대교",
+      "seconds": 364,
+      "window": [
+        360,
+        367
+      ],
+      "match": "sign",
+      "part": "east-b",
+      "url": "https://www.youtube.com/watch?v=H-yIy8rNl0s&t=364s",
+      "observed": "명판, 노랑·흰색 감속대, 횡단 표시, 굽은 화살표와 넓은 회색 교각 하부. 오른쪽에 모여 있는 자전거.",
+      "art": "앞서 잠실선착장쪽은 포플러형 수관, 왼쪽 수변 난간, 오른쪽 잔디·벤치. 교각 아래에서는 넓은 휴게 공간과 따뜻한 간접광.",
+      "lonLat": [
+        127.0947769,
+        37.5202446
+      ],
+      "stageMeters": {
+        "kr-river-01": 14232.34,
+        "kr-cross-03": 20119.39
+      },
+      "independentAxis": 14232,
+      "wayIds": [
+        844484886,
+        86096529
+      ],
+      "mapResidualM": 0.499,
+      "stageDifferenceM": 0.018
+    },
+    {
+      "name": "잠실철교",
+      "seconds": 462,
+      "window": [
+        460,
+        464
+      ],
+      "match": "sequence",
+      "part": "east-b",
+      "url": "https://www.youtube.com/watch?v=H-yIy8rNl0s&t=462s",
+      "observed": "짧은 자전거 교량 양쪽의 검은 난간과 갈색 상부 손잡이, 머리 위 청록색 상판과 라임색 안쪽 보.",
+      "art": "짧은 교량 바닥 이음매, 검은색 세로 난간의 반복 그림자. 상부 철도 옆 자전거 횡단로와 하부 본선을 분리.",
+      "lonLat": [
+        127.1018069,
+        37.5240856
+      ],
+      "stageMeters": {
+        "kr-river-01": 14996.55,
+        "kr-cross-03": 20883.62
+      },
+      "independentAxis": 14994,
+      "wayIds": [
+        628671356,
+        176922091
+      ],
+      "mapResidualM": 0.35,
+      "stageDifferenceM": 0.0
+    },
+    {
+      "name": "올림픽대교",
+      "seconds": 581,
+      "window": [
+        577,
+        584
+      ],
+      "match": "sequence",
+      "part": "east-b",
+      "url": "https://www.youtube.com/watch?v=H-yIy8rNl0s&t=581s",
+      "observed": "가는 가로수 열 사이로 교량과 램프가 나타남. 좌측 철선, 흰색 천천히 표시가 지나감.",
+      "art": "넓은 간격의 평행한 나무 열과 얕은 차광. 교량 전 경고 도색과 교량 뒤 수변 조망.",
+      "lonLat": [
+        127.1078735,
+        37.5301673
+      ],
+      "stageMeters": {
+        "kr-river-01": 15876.41,
+        "kr-cross-03": 21763.47
+      },
+      "independentAxis": 15877,
+      "wayIds": [
+        85983771,
+        85983767
+      ],
+      "mapResidualM": 0.367,
+      "stageDifferenceM": 0.0
+    },
+    {
+      "name": "천호대교",
+      "seconds": 732,
+      "window": [
+        730,
+        735
+      ],
+      "match": "sequence",
+      "part": "east-b",
+      "url": "https://www.youtube.com/watch?v=H-yIy8rNl0s&t=732s",
+      "observed": "교량보다 넓게 열리는 진입 광장과 양보 표지, 횡단선과 합류 차선의 흰 사선.",
+      "art": "보행자와 자전거는 분리하고 합류부에서만 분기 유도선과 삼각형 양보 표지 배치.",
+      "lonLat": [
+        127.1160852,
+        37.5417731
+      ],
+      "stageMeters": {
+        "kr-river-01": 17378.76,
+        "kr-cross-03": 23265.83
+      },
+      "independentAxis": 17382,
+      "wayIds": [
+        37928440,
+        172203061
+      ],
+      "mapResidualM": 0.389,
+      "stageDifferenceM": 0.009
+    }
+  ]
+}

@@ -7,11 +7,19 @@ import {skyExposure} from '../../src/snowV1Light.js'
 import {fileURLToPath} from 'node:url'
 import {resolve} from 'node:path'
 import {planes} from '../../tools/planes.mjs'
+import {plates,platePath} from '../../src/landscape/textures.js'
 
 const root=fileURLToPath(new URL('../../',import.meta.url))
 process.chdir(root)
 const outDir=resolve(root,'apple/PelagicData')
 await build({root,base:'./',mode:'ipad',build:{outDir,emptyOutDir:true}})
+// The web loader can recover if a texture fails over the network. An
+// offline release must include all seven maps and the exact packaged bytes.
+for(const key of Object.keys(plates)){
+  const name=platePath(key)
+  const [src,pack]=await Promise.all([root+'/public',outDir].map(dir=>readFile(resolve(dir,name))))
+  if(pack.toString('ascii',8,12)!=='WEBP'||!src.equals(pack))throw Error('Invalid iOS landscape map '+name)
+}
 // Local assets need no HTTP compression. Reuse the exact bytes that the web
 // build produces after decodeField(), avoiding decompression on first load.
 for(const name of planes.keys())await copyFile(resolve(root,'public',name),resolve(outDir,name))

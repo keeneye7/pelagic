@@ -5,6 +5,7 @@ import {runInNewContext} from 'node:vm'
 import {Trainer} from '../src/trainer.js'
 import {Ride} from '../src/ride.js'
 import {ko,en,modal,icon,btn} from '../src/ui.js'
+import {fmName} from '../src/radio.js'
 import {virtualTrainer} from '../skills/indoor-trainer-game/scripts/virtual-trainer.mjs'
 
 // Run the actual modal and refresh handlers, without a renderer, DOM or radio.
@@ -29,8 +30,8 @@ function setup(t,locale){
     return null
   }}
   const app={pad:null,style,ui:{},document:{hidden:false},requestAnimationFrame(){},previous:0,timeUnder:0,
-    t:locale,ko,en,modal,icon,btn,Trainer:TestTrainer,readPlace:()=>null,storageNote:'',
-    screen:'paused',panel:'',hardware:true,ready:true,ride:new Ride(),sourceError:'stale'}
+    t:locale,ko,en,modal,icon,btn,fmName,Trainer:TestTrainer,readPlace:()=>null,storageNote:'',
+    screen:'paused',panel:'',hardware:true,ready:true,switchingGraphics:false,ride:new Ride(),sourceError:'stale'}
   runInNewContext(handlers,app)
   t.after(()=>app.device.disconnect())
   return {fake,app,style,body}
@@ -81,6 +82,26 @@ for(const [label,lang] of [['EN',en],['KO',ko]]){
     app.draw(fake.clock())
     assert.ok(style.innerHTML.includes(lang.stale))
     assert.ok(!style.innerHTML.includes('data-action="resume"'))
+  })
+
+  test(label+' • a renderer reset keeps the trainer paused until release finishes',async t=>{
+    const {app,style,body,fake}=setup(t,lang)
+    assert.ok(await app.device.connect())
+    fake.power(180)
+    const buttons=[{},{}]
+    body.querySelectorAll=selector=>selector==='button'?buttons:[]
+    app.switchingGraphics=true
+    app.sourceError='graphics'
+    app.show('pause')
+    assert.ok(buttons.every(b=>b.disabled))
+    assert.ok(style.innerHTML.includes(lang===en?'Releasing trainer control':'트레이너 제어를 종료'))
+    assert.ok(!style.innerHTML.includes('WebGL 2'))
+    app.switchingGraphics=false
+    app.show('pause')
+    assert.ok(style.innerHTML.includes('WebGL 2'))
+    assert.ok(style.innerHTML.includes('data-action="resume"'))
+    assert.equal(app.screen,'paused')
+    assert.deepEqual(fake.log,[])
   })
 
   test(label+' • unsupported browsers offer the demo without pairing instructions',t=>{

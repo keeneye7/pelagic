@@ -6,6 +6,9 @@ struct RideDisplay {
     private(set) var count = 0
     private(set) var generated = 0
     private(set) var sampled = 0.0
+    // Use the existing presentation timestamps, without storing a frame log.
+    private(set) var longestIntervalMS = 0.0
+    private(set) var over50MS = 0
     private(set) var peak = 0
     private var previous: Double?
     private var firstMinute: Double?
@@ -15,6 +18,7 @@ struct RideDisplay {
     mutating func start(fresh: Bool, thermal: Int) {
         if fresh {
             count = 0; generated = 0; sampled = 0; peak = 0
+            longestIntervalMS = 0; over50MS = 0
             marks.removeAll(keepingCapacity:true)
             firstMinute = nil; nextMark = 1
         }
@@ -30,7 +34,10 @@ struct RideDisplay {
         guard active, token == id, time.isFinite, time > 0 else { return }
         if let prior = previous {
             guard time > prior else { return }
-            sampled += time-prior
+            let interval = time-prior
+            sampled += interval
+            longestIntervalMS = max(longestIntervalMS,interval*1000)
+            if (interval*1000).rounded() > 50 { over50MS += 1 }
             count += 1
             if interpolated { generated += 1 }
             if sampled >= nextMark {

@@ -2,9 +2,33 @@
 
 [한국어 첫 라이딩 가이드](PLAY.ko.md) · [Game and controls](../PLAY.md) · [Pelagic source](../README.md)
 
-**1.1.0 (8) · Paceline** bundles offline rides and an optional client for private rooms on both device families. A new profile starts with Yuna and San as her partner. Existing riders, settings and saved places stay on the device. To choose the updated preset, open **Rider & bike → Library**, choose **Yuna**, then **Use rider → Save**.
+**1.1.0 (13) · Korea** bundles offline rides and an optional client for private rooms on both device families. A new profile starts with Yuna and San as her partner. Existing riders, settings and saved places stay on the device. To choose the updated preset, open **Rider & bike → Library**, choose **Yuna**, then **Use rider → Save**.
 
 The scene fills the display. The controls and ride data stay inside the visible area in portrait and landscape. Saved riders, training records and settings are local to each installation. Use a character sheet to move a look between devices.
+
+## Set up a ride
+
+Swipe the route photos or open **All routes** to pick one of the 16 original routes. For a Korean stage, open **Ride Korea**, choose a place and select **Select route**. You can change the camera, weather and graphics quality on the home screen before pairing. **Start ride** in the Korean chooser still departs directly. A course preview starts neither the clock nor trainer control.
+
+The last original course is stored on the device. Save a Korean ride explicitly with a bookmark to resume it later. Pairing and resistance control require user input.
+
+## Incheon–Busan on iPad
+
+Select **Connect trainer → Connect**. After the watts change, close the panel with **×**. From home choose **Incheon–Busan → Start ride** to start at the west lock. **27 stages** opens every split. **Highlights** opens 14 approaches including the disused railway, the summit tunnel and the last kilometre. The national route, like the other Korean routes, is bundled. Choose **Camera → Drone** or **Bird’s eye** and **Weather → Rain** before starting. The camera lowers when the path goes under cover. Weather has no effect on resistance.
+
+**Incheon to Busan · trainer speed** is on by default. When the HUD reads **Sensor speed**, a fresh FTMS speed guides the ride subject to acceleration and corner limits. **Power model** uses watts and grade if speed expires after two seconds, is unavailable, or the option is disabled. Gearing affects reported trainer speed. This setting never requests resistance or changes the measured watts. The moving chase and drone views sit closer to the road. **Reduce visual effects** disables this adjustment.
+
+[Scenery and test conditions in Korean](../docs/korea/landscape.ko.md) · [27-stage visual guide](../docs/korea/cross-pov.ko.md)
+
+**FM** on home and **Korean FM radio** on pause remember the selected station. The link opens the broadcaster’s player outside Pelagic. Begin playback there, then return to Pelagic. Background availability varies by station and device. There is no embedded broadcast. See the [route and visual references](../docs/korea/cross-pov.ko.md).
+
+## Seongsu Bridge with a trainer
+
+Choose **Connect trainer → Connect**. Leave terrain resistance off while checking power. Once watts update, close the sheet with **×** to keep the sensor and change course. Open the Korea menu, choose the Yuna shortcut at Seongsu Bridge, and start the ride. For a view of her face through the shadow, choose the front camera. See [Korean guide](PLAY.ko.md) and [Seongsu reference points](../docs/korea/han-crossings.json).
+
+Build 13 includes the Korean atlas, its local models and the [Ihwaryeong landscape](../docs/korea/landscape.ko.md). Shader preparation visits the high and low landscape tiers before compiling Metal. All seven WebP maps are checked against the web assets when the app data is prepared. The course chooser uses a clipped WebKit view. The ride resumes on the full-screen Metal surface. The build collects shader variants from all 87 stages and exercises multiple camera, rider and detail combinations at Seongsu and moving, shadow-casting traffic at the 14 national stops. Use `PELAGIC_SHADER_JOBS=3 npm run ipad:prepare` to limit shader compilation to three parallel jobs.
+
+The native client distinguishes display delays from missing power. It dates each packet at capture, preserves the 2.5 s expiry and keeps the resume and reconnect targets in place. A fresh start clears the display statistics. The finished ride reports the longest interval and the count above 50 ms using actual presentation timestamps. See the [display tests](Tests/RideDisplayTests.swift).
 
 ## Portrait and bike inspection
 

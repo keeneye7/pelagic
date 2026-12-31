@@ -1,6 +1,17 @@
 import {profile,defaults,styling,choices,haircut,minHeight,maxHeight,bodyForm,headForm,formKeys,neutralForm} from './fit.js'
 import {expressions} from './portraitMotion.js'
 import {validSpin} from './pedalMotion.js'
+import {studies,isYuna,studyKeys} from './openStudio/look.js'
+
+export function studioLook(current,fabric){
+  if(!Object.hasOwn(studies,fabric)||!studies[fabric].hair)throw Error('Unknown studio fabric')
+  const {hair,fringe,jersey}=studies[fabric]
+  const rider={...(isYuna(current)?current:starterByName('Yuna').fit)}
+  for(const k of studyKeys)delete rider[k]
+  const frame=Object.fromEntries(transfer.bike.map(k=>[k,current[k]]))
+  return profile({...rider,...frame,snowWear:current.snowWear,hair,fringe,jersey,
+    outfit:'contour',shorts:'matching',studioFabric:fabric})
+}
 
 // getRandomValues also works on a loopback dev server without a TLS proxy.
 export const recordId=prefix=>prefix+'_'+Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')
@@ -52,7 +63,8 @@ export function mergeLook(current,source,part){
   if(!Object.hasOwn(transfer,part))return next
   for(const k of transfer[part])next[k]=p[k]
   if(part==='hair')next.hair=haircut(p)
-  return next
+  if(part==='outfit')for(const k of studyKeys)next[k]=p[k]
+  return profile(next)
 }
 export const shortName=str=>typeof str==='string'?Array.from(str.normalize('NFC').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,'').trim()).slice(0,32).join(''):''
 export function recipe(name,person,pose){
@@ -66,6 +78,10 @@ export function openRecipe(raw){
   for(const key of formKeys)if(!Number.isInteger(who[key])||Math.abs(who[key])>100)throw Error('Invalid shape')
   if(!Number.isInteger(who?.height)||who.height<minHeight||who.height>maxHeight)throw Error('Invalid height')
   for(const [k,values] of Object.entries(choices))if(!values.includes(who[k]))throw Error('Unknown option')
+  if(studyKeys.some(k=>Object.hasOwn(who,k))){
+    const parsed=profile(who)
+    for(const k of studyKeys)if(Object.hasOwn(who,k)&&(!Object.hasOwn(parsed,k)||parsed[k]!==who[k]))throw Error('Invalid studio setting')
+  }
   const expected=take(raw.pose)
   if(Object.hasOwn(raw.pose??{},'expression')&&raw.pose.expression!==(expected.expression??'rest'))throw Error('Invalid expression')
   if(Object.hasOwn(raw.pose??{},'rig')&&!lightRigs.includes(raw.pose.rig))throw Error('Invalid light')

@@ -90,7 +90,7 @@ export class RideSound {
       this.events.add(type)
     }
   }
-  update(ride,worldTime=ride.time,schedule=0){
+  update(ride,worldTime=ride.time,schedule=0,precipitation=0){
     const c=this.ctx
     if(!c||!this.enabled||this.paused||!this.fx||(this.owned&&c.state!=='running'))return
     // The optional offline recorder can schedule ahead of the audio thread.
@@ -158,6 +158,11 @@ export class RideSound {
     // Arcade roofs have one hard wall on the right, an open left side and
     // posts every six metres. Tunnels have continuous walls on both sides.
     const space=route?.atlas?ambience(f,t,clock,route,r,lane):0
+    if(precipitation>.002){
+      const water=clamp(precipitation)
+      f.field('rain',t,'white',water*(.062+.021*gust),1680+640*velocity,-.29,.86,.11,.59)
+      f.field('splash',t,'spray',water*rolling*(.04+.048*velocity),2760+830*rough,.38,1.09,.085)
+    }
     f.endFields(t)
     f.reflect(t,tunnel?1.09:covered?.728:space)
     f.set('wall',t,roll*(tunnel?.089:covered?.033+.071*pillar:0),

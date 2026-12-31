@@ -99,6 +99,22 @@ export class Descent {
 export function realAcceleration(ride,power,input){
   const {r,speed:v,route,draft}=ride
   if(power>0)ride.launched=true
+  // Only the Incheon–Busan itinerary can follow an actual speed packet.
+  // Use the same integrator as the power model for wheels, scenery, time
+  // and distance. Never feed this target back into measured work or FTMS.
+  if(ride.korea&&route.info.group==='cross'){
+    const sensed=input.trainerSpeed
+    // Some power meters leave zero in the mandatory speed field even
+    // while pedalling. Allow a real stop only after following the wheel.
+    const usable=Number.isFinite(sensed)&&sensed>=0&&sensed<=100/3.6&&
+      (sensed>.14||!power&&ride.usingTrainerSpeed)
+    ride.usingTrainerSpeed=!!(ride.launched&&usable&&!input.brake)
+    if(ride.usingTrainerSpeed){
+      const target=min(r.limit,sensed)
+      ride.braking=v>r.limit+.24||sensed>r.limit+.05
+      return clamp((target-v)*3,-4.4,3.8)
+    }
+  }
   if(!ride.launched)return 0
   const mass=83,gravity=9.80665
   const density=1.225*Math.exp(-(r.altitude??(2000+r.y))/9000)

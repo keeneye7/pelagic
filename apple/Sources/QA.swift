@@ -3,6 +3,47 @@ import Foundation
 // Enabled by explicit Xcode QA arguments only. Counts WebKit display
 // callbacks only while the player is in the requested game state.
 enum QA {
+    // Suspend display callbacks without blocking CoreBluetooth. Then delay
+    // only the WebKit delivery of live packets, preserving their native times.
+    private static var trainerTiming: String {
+        #if targetEnvironment(simulator)
+        if Run.simulatedSensor && Run.args.contains("--late-display") {
+            return #"""
+            (() => {
+              const raf=window.requestAnimationFrame.bind(window)
+              let trial=0
+              window.requestAnimationFrame=function(callback){
+                if(!trial){
+                  const ride=globalThis.pelagicProbe?.()
+                  if(ride?.screen==='ride'&&ride.elapsed>1.2){
+                    trial=performance.now()
+                    const deliver=window.pelagicPower
+                    window.pelagicPower=e=>{
+                      if(e.type==='measurement'&&performance.now()-trial>1550)
+                        setTimeout(()=>deliver(e),740)
+                      else deliver(e)
+                    }
+                  }
+                }
+                const gap=trial?1200-(performance.now()-trial):0
+                if(gap>0)return setTimeout(()=>raf(callback),gap)
+                if(trial>0&&performance.now()-trial>5400){
+                  trial=-1
+                  const result=window.pelagicProbe()
+                  webkit.messageHandlers.probe.postMessage({lateDisplay:result})
+                  const note=document.createElement('button')
+                  note.style.cssText='position:fixed;top:80px;right:30px;z-index:9999'
+                  note.textContent='Timing test complete'
+                  document.body.append(note)
+                }
+                return raf(callback)
+              }
+            })();
+            """#
+        }
+        #endif
+        return ""
+    }
     static var script: String {
         let duration = min(600,max(4,Int(Run.option("duration") ?? "") ?? 12))
         let quality = Int(Run.option("quality") ?? "") ?? 3
@@ -10,7 +51,7 @@ enum QA {
         let exportCSV = Run.args.contains("--share")
         let exercise = Run.args.contains("--exercise")
         let tour = Run.args.contains("--legs")
-        return #"""
+        return trainerTiming + #"""
         (() => {
           const report = message => webkit.messageHandlers.probe.postMessage(message)
           const errors=[]
@@ -38,7 +79,7 @@ enum QA {
           let index=0
           const exercise=\#(exercise ? "true":"false"),tour=\#(tour ? "true":"false")
           const probe=()=>globalThis.pelagicProbe?.()||{}
-          let first,windowStart,acceptedAt=0,recovered=false
+          let first,windowStart,acceptedAt=0,recovered=false,peakQueued=0
           const startAt=performance.now()
           let canvas,last=0,mark=0,frames=0,clicked=false,entered=0
           const boot=setInterval(()=>{
@@ -69,8 +110,9 @@ enum QA {
             report({stage,pad,renderSize:native,viewport:[innerWidth,innerHeight],dpr:devicePixelRatio,
                     secondsToMenu:(entered-startAt)/1000,controls:document.querySelectorAll('button').length})
             if(auto&&!clicked&&performance.now()-entered>1700) {
-              const go=document.querySelector('[data-action="go"]')
-              if(go){go.click();clicked=true}
+              const routeKey=new URLSearchParams(location.search).has('korea')?'[data-kr="go"]':'[data-action="go"]'
+              const go=document.querySelector(routeKey)
+              if(go&&!go.disabled){go.click();clicked=true}
             }
             if(auto&&stage==='paused'&&clicked&&!recovered&&!first&&pad.elapsed<1&&pad.accepted>acceptedAt&&!document.hidden){
               recovered=true
@@ -109,6 +151,8 @@ enum QA {
                   },1400)
                 }
               }
+              const current=probe()
+              peakQueued=Math.max(peakQueued,(current.sent||0)-(current.accepted||0)-(current.missed||0))
               if(last)intervals.push(now-last)
               last=now
               if(now>mark+1000*\#(duration)&&intervals.length){
@@ -119,7 +163,8 @@ enum QA {
                 report({pad,recovered,valid:!auto||diff('elapsed')>seconds*.90,bytesPerFrame:diff('commandBytes')/Math.max(1,diff('sent')),drawFPS:diff('renders')/seconds,transferredFPS:diff('accepted')/seconds,
                         copyMS:diff('copyMs')/Math.max(1,diff('sent')),bridgeMS:diff('postMs')/Math.max(1,diff('accepted')),
                         rideTime:diff('elapsed'),callbackFPS:intervals.length*1000/total,seconds:total/1000,samples:intervals.length,
-                        intervalMS:{median:intervals[Math.floor(.5*intervals.length)],p95:intervals[Math.floor(.95*intervals.length)]},
+                        peakQueued,intervalMS:{median:intervals[Math.floor(.5*intervals.length)],p95:intervals[Math.floor(.95*intervals.length)],
+                          p99:intervals[Math.floor(.99*intervals.length)],longest:intervals.at(-1),over50:intervals.filter(ms=>ms>50).length},
                         errors,finished:true})
                 clearInterval(boot)
                 // Stop producing frames after the requested sample. A physical

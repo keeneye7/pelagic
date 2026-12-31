@@ -6,6 +6,7 @@ final class LocalGame: NSObject, WKURLSchemeHandler {
     var share: ((String,Data)->Bool)?
     var renderer: PelagicDraw? {
         didSet {
+            surface?.invalidateDrawables()
             pendingFrame?()
             pendingFrame = nil
             inFlight = 0
@@ -43,7 +44,7 @@ final class LocalGame: NSObject, WKURLSchemeHandler {
                 active[id] = task
                 let frame = parts[4] != "0", scale = parts[4] == "2"
                 renderer.execute(body,width:w,height:h,frame:frame) { [weak self] image,index,error,ms,motion in
-                    MainActor.assumeIsolated {
+                    Task { @MainActor in
                         guard let self, self.active[id] != nil, self.renderer === renderer else {
                             renderer.retire(index); return
                         }
@@ -57,10 +58,11 @@ final class LocalGame: NSObject, WKURLSchemeHandler {
                         } else if let image {
                             self.nativeTime += ms; self.nativeCount += 1
                             self.inFlight += 1
-                            let status = surface.submit(image,scale:scale,motion:motion) { [weak self] in
+                            let status = await surface.submit(image,scale:scale,motion:motion) { [weak self] in
                                 self?.release(renderer,index)
                             }
                             if status != .delivered { self.release(renderer,index) }
+                            guard self.renderer === renderer else { respond(202); return }
                             // Fetch serializes the stream. Return its last credit only
                             // after the GPU has released a target. Never discard a
                             // packet containing a texture upload or a uniform change.
@@ -79,7 +81,14 @@ final class LocalGame: NSObject, WKURLSchemeHandler {
                   let surface, let body = task.request.httpBody else {
                 finish(task, url, 400); return
             }
-            finish(task, url, surface.submit(body,width:w,height:h).rawValue)
+            let id = ObjectIdentifier(task)
+            active[id] = task
+            Task { @MainActor [weak self] in
+                guard let self, self.active[id] != nil else { return }
+                let status = await surface.submit(body,width:w,height:h)
+                guard let task = self.active.removeValue(forKey:id) else { return }
+                self.finish(task,url,status.rawValue)
+            }
             return
         }
         guard let url = task.request.url, let (file,type) = BundlePath.locate(url,root:root),

@@ -1,0 +1,135 @@
+/* Installed player only. Keep the changing scenery visible behind the rider. */
+#home.mini-home{
+  --top:max(3.4vh,calc(env(safe-area-inset-top) + 11px));
+  --base:max(3.2vh,calc(env(safe-area-inset-bottom) + 12px));
+  --edge:clamp(22px,4.6vw,90px);
+  --shade:color-mix(in srgb,var(--panel) 82%,transparent);
+  background:linear-gradient(90deg,#03151fba,#06121973 39%,transparent 77%),
+    linear-gradient(0deg,#02121bef,transparent 45%,transparent 76%,#01101b66);
+  grid-template-rows:auto minmax(0,1fr) auto;
+  isolation:isolate
+}
+#home.mini-home .launch{padding:0;align-self:center;max-width:100%;min-width:0}
+#home.mini-home .launch h1{font-size:clamp(47px,min(8.1vw,11vh),122px);letter-spacing:-.049em;line-height:1.04;
+  margin:.095em 0 .145em -.045em;max-width:83vw;word-break:keep-all;text-wrap:balance}
+#home.mini-home .launch h1.mid{font-size:clamp(39px,min(6vw,8vh),88px)}
+#home.mini-home .launch h1.wide{font-size:clamp(30px,min(5.25vw,7vh),82px)}
+#home.mini-home .launch p{max-width:62vw;line-height:1.36;font-size:clamp(15px,1.52vw,22px)}
+#home.mini-home .edition{min-height:36px}
+#home.mini-home .edition button{min-height:40px;font-size:14px}
+#home.mini-home .utility-icons{margin:0}
+#home.mini-home .mini-settings{color:var(--primary);background:var(--shade)}
+.mini-home .mini-picks{display:flex;align-items:center;gap:8px;margin-top:clamp(13px,2.75vh,36px);pointer-events:auto}
+.mini-pick{position:relative;display:flex;align-items:center;gap:8px;border-radius:9px;height:44px;padding:0 12px;
+  background:var(--shade);box-shadow:inset 0 0 0 1px #ffffff2b;white-space:nowrap;line-height:1.12}
+.mini-pick span{font-size:12px;color:#c5d5d9;font-weight:500}
+.mini-pick b{font-size:14px;font-weight:640}
+.mini-pick svg{width:13px;color:var(--primary);stroke-width:2.5}
+.mini-pick select{position:absolute;inset:0;margin:0;width:100%;height:100%;appearance:none;
+  font-size:16px;border:0;background:transparent;color:transparent;cursor:pointer}
+.mini-pick select option{color:CanvasText;background:Canvas}
+.mini-pick:focus-within{outline:2px solid var(--primary)}
+#home.mini-home .depart-buttons{margin-top:14px;gap:10px}
+#home.mini-home .depart-buttons button{min-height:52px;border-radius:11px}
+#home.mini-home .depart-buttons .together-entry,#home.mini-home .mini-party{padding-inline:12px;
+  font-size:14px;background:var(--shade);border:1px solid #ffffff2b}
+#home.mini-home .mini-party svg,#home.mini-home .paired svg{color:var(--primary)}
+#home.mini-home .mini-credit{display:inline-block;margin-top:12px;position:static;pointer-events:auto;
+  color:#e5eeee;font-size:12px;text-decoration:none;text-shadow:0 1px 4px #031622}
+#home.mini-home .mini-dock{min-width:0;pointer-events:auto}
+.mini-rail{display:flex;align-items:center;gap:6px;margin:0 0 9px}
+.mini-rail h2{font-size:18px;margin:0 14px 0 0;letter-spacing:-.028em;line-height:1.14;white-space:nowrap}
+.mini-rail button{min-height:44px;padding:0 13px;border-radius:10px;white-space:nowrap;
+  background:var(--shade);font-size:14px;font-weight:615;gap:7px;box-shadow:inset 0 0 0 1px #ffffff22}
+.mini-rail em{font-size:12px;color:var(--primary);font-style:normal;letter-spacing:.01em}
+.mini-rail .mini-through,.mini-rail .mini-region svg{color:var(--primary)}
+.mini-rail .mini-atlas{margin-left:auto}
+.mini-rail .mini-arrow{width:44px;padding:0}
+.mini-rail button:active{background:var(--panel)}
+.mini-strip{display:flex;gap:10px;position:relative;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x;
+  scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.mini-strip::-webkit-scrollbar{display:none}
+.mini-strip button{position:relative;display:flex;flex:0 0 clamp(135px,15.8vw,238px);height:clamp(83px,13.25vh,146px);
+  justify-content:flex-start;align-items:flex-end;text-align:left;isolation:isolate;overflow:hidden;
+  background:var(--panel);border-radius:12px;scroll-snap-align:start;touch-action:pan-x}
+.mini-strip img,.mini-strip button:after{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.mini-strip img{object-fit:cover;object-position:center 53%;z-index:-2}
+.mini-strip button:after{content:"";border-radius:inherit;box-shadow:inset 0 0 0 1px #ffffff35;z-index:-1;
+  background:linear-gradient(0deg,#000e19ed,transparent 82%)}
+.mini-strip button span{display:block;padding:11px 13px;font-size:clamp(13px,1.3vw,19px);font-weight:670;
+  line-height:1.14;word-break:keep-all;text-shadow:0 1px 3px #030913}
+.mini-strip button svg{position:absolute;display:none;right:9px;top:9px;width:21px;height:21px;padding:3px;
+  color:var(--ink);background:var(--primary);border-radius:100%;stroke-width:3}
+.mini-strip button[aria-pressed=true]:after{box-shadow:inset 0 0 0 3px var(--primary)}
+.mini-strip button[aria-pressed=true] svg{display:block}
+.mini-strip button:focus-visible{outline-offset:-4px}
+@media(max-width:870px){
+  #home.mini-home .utilities{gap:5px}
+  #home.mini-home .wordmark{font-size:22px;gap:6px}
+  #home.mini-home .wordmark svg{width:28px}
+  #home.mini-home .utilities .word{padding:0 11px;gap:6px;font-size:13px}
+  #home.mini-home .launch p{max-width:82vw}
+  #home.mini-home .depart-buttons .together-entry em{display:none}
+}
+@media(orientation:portrait) and (min-width:590px){
+  #home.mini-home{--base:4vh;background:linear-gradient(0deg,#061924e6 0%,#07192391 41%,transparent 75%,#0018218a)}
+  #home.mini-home .launch{align-self:end;padding-bottom:clamp(38px,7vh,89px)}
+  #home.mini-home .mini-strip button{flex-basis:27vw;height:112px}
+  #home.mini-home .launch h1{font-size:9vw}
+  #home.mini-home .launch h1.mid{font-size:7vw}
+  #home.mini-home .launch h1.wide{font-size:5.5vw}
+}
+@media(max-height:635px),(max-width:670px){
+  #home.mini-home{--edge:19px;--top:max(11px,env(safe-area-inset-top));--base:max(11px,env(safe-area-inset-bottom))}
+  #home.mini-home .edition button,#home.mini-home .edition{min-height:30px;font-size:12px}
+  #home.mini-home .launch h1{font-size:clamp(32px,8.65vh,52px);margin:.04em 0 .14em}
+  #home.mini-home .launch h1.mid,#home.mini-home .launch h1.wide{font-size:clamp(24px,5.6vh,40px)}
+  #home.mini-home .launch p{font-size:13px}
+  #home.mini-home .depart-buttons{gap:6px;margin-top:9px}
+  #home.mini-home .depart-buttons button{min-height:44px;font-size:13px;padding:0 12px}
+  #home.mini-home .mini-picks{gap:6px;margin-top:10px}
+  #home.mini-home .mini-pick{gap:5px;padding:0 8px;height:40px}
+  #home.mini-home .mini-pick b{font-size:13px}
+  .mini-rail{margin-bottom:5px}
+  .mini-rail button{min-height:38px;padding:0 9px;font-size:13px}
+  .mini-rail h2{font-size:15px;margin-right:4px}
+  .mini-strip button{height:73px}
+  .mini-strip button span{font-size:12px;padding:9px}
+}
+@media(max-width:700px){
+  #home.mini-home .utilities .word span,#home.mini-home .mini-atlas span,.mini-rail h2{display:none}
+  #home.mini-home .masthead{gap:4px}
+  #home.mini-home .wordmark span{display:none}
+  #home.mini-home .utilities .word{padding:0 8px}
+  .mini-rail{gap:4px}
+  .mini-rail button.mini-arrow{width:34px}
+  #home.mini-home .mini-pick{padding:0 7px;gap:4px}
+  #home.mini-home .mini-pick span{display:none}
+  #home.mini-home .mini-picks{flex-wrap:wrap}
+  #home.mini-home .depart-buttons{flex-wrap:wrap}
+}
+@media(max-width:560px){
+  #home.mini-home .mini-strip button{flex-basis:39vw;height:86px}
+  #home.mini-home .depart-buttons .together-entry{flex:0 1 auto;padding:0 8px;font-size:0;gap:0}
+  #home.mini-home .together-entry img{width:26px;height:26px}
+  #home.mini-home .mini-rail button{font-size:12px;padding:0 7px}
+  #home.mini-home .mini-region em,.mini-rail .mini-region svg{display:none}
+  #home.mini-home .launch{align-self:end;margin-bottom:6vh;padding:0}
+}
+@media(max-height:512px){
+  #home.mini-home .mini-strip,#home.mini-home .launch p,#home.mini-home .mini-credit{display:none}
+  #home.mini-home .mini-rail{margin-bottom:0}
+  #home.mini-home .launch{align-self:center;margin:0}
+}
+
+#home.mini-home .kr-attribution{position:static;display:inline-flex;margin-top:10px}
+.kr-hub .kr-depart:has(.kr-select) button{padding-inline:clamp(8px,1.15vw,18px)}
+.kr-hub .kr-depart .kr-select{border-color:var(--primary);color:var(--primary);white-space:nowrap}
+@media (max-width:900px), (max-height:560px){
+  .kr-hub .kr-depart:has(.kr-select){display:grid;grid-template-columns:auto auto auto 1fr}
+  .kr-hub .kr-depart:has(.kr-select) button{min-width:0;padding-inline:6px}
+  .kr-hub .kr-depart:has(.kr-select) .kr-ghost svg{display:none}
+}
+@media (max-width:480px) and (orientation:portrait){
+  .kr-hub .kr-depart:has(.kr-select){grid-template-columns:1fr 1fr}
+}

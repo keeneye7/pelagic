@@ -4,6 +4,16 @@ import XCTest
 
 final class BundleTests: XCTestCase {
     private let root = URL(fileURLWithPath:"/app/PelagicData",isDirectory:true)
+    func testLandscapeInLocalPlayer() throws {
+        let maps = ["gravel", "pebbles", "litter", "bark", "leaves", "lichen", "stone"]
+        for name in maps {
+            let path = "art/wayside-\(name).webp"
+            let url = try XCTUnwrap(URL(string:"pelagic://game/"+path))
+            let (file, mime) = try XCTUnwrap(BundlePath.locate(url,root:root))
+            XCTAssertEqual(file,root.appendingPathComponent(path))
+            XCTAssertEqual(mime,"image/webp")
+        }
+    }
     func testEntryAndContentTypes() throws {
         for url in [BundlePath.main,URL(string:"pelagic://game/?lang=ko")!] {
             let (file, mime) = try XCTUnwrap(BundlePath.locate(url,root:root))
@@ -14,6 +24,10 @@ final class BundleTests: XCTestCase {
         let result = try XCTUnwrap(BundlePath.locate(url,root:root))
         XCTAssertEqual(result.0.path,"/app/PelagicData/assets/index-e4.js")
         XCTAssertEqual(result.1,"text/javascript")
+        let clip = URL(string:"pelagic://game/korea/models/people/city/club-01.glb")!
+        let (model, type) = try XCTUnwrap(BundlePath.locate(clip,root:root))
+        XCTAssertEqual(model.path,"/app/PelagicData/korea/models/people/city/club-01.glb")
+        XCTAssertEqual(type,"model/gltf-binary")
     }
     func testRejectsNonLocalAndAmbiguousPaths() throws {
         for target in [

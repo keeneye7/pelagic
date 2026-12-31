@@ -1,3 +1,4 @@
+import {bindSeal} from './landscape/aggregate.js'
 import {shoreDetail} from './shoreDetail.js'
 import * as T from 'three'
 import {abs,cos,sin,smooth,mix,clamp,floor,max,min,mod,noise} from './route.js'
@@ -177,7 +178,8 @@ const lighting=`
   reflectedLight.directSpecular*=visibleSky*.158;
 `
 function shading(mat,art,light,type,fragment){
-  mat.customProgramCacheKey=()=>type
+  const seal=type==='coast road'&&art.seal
+  mat.customProgramCacheKey=()=>type+(seal?'-stone':'')
   mat.onBeforeCompile=shader=>{
     Object.assign(shader.uniforms,{
       cliffs:{value:art.rock},shoreSand:{value:art.sand},soil:{value:art.dirt},
@@ -198,6 +200,7 @@ function shading(mat,art,light,type,fragment){
         at=vec3(uv.x,position.y,uv.y);layer=coast;normalWorld=normal;
         ${fragment===gradeRock?horizon:''}
       `)
+    bindSeal(shader,seal)
     shader.fragmentShader=common+shader.fragmentShader
       .replace('#include <map_fragment>',fragment)
       .replace('#include <fog_fragment>',fragment===gradeRock?vista:haze)
@@ -390,6 +393,12 @@ const highway=`
   float markings=mix(lines,centre*dash,town);
   float chips=smoothstep(.083,.425,grain-.39*fracture);
   float pigment=clamp((.634+.337*grain-.314*resurfaced)*chips,0.,1.);
+  #ifdef WAYSIDE_SEAL
+    vec4 coastStone=wayPaving(vec2(at.x,along),1.-smoothstep(.034,.279,fwidth(along)));
+    float gritWay=clamp((coastStone.g-.081)*4.247,-.253,.41);
+    road*=1.+gritWay*(.73-.42*resurfaced);
+    pigment*=mix(1.,coastStone.w,.59);
+  #endif
   vec3 salt=vec3(.68,.655,.586)*k;
   vec3 yellow=vec3(.709,.421,.068)*k;
   vec3 accent=mix(yellow,salt,town);
@@ -420,6 +429,11 @@ const highway=`
   vec3 cedar=vec3(.358,.201,.096)*(.75+figure*.736+gravel.r*.82+.061*sin(board*71.));
   cedar*=1.-.47*gap;
   float boards=smoothstep(.077,.312,vColor.b);
+  #ifdef WAYSIDE_SEAL
+    // Keep the plank joints clean and mix a paler, exposed stone fraction
+    // into the packed earth between them.
+    trail*=1.+gritWay*(.84+.15*dropOff);
+  #endif
   trail=mix(trail,cedar,boards);
   diffuseColor.rgb=mix(road,trail,dirt)*vColor.r/max(vec3(.001),vColor.rgb);
 `

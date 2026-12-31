@@ -1,0 +1,150 @@
+[
+  {
+    "name": "국토종주 자전거길 소개",
+    "url": "https://www.bike.go.kr/content.do?key=2008068854028",
+    "retrievedUTC": "2026-12-29T23:03:35Z",
+    "size": 42247,
+    "sha256": "e6b357d8d70ecda2bea3b33dfe5589aa29d9f2c408995e5ab6b7ecb590f8a413"
+  },
+  {
+    "name": "종주 인증 분류",
+    "url": "https://www.bike.go.kr/content.do?key=2006176999024",
+    "retrievedUTC": "2026-12-29T23:03:36Z",
+    "size": 40409,
+    "sha256": "f00258fcf4f22b1030b1a4df6b05047031b22f86387eeef1b76fc44a6055b2a4"
+  },
+  {
+    "name": "인증센터",
+    "url": "https://www.bike.go.kr/content.do?key=2006176999425",
+    "retrievedUTC": "2026-12-29T23:03:36Z",
+    "size": 78751,
+    "sha256": "48842f5af47e3d6531f197b024f243333e09ba344f21ef92a5f6315f913eff0e"
+  },
+  {
+    "name": "아라",
+    "url": "https://www.bike.go.kr/bbs/road.do?key=2006176973258&bbsCtgrySn=8&bbsCtgrySubSn=44",
+    "retrievedUTC": "2026-12-29T23:03:37Z",
+    "size": 48563,
+    "sha256": "7eebcea28e941f4779a119d12a2b98a404840e778e1650dac37408aa7e7faba4",
+    "listedKm": 21
+  },
+  {
+    "name": "한강서울",
+    "url": "https://www.bike.go.kr/bbs/road.do?key=2006176973579&bbsCtgrySn=8&bbsCtgrySubSn=45",
+    "retrievedUTC": "2026-12-29T23:03:37Z",
+    "size": 47727,
+    "sha256": "4b6dfab4b427786db57c0461b2f7fefea5fb7cf97dabdb2e78ba2146b72a2f66",
+    "listedKm": 56
+  },
+  {
+    "name": "남한강",
+    "url": "https://www.bike.go.kr/bbs/road.do?key=2006176974165&bbsCtgrySn=8&bbsCtgrySubSn=46",
+    "retrievedUTC": "2026-12-29T23:03:38Z",
+    "size": 49838,
+    "sha256": "f19551e5a1a77100b6cb946cecd7d63fec1b7dadcb6408d5b044c5d0509c7310",
+    "listedKm": 132
+  },
+  {
+    "name": "북한강",
+    "url": "https://www.bike.go.kr/bbs/road.do?key=2008068328326&bbsCtgrySn=8&bbsCtgrySubSn=47",
+    "retrievedUTC": "2026-12-29T23:03:38Z",
+    "size": 52971,
+    "sha256": "8a5b815e4601cb21bf113bba489f3a497ee4dbed47f22c031403aa7a81752793",
+    "listedKm": 70.4
+  },
+  {
+    "name": "새재",
+    "url": "https://www.bike.go.kr/bbs/road.do?key=2006176974602&bbsCtgrySn=8&bbsCtgrySubSn=48",
+    "retrievedUTC": "2026-12-29T23:03:39Z",
+    "size": 50758,
+    "sha256": "7dc004f68aac56191338e2fb8dfe2f389a9dad111416d5e55290e8521e6961bc",
+    "listedKm": 100
+  },
+  {
+    "name": "낙동강",
+    "url": "https://www.bike.go.kr/bbs/road.do?key=2006176974907&bbsCtgrySn=8&bbsCtgrySubSn=49",
+    "retrievedUTC": "2026-12-29T23:03:40Z",
+    "size": 54065,
+    "sha256": "b1b282e55a2a900c86f5db28af2943419a203871d58806f84e24e16f2c95a5fa",
+    "listedKm": 389
+  },
+  {
+    "name": "금강",
+    "url": "https://www.bike.go.kr/bbs/road.do?key=2008068569235&bbsCtgrySn=8&bbsCtgrySubSn=50",
+    "retrievedUTC": "2026-12-29T23:03:40Z",
+    "size": 54980,
+    "sha256": "0c0443a4a93711c80b70ad2642cecf578bb5ca418fe8bf5cb2147b2cde6a276a",
+    "listedKm": 146
+  },
+  {
+    "name": "영산강",
+    "url": "https://www.bike.go.kr/bbs/road.do?key=2006176975501&bbsCtgrySn=8&bbsCtgrySubSn=51",
+    "retrievedUTC": "2026-12-29T23:03:41Z",
+    "size": 53210,
+    "sha256": "bb058721cf8a2527f7688ca6d78091ecb1802527355c97b39ddcb4136d2e1c73",
+    "listedKm": 133
+  },
+  {
+    "name": "섬진강",
+    "url": "https://www.bike.go.kr/bbs/road.do?key=2006176976562&bbsCtgrySn=8&bbsCtgrySubSn=52",
+    "retrievedUTC": "2026-12-29T23:03:41Z",
+    "size": 54243,
+    "sha256": "9509eca247d1feb3291c665a1e045a79dde005330660f0e1e5446446a1b9e306",
+    "listedKm": 149
+  },
+  {
+    "name": "오천",
+    "url": "https://www.bike.go.kr/bbs/road.do?key=2006176977035&bbsCtgrySn=8&bbsCtgrySubSn=53",
+    "retrievedUTC": "2026-12-29T23:03:42Z",
+    "size": 49922,
+    "sha256": "1af1733923a776326362d079f0889a9938c473e74f3f20714e31d3ce93fafb0e",
+    "listedKm": 105
+  },
+  {
+    "name": "동해안강원",
+    "url": "https://www.bike.go.kr/bbs/road.do?key=2006176977436&bbsCtgrySn=8&bbsCtgrySubSn=54",
+    "retrievedUTC": "2026-12-29T23:03:42Z",
+    "size": 52722,
+    "sha256": "30d07f8b41c4d85a7932b7bf9f8ac51e6fce605db34b45655fca54e8ab2c1e62",
+    "listedKm": 242
+  },
+  {
+    "name": "동해안경북",
+    "url": "https://www.bike.go.kr/bbs/road.do?key=2006176978430&bbsCtgrySn=8&bbsCtgrySubSn=55",
+    "retrievedUTC": "2026-12-29T23:03:43Z",
+    "size": 51101,
+    "sha256": "fb78ad2348073184e32996900a0f39a5756b25fdb3098caf9774c9368a836c2e",
+    "listedKm": 76
+  },
+  {
+    "name": "제주환상",
+    "url": "https://www.bike.go.kr/bbs/road.do?key=2006176979144&bbsCtgrySn=8&bbsCtgrySubSn=56",
+    "retrievedUTC": "2026-12-29T23:03:43Z",
+    "size": 49751,
+    "sha256": "9f90e5c4ef3a6289fcaaae069708a6d7f6f1b81b99d7e09a5d4dd7ac2de2ea30",
+    "listedKm": 234
+  },
+  {
+    "name": "아름다운 자전거길 100선",
+    "url": "https://www.bike.go.kr/content.do?key=2008069223071",
+    "retrievedUTC": "2026-12-29T23:03:44Z",
+    "size": 43940,
+    "sha256": "bd11503f656646e4ca0b7124880cb9e8d6759c32b43b23e53d9ba44f47918416"
+  },
+  {
+    "name": "행정안전부 국토종주 개통 발표",
+    "listedKm": 633,
+    "url": "https://www.mois.go.kr/frt/bbs/type010/commonSelectBoardArticle.do?bbsId=BBSMSTR_000000000008&nttId=28915",
+    "retrievedUTC": "2026-12-29T23:14:00Z",
+    "size": 170879,
+    "sha256": "9c58b5145988dbd0e1bfa267108fc708f75a561b986c5ef6f9fb9b4b5ba37900"
+  },
+  {
+    "name": "대한민국 정책브리핑 국토종주 인증제",
+    "listedKm": 633,
+    "url": "https://www.korea.kr/briefing/policyBriefingView.do?newsId=148729895",
+    "retrievedUTC": "2026-12-29T23:14:01Z",
+    "size": 153980,
+    "sha256": "115f480437b1490de0b68c12273dd6f0b2c110350c177ff619723fe1a104c849"
+  }
+]

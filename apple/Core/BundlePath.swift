@@ -8,7 +8,7 @@ enum BundlePath {
         "js":"text/javascript", "json":"application/json", "css":"text/css", "html":"text/html",
         "jpg":"image/jpeg", "jpeg":"image/jpeg", "png":"image/png", "webp":"image/webp",
         "svg":"image/svg+xml", "ico":"image/x-icon", "woff2":"font/woff2", "woff":"font/woff",
-        "ttf":"font/ttf", "bin":"application/octet-stream", "txt":"text/plain"
+        "ttf":"font/ttf", "bin":"application/octet-stream", "glb":"model/gltf-binary", "txt":"text/plain"
     ]
 
     static func local(_ url: URL) -> Bool {

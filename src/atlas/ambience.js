@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // World time follows the actors. Audio time can instead be scheduled ahead
 // by the offline renderer. Every layer shares the ride's final mute gate.
+import {cityBridges as bridges} from '../aerial.js'
 import {abs,clamp,cos,floor,max,min,noise,sin,smooth} from '../route.js'
 
 const band=(s,a,b,reach)=>smooth(a-reach,a,s)*(1-smooth(b,b+reach,s))
@@ -9,11 +10,7 @@ function nearby(s,stations,reach){
   for(const p of stations)d=min(d,abs(s-p))
   return 1-smooth(reach*.23,reach,d)
 }
-const bridges={
-  tokyo:[187,778,1194,1677,1929,2219,2539,3006,4194],
-  nyc:[2702,3172],
-  seoul:[2872,4992,5512,6412,7636]
-}
+
 const sumida=[76,2324,3822],brooklyn=[1101,1294,1464,1730,2078,2404]
 
 // A rail actor can represent one, two or six cars. Its longitudinal axis

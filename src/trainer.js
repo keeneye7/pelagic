@@ -1,6 +1,7 @@
 // Read power first. A separate session handles optional FTMS control.
 import {probe} from './ftms.js'
 export const CPS=0x1818, POWER=0x2a63, FTMS=0x1826, BIKE=0x2ad2
+export const powerLifetime=2500
 const ids=[[CPS,POWER,'CPS'],[FTMS,BIKE,'FTMS']]
 export const deviceOptions={
   filters:[{services:[CPS]},{services:[FTMS]},{namePrefix:'KICKR'},{namePrefix:'Wahoo'}],
@@ -16,13 +17,26 @@ function view(packet){
   if(ArrayBuffer.isView(packet))return new DataView(packet.buffer,packet.byteOffset,packet.byteLength)
   return new DataView(packet)
 }
+// Preserve the public power/cadence-only decoder used by existing clients.
 export function indoorBike(packet){
+  const data=bikeData(packet)
+  return data&&{watts:data.watts,cadence:data.cadence}
+}
+function bikeData(packet){
   const v=view(packet)
   if(v.byteLength<2)return null
   const flags=v.getUint16(0,true)
   let p=2
   // More Data inverts the usual flag logic for instantaneous speed.
-  if(!(flags&1))p+=2
+  // FTMS 2AD2, unsigned hundredths of km/h -> m/s. An omitted field
+  // (continuation packet) does not renew or erase the previous sample.
+  let speed
+  if(!(flags&1)){
+    if(p+2>v.byteLength)return null
+    const raw=v.getUint16(p,true)
+    speed=raw<=10000?raw/360:null
+    p+=2
+  }
   if(flags&2)p+=2
   let cadence=null,watts=null
   if(flags&4){
@@ -46,7 +60,7 @@ export function indoorBike(packet){
   if(flags&2048)p+=2
   if(flags&4096)p+=2
   if(p>v.byteLength)return null
-  return {watts,cadence}
+  return {watts,cadence,speed}
 }
 export function cyclingPower(packet,prev,now){
   const v=view(packet)
@@ -91,16 +105,19 @@ export class Trainer {
   }
   reset(){
     this.cps=null;this.ftms=null;this.cad=null;this.directCad=null
-    this.crank=null;this.when=this.clock();this.received=0
+    this.crank=null;this.when=this.clock();this.received=0;this.wheel=null
   }
   set(state,reason=''){
     this.state=state;this.reason=reason;this.change?.(this)
   }
   get connected(){return this.state==='waiting'||this.state==='ready'}
-  feed(type,data){
-    const now=this.clock()
-    const parsed=type==='CPS'?cyclingPower(data,this.crank,now):indoorBike(data)
+  // A native bridge can deliver the original capture time on this clock.
+  // Web Bluetooth still timestamps the notification at receipt.
+  feed(type,data,now=this.clock()){
+    const parsed=type==='CPS'?cyclingPower(data,this.crank,now):bikeData(data)
     if(!parsed)return
+    if(parsed.speed!==undefined&&(!this.wheel||now>=this.wheel.at))
+      this.wheel={value:parsed.speed,at:now}
     // Power-only packets do not invalidate the preceding crank event.
     if(type==='CPS'&&parsed.crank)this.crank=parsed.crank
     if(parsed.cadence!==null)this[type==='CPS'?'cad':'directCad']={value:parsed.cadence,at:now}
@@ -110,12 +127,18 @@ export class Trainer {
     if(this.state==='waiting')this.set('ready')
     if(this.state==='ready')this.onSample?.()
   }
+  // Speed has its own expiry. A speed-only FTMS packet must never arm
+  // the trainer or keep the power/terrain watchdog alive.
+  wheelSpeed(now=this.clock()){
+    const sample=this.wheel
+    return this.connected&&sample&&now>=sample.at&&now-sample.at<2000?sample.value:null
+  }
   read(now=this.clock()){
     const source=preferred(this.cps,this.ftms,now)
     const rpm=preferred(this.directCad,this.cad,now)
     const age=now-(source?.at??this.when)
-    const valid=!!source&&this.connected&&age<2500
-    const cadence=rpm&&now-rpm.at<2500?rpm.value:null
+    const valid=!!source&&this.connected&&age<powerLifetime
+    const cadence=rpm&&now-rpm.at<powerLifetime?rpm.value:null
     return {watts:valid?source.value:0,cadence:valid?cadence:null,valid,age,
       source:source?.type??'',lost:!this.connected||age>5200}
   }
@@ -220,7 +243,7 @@ export class Trainer {
       // A stalled second profile must not disconnect a working power stream.
       // Returning from 'connecting' invalidates the rest of the discovery.
       if(e.message==='timeout'&&device?.gatt?.connected&&this.handlers.length&&
-        this.cps&&this.clock()-this.cps.at<2500)return finish()
+        this.cps&&this.clock()-this.cps.at<powerLifetime)return finish()
       this.clear()
       if(e.name==='NotFoundError')this.set('idle','cancel')
       else this.set('error',['profile','timeout'].includes(e.message)?e.message:

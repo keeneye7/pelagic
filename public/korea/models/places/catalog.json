@@ -1,0 +1,1005 @@
+[
+  {
+    "file": "city-01-station.glb",
+    "group": "city",
+    "type": "station",
+    "name": "문화역서울284",
+    "ways": [
+      759569673
+    ],
+    "stationM": 0,
+    "gps": [
+      126.9716086,
+      37.5559901
+    ],
+    "anchorXZ": [
+      -1558.03,
+      1390.08
+    ],
+    "yawRad": 1.58513,
+    "baseM": 28.7,
+    "parts": 293,
+    "triangles": 5736,
+    "bytes": 52896,
+    "sha256": "09cb59e0dcd9cf1a3dd376e04a1582efc554b5219f11b8282f8fd93891ddda31",
+    "extent": [
+      136.2,
+      48.7,
+      33.18
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "city-02-sung.glb",
+    "group": "city",
+    "type": "sung",
+    "name": "숭례문",
+    "ways": [
+      233625717,
+      1487802248
+    ],
+    "stationM": 406,
+    "gps": [
+      126.9753582,
+      37.5599877
+    ],
+    "anchorXZ": [
+      -1226.65,
+      946.44
+    ],
+    "yawRad": 2.41409,
+    "baseM": 29.5,
+    "parts": 1242,
+    "triangles": 27644,
+    "bytes": 238604,
+    "sha256": "bb3095f8783fa6cc42e29b72b96ddd96ab8a83fa2f27bb0ad4aaf7aa8df70ba5",
+    "extent": [
+      61.095,
+      33.212,
+      15.2
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "city-03-daehan.glb",
+    "group": "city",
+    "type": "daehan",
+    "name": "대한문",
+    "ways": [
+      377289797
+    ],
+    "stationM": 982,
+    "gps": [
+      126.9765495,
+      37.5650317
+    ],
+    "anchorXZ": [
+      -1121.32,
+      386.63
+    ],
+    "yawRad": 1.3777,
+    "baseM": 29.3,
+    "parts": 420,
+    "triangles": 9888,
+    "bytes": 109748,
+    "sha256": "1d83e95a2afff9cac8a6b392183ecf3f8406bfa420d4862e1031603401221754",
+    "extent": [
+      23.2,
+      21.445,
+      16.2
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "city-04-plaza.glb",
+    "group": "city",
+    "type": "plaza",
+    "name": "서울광장",
+    "ways": [
+      370019676
+    ],
+    "stationM": 8770,
+    "gps": [
+      126.9780016,
+      37.5656251
+    ],
+    "anchorXZ": [
+      -993.03,
+      320.78
+    ],
+    "yawRad": 1.79038,
+    "baseM": 30.5,
+    "parts": 77,
+    "triangles": 1340,
+    "bytes": 25080,
+    "sha256": "e7a213b0f4442cd48f52214685e23774f48107c380dc6c917a70e9f80d935cc6",
+    "extent": [
+      89.686,
+      3.22,
+      66.433
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "city-05-cityhall.glb",
+    "group": "city",
+    "type": "cityhall",
+    "name": "서울시청",
+    "ways": [
+      198561926
+    ],
+    "stationM": 8698,
+    "gps": [
+      126.9784216,
+      37.5666888
+    ],
+    "anchorXZ": [
+      -955.91,
+      202.73
+    ],
+    "yawRad": 0.01378,
+    "baseM": 31.1,
+    "parts": 404,
+    "triangles": 10352,
+    "bytes": 143112,
+    "sha256": "00792f6e5d3617188cc3175ab75110e397fba4a1ac8f0c7d5002891d4c0df754",
+    "extent": [
+      102.2,
+      78.978,
+      65.536
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "city-06-king.glb",
+    "group": "city",
+    "type": "king",
+    "name": "세종대왕 동상",
+    "ways": [
+      380883710
+    ],
+    "stationM": 1858,
+    "gps": [
+      126.9769129,
+      37.5728853
+    ],
+    "anchorXZ": [
+      -1089.1,
+      -485.02
+    ],
+    "yawRad": 0.01062,
+    "baseM": 26.9,
+    "parts": 36,
+    "triangles": 2200,
+    "bytes": 17028,
+    "sha256": "a16878871896a053dccb1bcc0ce56c8032343dbd2d7f0262f33c83bb60dfb0a2",
+    "extent": [
+      9.2,
+      22.26,
+      8.2
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "city-07-gwang.glb",
+    "group": "city",
+    "type": "gwang",
+    "name": "광화문",
+    "ways": [
+      170199440
+    ],
+    "stationM": 2130,
+    "gps": [
+      126.9768161,
+      37.5759279
+    ],
+    "anchorXZ": [
+      -1097.6,
+      -822.72
+    ],
+    "yawRad": 3.11448,
+    "baseM": 26.2,
+    "parts": 4311,
+    "triangles": 87584,
+    "bytes": 640600,
+    "sha256": "1c15aaf2ebb995e6d8e79da4c45ba9299e1786f7b81f60d385a7a46a1886c087",
+    "extent": [
+      194.035,
+      38.844,
+      73.16
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "city-08-heung.glb",
+    "group": "city",
+    "type": "heung",
+    "name": "흥례문",
+    "ways": [
+      1203368739
+    ],
+    "stationM": 2174,
+    "gps": [
+      126.9769044,
+      37.5769534
+    ],
+    "anchorXZ": [
+      -1089.8,
+      -936.53
+    ],
+    "yawRad": 3.09972,
+    "baseM": 26.2,
+    "parts": 960,
+    "triangles": 21936,
+    "bytes": 182184,
+    "sha256": "fdfd125963c78ffd9029b9c1334be171467fe0932bddc013ec283c62dc44df28",
+    "extent": [
+      27.2,
+      26.062,
+      16.2
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "city-09-palace.glb",
+    "group": "city",
+    "type": "palace",
+    "name": "근정전",
+    "ways": [
+      170199428
+    ],
+    "stationM": 2196,
+    "gps": [
+      126.9769905,
+      37.5785445
+    ],
+    "anchorXZ": [
+      -1082.17,
+      -1113.13
+    ],
+    "yawRad": 3.10135,
+    "baseM": 26.2,
+    "parts": 1702,
+    "triangles": 42152,
+    "bytes": 283532,
+    "sha256": "92a4bcd9972d7157f64f2b5ceb08e698781214f8511388d1d420b865b0bb8810",
+    "extent": [
+      41.2,
+      31.638,
+      33.37
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "city-10-bell.glb",
+    "group": "city",
+    "type": "bell",
+    "name": "보신각",
+    "ways": [
+      141957163
+    ],
+    "stationM": 3256,
+    "gps": [
+      126.9834354,
+      37.5697964
+    ],
+    "anchorXZ": [
+      -512.93,
+      -142.14
+    ],
+    "yawRad": 0.05416,
+    "baseM": 31.4,
+    "parts": 872,
+    "triangles": 20104,
+    "bytes": 174192,
+    "sha256": "59fd37a33dd1879de574752f892ddb419ac82622bc2f3f196e73050b84fab0d6",
+    "extent": [
+      24.2,
+      26.052,
+      16.2
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "city-11-east.glb",
+    "group": "city",
+    "type": "east",
+    "name": "흥인지문",
+    "ways": [
+      320783808
+    ],
+    "stationM": 5556,
+    "gps": [
+      127.0097519,
+      37.5711283
+    ],
+    "anchorXZ": [
+      1811.92,
+      -290.15
+    ],
+    "yawRad": 1.73543,
+    "baseM": 22.6,
+    "parts": 1239,
+    "triangles": 26960,
+    "bytes": 238992,
+    "sha256": "f36fec18c0a42f23d9798e3cb1421fcb6db4f292a164b2e8623c2179245fcb89",
+    "extent": [
+      41.2,
+      33.207,
+      23.489
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "city-12-ddp.glb",
+    "group": "city",
+    "type": "ddp",
+    "name": "동대문디자인플라자",
+    "ways": [
+      607932370
+    ],
+    "stationM": 5978,
+    "gps": [
+      127.0094381,
+      37.5670194
+    ],
+    "anchorXZ": [
+      1784.29,
+      165.9
+    ],
+    "yawRad": 1.82556,
+    "baseM": 24.2,
+    "parts": 98,
+    "triangles": 5904,
+    "bytes": 118828,
+    "sha256": "faa3464f6b49ad44401f21d93307f1f0bdf4f34718f57757acdd278a42392914",
+    "extent": [
+      178.341,
+      37.921,
+      92.628
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "river-01-banpo.glb",
+    "group": "river",
+    "type": "banpo",
+    "name": "반포대교",
+    "ways": [
+      1091571409,
+      1091571410,
+      674432572,
+      37928409,
+      1091571021
+    ],
+    "stationM": 3370,
+    "gps": [
+      126.9963059,
+      37.5149302
+    ],
+    "anchorXZ": [
+      -4342.74,
+      757.38
+    ],
+    "yawRad": 1.93679,
+    "baseM": 7.9,
+    "parts": 676,
+    "triangles": 10816,
+    "bytes": 109328,
+    "sha256": "e12f0f41b01946f2e2b7ddf8cbc3dc40e2b52fd6f642f0587daf9f792dd841c9",
+    "extent": [
+      959.575,
+      35.115,
+      27.3
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "river-02-bridge.glb",
+    "group": "river",
+    "type": "bridge",
+    "name": "한남대교",
+    "ways": [
+      870733633
+    ],
+    "stationM": 5486,
+    "gps": [
+      127.0133502,
+      37.5267362
+    ],
+    "anchorXZ": [
+      -2835.45,
+      -552.3
+    ],
+    "yawRad": 2.20598,
+    "baseM": 7.8,
+    "parts": 924,
+    "triangles": 14448,
+    "bytes": 147260,
+    "sha256": "77953b8085aa292fed5aa2f11d5ce74abc6473ce6c19484b79b1bc5e6e0e3771",
+    "extent": [
+      972.787,
+      35.115,
+      53.593
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "river-03-rail.glb",
+    "group": "river",
+    "type": "rail",
+    "name": "동호대교",
+    "ways": [
+      972539092
+    ],
+    "stationM": 6714,
+    "gps": [
+      127.0214334,
+      37.5357812
+    ],
+    "anchorXZ": [
+      -2120.68,
+      -1555.96
+    ],
+    "yawRad": 2.07665,
+    "baseM": 9.1,
+    "parts": 1128,
+    "triangles": 16608,
+    "bytes": 178512,
+    "sha256": "0390336679acc2705821aa2e7c5a8a0acfdc0d10d02f6045b72e9a308ff7c0da",
+    "extent": [
+      1265.917,
+      35.115,
+      41.262
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "river-04-truss.glb",
+    "group": "river",
+    "type": "truss",
+    "name": "성수대교",
+    "ways": [
+      1042090895
+    ],
+    "stationM": 7532,
+    "gps": [
+      127.0350835,
+      37.5373407
+    ],
+    "anchorXZ": [
+      -914.23,
+      -1728.82
+    ],
+    "yawRad": 1.44133,
+    "baseM": 8.9,
+    "parts": 893,
+    "triangles": 12692,
+    "bytes": 148728,
+    "sha256": "5e095b6999ebf5e519828d4497117aa734cf854a948c51e726b2c2c82f404d08",
+    "extent": [
+      1160.98,
+      35.115,
+      37.076
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "river-05-bridge.glb",
+    "group": "river",
+    "type": "bridge",
+    "name": "영동대교",
+    "ways": [
+      842101798
+    ],
+    "stationM": 9492,
+    "gps": [
+      127.057368,
+      37.5304419
+    ],
+    "anchorXZ": [
+      1055.4,
+      -963.16
+    ],
+    "yawRad": 1.1499,
+    "baseM": 8.8,
+    "parts": 625,
+    "triangles": 10100,
+    "bytes": 99792,
+    "sha256": "f8acdfc20aa0ac78a2709bea1553b8bbb12057728bce7e8b5b15298090bb0814",
+    "extent": [
+      1035.302,
+      35.115,
+      28.386
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "river-06-rail.glb",
+    "group": "river",
+    "type": "rail",
+    "name": "청담대교",
+    "ways": [
+      1042090896,
+      202271434,
+      565664983,
+      46709876
+    ],
+    "stationM": 10350,
+    "gps": [
+      127.0639179,
+      37.5254832
+    ],
+    "anchorXZ": [
+      1634.46,
+      -412.9
+    ],
+    "yawRad": 1.40438,
+    "baseM": 9.3,
+    "parts": 1353,
+    "triangles": 19012,
+    "bytes": 220208,
+    "sha256": "dc3354747e7419aaf746ba4bed4f54f7493c4173622d57c055446a3565d83c1a",
+    "extent": [
+      1094.453,
+      39.115,
+      171.462
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "river-07-stadium.glb",
+    "group": "river",
+    "type": "stadium",
+    "name": "잠실종합운동장",
+    "ways": [
+      408436814
+    ],
+    "stationM": 11576,
+    "gps": [
+      127.0736821,
+      37.5148308
+    ],
+    "anchorXZ": [
+      2497.92,
+      769.16
+    ],
+    "yawRad": 1.75136,
+    "baseM": 13.5,
+    "parts": 77,
+    "triangles": 5836,
+    "bytes": 55060,
+    "sha256": "820e515c2ebc038e765493d6045fc75eedee47175f17475326558eec92d38a4f",
+    "extent": [
+      272,
+      67.2,
+      216
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "river-08-bridge.glb",
+    "group": "river",
+    "type": "bridge",
+    "name": "잠실대교",
+    "ways": [
+      724657098
+    ],
+    "stationM": 14188,
+    "gps": [
+      127.0920856,
+      37.5238036
+    ],
+    "anchorXZ": [
+      4124.45,
+      -227.34
+    ],
+    "yawRad": 2.11555,
+    "baseM": 8.4,
+    "parts": 771,
+    "triangles": 12316,
+    "bytes": 124092,
+    "sha256": "79f5ce8b4dc8660329da9c25846992908dd71974d7622daef82a073828e1e007",
+    "extent": [
+      1286.672,
+      35.115,
+      51.874
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "river-09-lotte.glb",
+    "group": "river",
+    "type": "lotte",
+    "name": "롯데월드타워",
+    "ways": [
+      914963586
+    ],
+    "stationM": 14494,
+    "gps": [
+      127.1026586,
+      37.5125419
+    ],
+    "anchorXZ": [
+      5059.83,
+      1022.04
+    ],
+    "yawRad": 0.39671,
+    "baseM": 13.8,
+    "parts": 299,
+    "triangles": 16788,
+    "bytes": 149612,
+    "sha256": "9e514d5962d1994d0911f2f38b69cdc64c3828390a06215e39f071034ff8023b",
+    "extent": [
+      108.2,
+      567.371,
+      105.2
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "river-10-truss.glb",
+    "group": "river",
+    "type": "truss",
+    "name": "잠실철교",
+    "ways": [
+      1025707747
+    ],
+    "stationM": 15148,
+    "gps": [
+      127.0990266,
+      37.5284207
+    ],
+    "anchorXZ": [
+      4737.72,
+      -740.11
+    ],
+    "yawRad": 2.03987,
+    "baseM": 8.5,
+    "parts": 1350,
+    "triangles": 20040,
+    "bytes": 211340,
+    "sha256": "0b400a05728b7c14894b434ecefe5a5131dbe354f084d57567e5d8002eb925ef",
+    "extent": [
+      1455.677,
+      35.115,
+      22.584
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "river-11-olympic.glb",
+    "group": "river",
+    "type": "olympic",
+    "name": "올림픽대교",
+    "ways": [
+      1050460798,
+      85983767,
+      85983771
+    ],
+    "stationM": 16094,
+    "gps": [
+      127.1055605,
+      37.532437
+    ],
+    "anchorXZ": [
+      5314.98,
+      -1186.22
+    ],
+    "yawRad": 2.25468,
+    "baseM": 8.7,
+    "parts": 448,
+    "triangles": 7680,
+    "bytes": 80148,
+    "sha256": "2469339b111b53de72d93b4761d2e77e177fa9166c1a04183b3e3e47ef2e0e68",
+    "extent": [
+      906.79,
+      129.118,
+      30.756
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "river-12-bridge.glb",
+    "group": "river",
+    "type": "bridge",
+    "name": "천호대교",
+    "ways": [
+      872068122
+    ],
+    "stationM": 17320,
+    "gps": [
+      127.1131127,
+      37.5426389
+    ],
+    "anchorXZ": [
+      5981.68,
+      -2318.96
+    ],
+    "yawRad": 2.79188,
+    "baseM": 8.4,
+    "parts": 650,
+    "triangles": 10504,
+    "bytes": 105120,
+    "sha256": "24a6b2cbb5fd2610328cf13f45acffb47b67691fb90913ae9d06fc356a78626d",
+    "extent": [
+      1142.799,
+      35.115,
+      32.98
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "seoulwest-01-assembly.glb",
+    "group": "seoulwest",
+    "type": "assembly",
+    "name": "국회의사당",
+    "ways": [
+      270596342
+    ],
+    "stationM": 8118,
+    "gps": [
+      126.9142171,
+      37.5318257
+    ],
+    "anchorXZ": [
+      1170.13,
+      1159.92
+    ],
+    "yawRad": 0.66447,
+    "baseM": 12.2,
+    "parts": 332,
+    "triangles": 7528,
+    "bytes": 62676,
+    "sha256": "32b22dd1e3a7165940fdcb935690bca14888fe80496b412495b25ed3e308804c",
+    "extent": [
+      151,
+      76.065,
+      131
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "seoulwest-02-mall.glb",
+    "group": "seoulwest",
+    "type": "mall",
+    "name": "더현대 서울",
+    "ways": [
+      874639191
+    ],
+    "stationM": 10124,
+    "gps": [
+      126.9284184,
+      37.5259638
+    ],
+    "anchorXZ": [
+      2425.55,
+      1810.25
+    ],
+    "yawRad": 2.22575,
+    "baseM": 14.1,
+    "parts": 45,
+    "triangles": 1404,
+    "bytes": 11472,
+    "sha256": "057b489181b06942b34df9d91dd2b9141d1ada4d6c412ff6879c86aff9edfa1f",
+    "extent": [
+      168.2,
+      84.2,
+      139.643
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "seoulwest-03-gold.glb",
+    "group": "seoulwest",
+    "type": "gold",
+    "name": "63빌딩",
+    "ways": [
+      64989671
+    ],
+    "stationM": 11392,
+    "gps": [
+      126.9402504,
+      37.5198482
+    ],
+    "anchorXZ": [
+      3471.72,
+      2488.64
+    ],
+    "yawRad": 0.66837,
+    "baseM": 13.6,
+    "parts": 156,
+    "triangles": 4536,
+    "bytes": 89540,
+    "sha256": "e3e36eec4c80ca12e848d48ccb604ef130b655e4bd98030d07dd607043a73d0c",
+    "extent": [
+      72.6,
+      263.33,
+      52.2
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "bugak-01-changu.glb",
+    "group": "bugak",
+    "type": "changu",
+    "name": "창의문",
+    "ways": [
+      382251765
+    ],
+    "stationM": 0,
+    "gps": [
+      126.966521,
+      37.5926116
+    ],
+    "anchorXZ": [
+      -1831.35,
+      876.22
+    ],
+    "yawRad": 1.27676,
+    "baseM": 134.1,
+    "parts": 474,
+    "triangles": 10700,
+    "bytes": 132512,
+    "sha256": "880e538d2848efda5d081886a08b41784bc0f28cd81a468b76024cb6bb6e6018",
+    "extent": [
+      40.095,
+      24.348,
+      11.2
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "bugak-02-oct.glb",
+    "group": "bugak",
+    "type": "oct",
+    "name": "북악 팔각정",
+    "ways": [
+      298518901,
+      405047296
+    ],
+    "stationM": 2624,
+    "gps": [
+      126.9806951,
+      37.6016308
+    ],
+    "anchorXZ": [
+      -579.48,
+      -124.63
+    ],
+    "yawRad": 1.20669,
+    "baseM": 295.5,
+    "parts": 264,
+    "triangles": 7296,
+    "bytes": 83352,
+    "sha256": "828a91608ee6bff04ce37a620a4f9af82b7ec56b2a474fb5c0714dd8f5b093f7",
+    "extent": [
+      16.986,
+      25.595,
+      16.986
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "namsan-01-theatre.glb",
+    "group": "namsan",
+    "type": "theatre",
+    "name": "국립극장",
+    "ways": [
+      486317493
+    ],
+    "stationM": 876,
+    "gps": [
+      127.0004526,
+      37.5529074
+    ],
+    "anchorXZ": [
+      544.81,
+      -332.23
+    ],
+    "yawRad": 1.05365,
+    "baseM": 89.2,
+    "parts": 65,
+    "triangles": 780,
+    "bytes": 9296,
+    "sha256": "dd3690cb78c5bf0d13cff4726f11acb5be01294f6d429ccafc9d6b5553546afb",
+    "extent": [
+      96,
+      33.2,
+      69
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "namsan-02-tower.glb",
+    "group": "namsan",
+    "type": "tower",
+    "name": "N서울타워",
+    "ways": [
+      370286010
+    ],
+    "stationM": 3290,
+    "gps": [
+      126.9882217,
+      37.5511983
+    ],
+    "anchorXZ": [
+      -535.96,
+      -142.54
+    ],
+    "yawRad": 2.90707,
+    "baseM": 245,
+    "parts": 93,
+    "triangles": 2532,
+    "bytes": 29988,
+    "sha256": "6e830e36296e39ac09dee83113ea1723a88a484d8e14299d5944e6d785561af2",
+    "extent": [
+      41.2,
+      248.7,
+      36.975
+    ],
+    "errors": 0,
+    "warnings": 0
+  },
+  {
+    "file": "namsan-03-pavilion.glb",
+    "group": "namsan",
+    "type": "pavilion",
+    "name": "남산팔각정",
+    "ways": [
+      1555991263
+    ],
+    "stationM": 3292,
+    "gps": [
+      126.9876565,
+      37.5516634
+    ],
+    "anchorXZ": [
+      -585.91,
+      -194.16
+    ],
+    "yawRad": 3.09615,
+    "baseM": 240,
+    "parts": 133,
+    "triangles": 3660,
+    "bytes": 45508,
+    "sha256": "ab0be5a43a5da7fca7e51a578d7f49a7ad7f40475ae639438e65e7ff1494137c",
+    "extent": [
+      8.01,
+      19.105,
+      8.01
+    ],
+    "errors": 0,
+    "warnings": 0
+  }
+]

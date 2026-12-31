@@ -65,13 +65,15 @@ function axisData(data){
   return result
 }
 export class AtlasRoute{
-  constructor(data){
-    if(!isAtlas(data.id))throw Error('Unknown atlas course')
+  constructor(data,stops=isAtlas(data.id)?places[data.id].stops:null){
+    // A validated, streamed route can supply its own stops. Keep the online
+    // roster and the original five atlas keys immutable across visits.
+    if(!Array.isArray(stops))throw Error('Unknown atlas course')
     this.mode=data.id;this.atlas=true;this.park=!!data.park;this.loop=!!data.loop
     this.alpine=true;this.snow=false;this.seed=0
     this.data=axisData(data)
     const n=this.length=this.data.length/3-1
-    this.starts=places[this.mode].stops.filter(v=>v<n-50)
+    this.starts=stops.filter(v=>v<n-50)
     this.bends=new Float32Array(n+1)
     this.rates=new Float32Array(n+1)
     this.limits=new Float32Array(n+1)
