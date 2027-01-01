@@ -1,6 +1,6 @@
 # Pelagic
 
-[English](README.md) · [조작법](PLAY.ko.md) · [변경 기록](CHANGELOG.md)
+[English](README.md) · [조작법](PLAY.ko.md) · [변경 기록](CHANGELOG.md) · [☕ 커피 한 잔 후원하기](https://buymeacoffee.com/pelagic)
 
 **[게임 시작](https://pelagic-ride.vercel.app/?lang=ko) · [국토종주 열기](https://pelagic-ride.vercel.app/?lang=ko&korea=cross) · [이화령 내리막 출발](https://pelagic-ride.vercel.app/?lang=ko&korea=kr-cross-14&m=1405&camera=chase&person=yuna&bike=road)**
 

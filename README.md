@@ -1,6 +1,6 @@
 # Pelagic
 
-[한국어](README.ko.md) · [Player guide](PLAY.md) · [Release notes](CHANGELOG.md)
+[한국어](README.ko.md) · [Player guide](PLAY.md) · [Release notes](CHANGELOG.md) · [☕ Buy me a coffee](https://buymeacoffee.com/pelagic)
 
 **[Play Pelagic](https://pelagic-ride.vercel.app/) · [Cross Korea](https://pelagic-ride.vercel.app/?korea=cross&lang=en) · [Ride the Ihwaryeong descent](https://pelagic-ride.vercel.app/?lang=en&korea=kr-cross-14&m=1405&camera=chase&person=yuna&bike=road)**
 
